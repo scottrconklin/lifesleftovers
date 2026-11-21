@@ -157,3 +157,32 @@ export const listingPhotos = pgTable(
 
 export type ListingRow = typeof listings.$inferSelect;
 export type ListingPhotoRow = typeof listingPhotos.$inferSelect;
+
+/**
+ * Public questions on a listing (SPEC "No private messages before the sale"). Everyone sees
+ * answered ones; the asker sees their own while it waits; the seller answers or removes them.
+ * Questions and answers pass the contact-details filter. The asker is never shown publicly.
+ */
+export const listingQuestions = pgTable(
+  "listing_questions",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    listingId: uuid()
+      .notNull()
+      .references(() => listings.id, { onDelete: "cascade" }),
+    askerId: uuid().references(() => users.id, { onDelete: "set null" }),
+    body: text().notNull(),
+    answer: text(),
+    answeredAt: timestamp({ withTimezone: true }),
+    /** The seller removed it (spam, or answered elsewhere). */
+    removedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("listing_questions_listing_idx").on(t.listingId, t.createdAt),
+    index("listing_questions_asker_idx").on(t.askerId, t.createdAt),
+    check("listing_questions_answered", sql`(${t.answer} is null) = (${t.answeredAt} is null)`),
+  ],
+).enableRLS();
+
+export type ListingQuestionRow = typeof listingQuestions.$inferSelect;

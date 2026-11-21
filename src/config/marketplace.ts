@@ -160,6 +160,15 @@ export const marketplaceConfig = {
     claimPauseDays: 30,
   },
 
+  questions: {
+    /** Public questions on a listing (and the seller's answers). */
+    minLength: 5,
+    maxLength: 300,
+    answerMaxLength: 500,
+    /** Questions per person, across all listings (SPEC "Rate-limit � messaging"). */
+    maxPerHour: 5,
+  },
+
   pickup: {
     /** A missed pickup gets one reschedule; the next miss refunds the buyer and marks the no-show. */
     reschedulesAllowed: 1,

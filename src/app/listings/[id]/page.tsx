@@ -10,6 +10,7 @@ import { SubmitButton } from "@/components/forms/SubmitButton";
 import { AuctionPanel } from "@/components/item/AuctionPanel";
 import { ClosedAuction } from "@/components/item/ClosedAuction";
 import { PhotoGallery } from "@/components/item/PhotoGallery";
+import { Questions } from "@/components/item/Questions";
 import { WantButton } from "@/components/item/WantButton";
 import { WatchButton } from "@/components/item/WatchButton";
 import { ListingBadges } from "@/components/listings/Badges";
@@ -38,6 +39,7 @@ import { findZip, milesBetweenZips } from "@/server/geo/places";
 import { getViewerLocation } from "@/server/geo/viewer-location";
 import { listingPhotoUrl } from "@/server/images/photo-urls";
 import { metroSchedule } from "@/server/listings/metro-schedule";
+import { questionsForListing } from "@/server/listings/questions";
 import {
   bidCountFor,
   findOwnListing,
@@ -82,13 +84,14 @@ async function Item({ params, searchParams }: PageProps<"/listings/[id]">) {
   const listing = own ?? pub?.listing;
   if (!listing) notFound();
 
-  const [photos, place, location, bids, auction, seller] = await Promise.all([
+  const [photos, place, location, bids, auction, seller, questions] = await Promise.all([
     listPhotos(id),
     listing.pickupZip ? findZip(listing.pickupZip) : Promise.resolve(null),
     getViewerLocation(),
     bidCountFor(id),
     auctionForListing(id),
     sellerSummary(listing.sellerId),
+    questionsForListing(id, viewer?.id ?? null),
   ]);
   const schedule = listing.metroId ? await metroSchedule(listing.metroId) : undefined;
   const miles =
@@ -335,6 +338,22 @@ async function Item({ params, searchParams }: PageProps<"/listings/[id]">) {
             ))}
           </ul>
         </section>
+      ) : null}
+
+      {listing.status === "live" || listing.status === "sold" || listing.status === "ended" ? (
+        <Questions
+          listingId={id}
+          answered={questions.answered}
+          waiting={questions.waiting}
+          open={listing.status === "live" && (!auction || auctionOpen)}
+          viewer={
+            own
+              ? { kind: "seller" }
+              : viewer
+                ? { kind: "member" }
+                : { kind: "signed-out", signInHref: withNext("/sign-in", back) }
+          }
+        />
       ) : null}
 
       <div className="flex items-center gap-3">
