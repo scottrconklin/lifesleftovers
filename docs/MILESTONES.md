@@ -100,11 +100,11 @@ Spec: "Payments and monetization", "Keeping deals on the platform"
 
 Spec: "Core user flows" (winning and pickup), "More flows" (no-show, problem at pickup)
 
-- [ ] Won screen per `Won.dc.html`: address revealed only after payment, pick from the seller's windows.
-- [ ] In-app chat opens only between the paid winner and seller; before payment, public listing questions only.
-- [ ] Chat filter blocks phone numbers, emails and payment-app words before payment.
-- [ ] "Picked up" confirmation; no-show handling (one reschedule, then refund and mark).
-- [ ] Ratings both ways after pickup.
+- [x] Won screen per `Won.dc.html`: address revealed only after payment, pick from the seller's windows.
+- [x] In-app chat opens only between the paid winner and seller; before payment, public listing questions only.
+- [x] Chat filter blocks phone numbers, emails and payment-app words before payment.
+- [x] "Picked up" confirmation; no-show handling (one reschedule, then refund and mark).
+- [x] Ratings both ways after pickup.
 
 ## M8 — The wall, discovery and landing page
 

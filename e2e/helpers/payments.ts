@@ -60,8 +60,15 @@ export async function orderInState(opts: {
   buyerId: string;
   status: "offered" | "paid";
   priceCents: number;
+  sellerId?: string;
+  street?: string;
 }) {
-  const auction = await freshAuction({ minutes: 5, startCents: opts.priceCents });
+  const auction = await freshAuction({
+    minutes: 5,
+    startCents: opts.priceCents,
+    sellerId: opts.sellerId,
+    street: opts.street,
+  });
   const sql = db();
   try {
     await sql`
@@ -96,6 +103,19 @@ export async function deleteE2eCards(): Promise<void> {
   const sql = db();
   try {
     await sql`delete from public.user_cards where fingerprint like ${E2E_FINGERPRINT + "%"}`;
+  } finally {
+    await sql.end();
+  }
+}
+
+/** Pretend the agreed pickup time ended an hour ago (for "They didn't show"). */
+export async function pickupTimePassed(orderId: string): Promise<void> {
+  const sql = db();
+  try {
+    await sql`
+      update public.orders
+      set pickup_starts_at = now() - interval '4 hours', pickup_ends_at = now() - interval '1 hour'
+      where id = ${orderId}`;
   } finally {
     await sql.end();
   }

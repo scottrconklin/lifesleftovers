@@ -6,9 +6,21 @@ import { signInWithEmailLink, uniquePhone } from "./accounts";
 export async function signInVerifiedSeller(page: Page): Promise<string> {
   const email = await signInWithEmailLink(page);
   await page.goto("/verify-phone");
-  await page.getByLabel("Mobile number").fill(uniquePhone().typed);
-  await page.getByRole("button", { name: "Text me a code" }).click();
-  await page.getByLabel("6-digit code").fill("000000");
+  // Random test numbers can collide with another test account's: try another one.
+  const taken = page.getByText("That number is already on another account.");
+  const code = page.getByLabel("6-digit code");
+  for (let attempt = 0; ; attempt++) {
+    await page.getByLabel("Mobile number").fill(uniquePhone().typed);
+    // Wait for this attempt's answer, so a previous "already on another account" isn't misread.
+    await Promise.all([
+      page.waitForResponse((r) => r.request().method() === "POST"),
+      page.getByRole("button", { name: "Text me a code" }).click(),
+    ]);
+    await expect(code.or(taken)).toBeVisible();
+    if (await code.isVisible()) break;
+    if (attempt >= 4) throw new Error("No free test phone number after 5 tries");
+  }
+  await code.fill("000000");
   await page.getByRole("button", { name: "Verify" }).click();
   await expect(page).toHaveURL(/\/account$/);
   return email;

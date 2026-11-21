@@ -3,6 +3,7 @@ import { expect, type Page } from "@playwright/test";
 import { existsSync } from "node:fs";
 import postgres from "postgres";
 import { assertLocalDatabaseUrl } from "../../scripts/lib/local-db";
+import { addressKeyFrom, encryptWithKey } from "../../src/server/privacy/address-cipher";
 
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 export const E2E_TITLE_PREFIX = "E2E auction";
@@ -30,6 +31,8 @@ export async function freshAuction(
     /** Put it on a Closing Night in this slot. */
     night?: { id: string; slot: number };
     title?: string;
+    /** An exact pickup address (encrypted with this machine's key). */
+    street?: string;
   } = {},
 ) {
   const sql = db();
@@ -45,11 +48,16 @@ export async function freshAuction(
       select id as metro from public.metros where slug = 'houston'`;
     await sql`
       insert into public.listings (id, seller_id, status, title, why_its_here, category, condition,
-        pickup_zip, metro_id, is_free, start_price_cents, closing_night_date, posted_at,
-        pickup_windows, unsold_action)
+        pickup_zip, pickup_address_enc, metro_id, is_free, start_price_cents, closing_night_date,
+        posted_at, pickup_windows, unsold_action)
       values (${listingId}, ${seller!.id}, 'live', ${title}, 'Testing, testing.', 'home-kitchen',
-        'good', '77494', ${metro}, ${Boolean(opts.free)}, ${start}, current_date, now(),
-        ${JSON.stringify([{ dayOffset: 1, block: "evening" }])}::text::jsonb,
+        'good', '77494',
+        ${opts.street ? encryptWithKey(opts.street, addressKeyFrom(process.env.ADDRESS_ENCRYPTION_KEY ?? "")) : null},
+        ${metro}, ${Boolean(opts.free)}, ${start}, current_date, now(),
+        ${JSON.stringify([
+          { dayOffset: 1, block: "evening" },
+          { dayOffset: 2, block: "evening" },
+        ])}::text::jsonb,
         ${opts.unsoldAction ?? "relist_once"})`;
     await sql`
       insert into public.listing_photos (listing_id, kind, position, storage_key, width, height, bytes)
