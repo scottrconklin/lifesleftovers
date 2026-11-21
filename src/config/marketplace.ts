@@ -163,7 +163,7 @@ export const marketplaceConfig = {
   messages: {
     /** Chat between a paid winner and the seller. */
     maxLength: 1000,
-    /** Messages per person, across all chats (SPEC "Rate-limit � messaging"). */
+    /** Messages per person, across all chats (SPEC "Rate-limit … messaging"). */
     maxPerMinute: 10,
     maxPerHour: 120,
     /** Chat turns read-only this long after pickup (or the money's release). */
@@ -184,7 +184,7 @@ export const marketplaceConfig = {
     minLength: 5,
     maxLength: 300,
     answerMaxLength: 500,
-    /** Questions per person, across all listings (SPEC "Rate-limit � messaging"). */
+    /** Questions per person, across all listings (SPEC "Rate-limit … messaging"). */
     maxPerHour: 5,
   },
 
@@ -195,12 +195,12 @@ export const marketplaceConfig = {
     rescheduleWithinHours: 48,
     /**
      * The winner picks from the seller's windows in the week after Closing Night and the week
-     * after that (a late pick or a reschedule), �
+     * after that (a late pick or a reschedule), …
      */
     optionWeeks: 2,
-    /** �only times with at least this long left, � */
+    /** …only times with at least this long left, … */
     minLeadHours: 1,
-    /** �showing at most this many. */
+    /** …showing at most this many. */
     maxOptions: 8,
     /** Sellers offer pickup windows in the week after Closing Night (weekday + time block). */
     minWindows: 1,

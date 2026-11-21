@@ -158,12 +158,12 @@ function Rating({
   );
 }
 
-/** The other person's track record ("Dana R. � 98% positive � 41 ratings"). */
+/** The other person's track record ("Dana R. · 98% positive · 41 ratings"). */
 function OtherPerson({ order, reputation }: { order: OrderDetail; reputation: Reputation }) {
   const name = order.role === "buyer" ? order.sellerName : order.buyerName;
   return (
     <p className="text-center text-sm text-brand-ink-muted" data-testid="other-reputation">
-      {order.role === "buyer" ? "Seller" : "Buyer"}: {name ?? "A neighbor"} �{" "}
+      {order.role === "buyer" ? "Seller" : "Buyer"}: {name ?? "A neighbor"} ·{" "}
       {reputationLabel(reputation, order.role === "buyer" ? "New seller" : "New buyer")}
     </p>
   );
@@ -218,7 +218,7 @@ function MissedPickup({ order }: { order: OrderDetail }) {
             <form action={disputeNoShowAction}>
               <input type="hidden" name="orderId" value={order.id} />
               <input type="hidden" name="noShowId" value={n.id} />
-              <SubmitButton pendingLabel="Sending�" variant="outline" className="bg-white">
+              <SubmitButton pendingLabel="Sending…" variant="outline" className="bg-white">
                 That&apos;s not right
               </SubmitButton>
             </form>
@@ -234,7 +234,7 @@ function MissedPickup({ order }: { order: OrderDetail }) {
               ? "They get one more try at a new time."
               : `This is the second miss, so ${undo}.`}
           </p>
-          <SubmitButton pendingLabel="Saving�" variant="outline" className="self-start bg-white">
+          <SubmitButton pendingLabel="Saving…" variant="outline" className="self-start bg-white">
             {other} didn&apos;t show
           </SubmitButton>
         </form>
@@ -343,7 +343,7 @@ function AddressPanel({
           </p>
           <p className="text-sm text-brand-navy">
             {[area, address.zip].filter(Boolean).join(" ")}
-            {miles !== null ? ` � ${formatMiles(miles)} from you` : ""}
+            {miles !== null ? ` · ${formatMiles(miles)} from you` : ""}
           </p>
           <a
             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${address.street}, ${address.zip}`)}`}
@@ -608,7 +608,7 @@ function BuyerView({
               </Panel>
               <form action={confirmFreePickupAction}>
                 <input type="hidden" name="orderId" value={order.id} />
-                <SubmitButton pendingLabel="Saving�" size="lg" className="w-full">
+                <SubmitButton pendingLabel="Saving…" size="lg" className="w-full">
                   Picked up
                 </SubmitButton>
               </form>
