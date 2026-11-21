@@ -6,6 +6,7 @@ import { inngest } from "@/inngest/client";
 import type { PickupWindow } from "@/lib/listing-options";
 import { buyerPremiumCents, sellerPayoutCents } from "@/lib/money";
 import { hoursFrom, nextDeadline, releaseAfter, type OrderStatus } from "@/lib/orders";
+import { afterMissedPickup, canReportNoShow, rescheduleDeadline } from "@/lib/pickup";
 import { gatewayFrom, type Deps } from "./deps";
 import type { ChargeOutcome } from "./gateway";
 import { transferOrder } from "./payouts";
@@ -254,6 +255,7 @@ type LockedOrder = {
   listing_id: string;
   buyer_id: string | null;
   seller_id: string | null;
+  kind: "sale" | "free_claim";
   status: OrderStatus;
   price_cents: number;
   second_chance: boolean;
@@ -261,14 +263,19 @@ type LockedOrder = {
   offer_expires_at: Date | null;
   release_after: Date | null;
   refund_requested_at: Date | null;
+  pickup_starts_at: Date | null;
+  pickup_ends_at: Date | null;
+  missed_pickups: number;
+  reschedule_by: Date | null;
   is_free: boolean;
 };
 
 function lockOrder(tx: Tx, orderId: string) {
   return tx<LockedOrder[]>`
-    select o.id, o.auction_id, o.listing_id, o.buyer_id, o.seller_id, o.status, o.price_cents,
-      o.second_chance, o.payment_due_at, o.offer_expires_at, o.release_after,
-      o.refund_requested_at, a.is_free
+    select o.id, o.auction_id, o.listing_id, o.buyer_id, o.seller_id, o.kind, o.status,
+      o.price_cents, o.second_chance, o.payment_due_at, o.offer_expires_at, o.release_after,
+      o.refund_requested_at, o.pickup_starts_at, o.pickup_ends_at, o.missed_pickups,
+      o.reschedule_by, a.is_free
     from public.orders o join public.auctions a on a.id = o.auction_id
     where o.id = ${orderId}
     for update of o`;
@@ -326,6 +333,8 @@ export type AdvanceResult = {
   /** When to look again, if the order is still waiting on a deadline. */
   wakeAt: Date | null;
   offeredOrderId?: string;
+  /** A missed pickup was never rescheduled: the sale is being refunded, or the claim ended. */
+  undone?: "refund" | "cancelled";
 };
 
 /** Apply whichever deadline has passed. Safe to run any time, any number of times. */
@@ -339,9 +348,16 @@ export async function advanceOrder(orderId: string, deps: Deps = {}): Promise<Ad
       paymentDueAt: o.payment_due_at,
       offerExpiresAt: o.offer_expires_at,
       releaseAfter: o.release_after,
+      rescheduleBy: o.reschedule_by,
     });
     if (!deadline) return { status: o.status, wakeAt: null };
     if (deadline > now) return { status: o.status, wakeAt: deadline };
+
+    // A pickup was missed and no new time was picked in time: the sale is undone.
+    if (o.reschedule_by && o.reschedule_by <= now && !o.pickup_starts_at) {
+      const undone = await undoMissedPickup(tx, o, now);
+      return { status: undone === "cancelled" ? "cancelled" : o.status, wakeAt: null, undone };
+    }
 
     if (o.status === "payment_failed") {
       await cancel(tx, o, "payment_failed", now);
@@ -372,6 +388,7 @@ export async function advanceOrder(orderId: string, deps: Deps = {}): Promise<Ad
     if (offer) await scheduleOrderCheck(result.offeredOrderId, offer.offer_expires_at);
   }
   if (result.status === "released") await transferOrder(orderId, deps);
+  if (result.undone === "refund") await refundOrder(orderId, { system: "missed-pickup" }, deps);
   return result;
 }
 
@@ -423,7 +440,7 @@ export type RefundResult = "refunded" | "not-allowed";
  */
 export async function refundOrder(
   orderId: string,
-  by: { sellerId: string } | { admin: true },
+  by: { sellerId: string } | { admin: true } | { system: "missed-pickup" },
   deps: Deps = {},
 ): Promise<RefundResult> {
   const gateway = gatewayFrom(deps);
@@ -461,6 +478,118 @@ export async function markRefunded(orderId: string, refundId: string | null, now
 }
 
 // ---------------------------------------------------------------------------------------------
+// Free-item pickups and missed pickups (SPEC "No-show")
+
+/** The free item's winner taps "Picked up" (nothing to release; it opens ratings). */
+export async function confirmFreePickup(
+  orderId: string,
+  buyerId: string,
+  deps: Deps = {},
+): Promise<boolean> {
+  const now = deps.now ?? new Date();
+  const [row] = await getSql()`
+    update public.orders set picked_up_at = ${now}, reschedule_by = null, updated_at = ${now}
+    where id = ${orderId} and buyer_id = ${buyerId} and status = 'claimed'
+      and picked_up_at is null
+    returning id`;
+  return Boolean(row);
+}
+
+/**
+ * Undo a sale (or claim) after missed pickups. A sale is marked for refund in the same
+ * transaction, so a release can't also happen, and is refunded right after; a free claim ends
+ * and the seller is asked what's next.
+ */
+async function undoMissedPickup(
+  tx: Tx,
+  o: LockedOrder,
+  now: Date,
+): Promise<"refund" | "cancelled"> {
+  if (o.kind === "free_claim") {
+    await cancel(tx, o, "missed_pickup", now);
+    await fallThrough(tx, o, now);
+    return "cancelled";
+  }
+  await tx`
+    update public.orders
+    set refund_requested_at = coalesce(refund_requested_at, ${now}), reschedule_by = null,
+      updated_at = ${now}
+    where id = ${o.id}`;
+  return "refund";
+}
+
+export type NoShowResult = "rescheduled" | "refunded" | "cancelled" | "not-allowed";
+
+/**
+ * "They didn't show", from whichever side showed up, once the agreed time has ended. The missed
+ * pickup goes on the other person's record. The first miss gets a reschedule: the winner picks
+ * a new time within 48 hours and the money stays held. The next miss refunds the buyer, or ends
+ * a free item's claim.
+ */
+export async function reportNoShow(
+  orderId: string,
+  reporterId: string,
+  deps: Deps = {},
+): Promise<NoShowResult> {
+  const now = deps.now ?? new Date();
+  const outcome = await getSql().begin(async (tx) => {
+    const [o] = await lockOrder(tx, orderId);
+    if (!o || (reporterId !== o.buyer_id && reporterId !== o.seller_id)) return null;
+    const pickupTime =
+      o.pickup_starts_at && o.pickup_ends_at
+        ? { startsAt: o.pickup_starts_at, endsAt: o.pickup_ends_at }
+        : null;
+    const allowed = canReportNoShow({
+      status: o.status,
+      pickupTime,
+      refundRequested: Boolean(o.refund_requested_at),
+      now,
+    });
+    if (!allowed || !pickupTime) return null;
+    const missedBy = reporterId === o.buyer_id ? o.seller_id : o.buyer_id;
+    const [recorded] = await tx`
+      insert into public.no_shows (order_id, user_id, reported_by, free_item, pickup_ends_at,
+        created_at)
+      values (${o.id}, ${missedBy}, ${reporterId}, ${o.kind === "free_claim"},
+        ${pickupTime.endsAt}, ${now})
+      on conflict do nothing
+      returning id`;
+    if (!recorded) return null;
+
+    if (afterMissedPickup(o.missed_pickups) === "reschedule") {
+      const by = rescheduleDeadline(now);
+      // The money stays held until a new time is picked (which sets a new release time).
+      await tx`
+        update public.orders
+        set missed_pickups = missed_pickups + 1, pickup_starts_at = null, pickup_ends_at = null,
+          reschedule_by = ${by}, release_after = null, updated_at = ${now}
+        where id = ${o.id}`;
+      return { result: "rescheduled" as const, wakeAt: by };
+    }
+    await tx`
+      update public.orders set missed_pickups = missed_pickups + 1, updated_at = ${now}
+      where id = ${o.id}`;
+    const undone = await undoMissedPickup(tx, o, now);
+    return { result: undone === "refund" ? ("refunded" as const) : ("cancelled" as const) };
+  });
+  if (!outcome) return "not-allowed";
+  if (outcome.result === "rescheduled") await scheduleOrderCheck(orderId, outcome.wakeAt);
+  if (outcome.result === "refunded") {
+    await refundOrder(orderId, { system: "missed-pickup" }, deps);
+  }
+  return outcome.result;
+}
+
+/** The person marked as a no-show says it's wrong; an admin looks at it (M9). */
+export async function disputeNoShow(noShowId: string, userId: string): Promise<boolean> {
+  const [row] = await getSql()`
+    update public.no_shows set disputed_at = now()
+    where id = ${noShowId} and user_id = ${userId} and disputed_at is null
+    returning id`;
+  return Boolean(row);
+}
+
+// ---------------------------------------------------------------------------------------------
 // The sweep's work lists
 
 /** Sales whose `order/created` event may have been lost. */
@@ -482,6 +611,8 @@ export async function ordersPastDeadline(now = new Date(), limit = 200): Promise
     where (status = 'payment_failed' and payment_due_at <= ${now})
        or (status = 'offered' and offer_expires_at <= ${now})
        or (status = 'paid' and release_after <= ${now} and refund_requested_at is null)
+       or (status in ('paid', 'claimed') and reschedule_by <= ${now}
+         and pickup_starts_at is null and refund_requested_at is null)
     order by updated_at limit ${limit}`;
   return rows.map((r) => r.id);
 }

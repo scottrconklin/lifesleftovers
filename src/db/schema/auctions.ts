@@ -300,6 +300,10 @@ export const orders = pgTable(
     // Pickup (M7): the time the winner picked from the seller's windows.
     pickupStartsAt: timestamp({ withTimezone: true }),
     pickupEndsAt: timestamp({ withTimezone: true }),
+    /** Pickups missed so far ("They didn't show"); the first gets a reschedule. */
+    missedPickups: smallint().notNull().default(0),
+    /** After a missed pickup, a new time must be picked by then, or the sale is undone. */
+    rescheduleBy: timestamp({ withTimezone: true }),
 
     // Payment protection: held until pickup is confirmed or this time passes with no problem.
     releaseAfter: timestamp({ withTimezone: true }),
@@ -373,3 +377,33 @@ export const messages = pgTable(
 ).enableRLS();
 
 export type MessageRow = typeof messages.$inferSelect;
+
+/**
+ * Missed pickups, on the record of the person who missed (SPEC "No-show"). The one who showed up
+ * reports it after the agreed time ends. The person marked can say it's wrong (admin, M9).
+ */
+export const noShows = pgTable(
+  "no_shows",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    orderId: uuid()
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    /** Who missed it. */
+    userId: uuid().references(() => users.id, { onDelete: "set null" }),
+    reportedBy: uuid().references(() => users.id, { onDelete: "set null" }),
+    /** A free item's claim: two of these pause claiming (marketplace config `freeItems`). */
+    freeItem: boolean().notNull(),
+    /** When the agreed pickup was. */
+    pickupEndsAt: timestamp({ withTimezone: true }).notNull(),
+    disputedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("no_shows_user_idx").on(t.userId, t.createdAt),
+    // One report per agreed time.
+    uniqueIndex("no_shows_one_per_pickup").on(t.orderId, t.pickupEndsAt),
+  ],
+).enableRLS();
+
+export type NoShowRow = typeof noShows.$inferSelect;

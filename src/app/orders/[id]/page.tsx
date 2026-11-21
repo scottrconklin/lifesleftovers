@@ -17,7 +17,7 @@ import { PICKUP_BLOCKS } from "@/lib/listing-options";
 import { formatMiles } from "@/lib/distance";
 import { formatCents } from "@/lib/money";
 import { chatState } from "@/lib/orders";
-import { canChangePickupTime, pickupTimeLabel } from "@/lib/pickup";
+import { canChangePickupTime, canReportNoShow, pickupTimeLabel } from "@/lib/pickup";
 import { dateTimeLabel, declineMessage } from "@/lib/order-copy";
 import { addDays, formatShortDate } from "@/lib/time";
 import { requireViewer } from "@/server/auth/session";
@@ -27,7 +27,13 @@ import { listingPhotoUrl } from "@/server/images/photo-urls";
 import { optionsForOrder } from "@/server/orders/pickup";
 import { orderForViewer, type OrderDetail } from "@/server/orders/repo";
 import { pickupAddressForBuyer, type PickupAddress } from "@/server/privacy/pickup-address";
-import { confirmPickupAction, refundAction } from "../actions";
+import {
+  confirmFreePickupAction,
+  confirmPickupAction,
+  disputeNoShowAction,
+  refundAction,
+  reportNoShowAction,
+} from "../actions";
 
 export const metadata: Metadata = { title: "Your order" };
 
@@ -51,7 +57,21 @@ const DONE: Record<string, string> = {
   reported: "Thanks for telling us. Your money stays on hold while it's sorted out.",
   refunded: "Refunded. The buyer gets every cent back.",
   time: "Pickup time saved. The seller can see it.",
+  "picked-up-free": "Enjoy it! Thanks for giving it a new home.",
+  "no-show-refunded": "Noted. The buyer gets a full refund, and the listing has ended.",
+  "no-show-cancelled": "Noted. The claim has ended, and the listing with it.",
+  disputed: "Thanks for telling us. We'll take a look.",
 };
+
+/** After the first missed pickup, who does what next depends on who's reading. */
+function doneMessage(code: string | undefined, role: "buyer" | "seller"): string | undefined {
+  if (code === "no-show-rescheduled") {
+    return role === "buyer"
+      ? "Noted. One more try: pick a new time below."
+      : "Noted. The buyer has 48 hours to pick a new time.";
+  }
+  return code ? DONE[code] : undefined;
+}
 
 async function Order({ params, searchParams }: PageProps<"/orders/[id]">) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
@@ -60,7 +80,7 @@ async function Order({ params, searchParams }: PageProps<"/orders/[id]">) {
   if (!order) notFound();
   const place = order.pickupZip ? await findZip(order.pickupZip) : null;
   const area = place?.area?.name ?? place?.metro?.shortName ?? null;
-  const done = typeof query.done === "string" ? DONE[query.done] : undefined;
+  const done = doneMessage(typeof query.done === "string" ? query.done : undefined, order.role);
   // The exact address: the paying buyer only (null for the seller and everyone else).
   const address = order.role === "buyer" ? await pickupAddressForBuyer(order.id, viewer.id) : null;
   const location = address ? await getViewerLocation() : null;
@@ -82,8 +102,83 @@ async function Order({ params, searchParams }: PageProps<"/orders/[id]">) {
       ) : (
         <SellerView order={order} payoutsPending={payouts === "pending"} />
       )}
+      <MissedPickup order={order} />
       <ChatLink order={order} />
     </>
+  );
+}
+
+/**
+ * Missed pickups: "They didn't show" once the agreed time has passed, the reschedule deadline,
+ * and any no-show marked on the viewer (with "That's not right").
+ */
+function MissedPickup({ order }: { order: OrderDetail }) {
+  const now = new Date();
+  const other =
+    order.role === "buyer" ? (order.sellerName ?? "The seller") : (order.buyerName ?? "The buyer");
+  const canReport = canReportNoShow({
+    status: order.status,
+    pickupTime: order.pickupTime,
+    refundRequested: order.refundRequested,
+    now,
+  });
+  const rescheduling =
+    order.rescheduleBy && !order.pickupTime && ["paid", "claimed"].includes(order.status);
+  const undo =
+    order.kind === "sale" ? "the buyer is refunded" : "the claim ends and the item goes back";
+  if (!canReport && !rescheduling && order.myNoShows.length === 0) return null;
+
+  return (
+    <Panel>
+      {rescheduling ? (
+        <p className="flex items-start gap-2 text-[15px] text-brand-navy" data-testid="reschedule">
+          <CircleAlert
+            aria-hidden="true"
+            className="mt-0.5 size-5 shrink-0 text-brand-tomato-deep"
+          />
+          <span>
+            The pickup was missed.{" "}
+            {order.role === "buyer" ? "Pick a new time" : "The buyer needs to pick a new time"} by{" "}
+            <strong>{dateTimeLabel(order.rescheduleBy!, order.timeZone)}</strong>, or {undo}.
+          </span>
+        </p>
+      ) : null}
+      {order.myNoShows.map((n) => (
+        <div key={n.id} className="flex flex-col gap-2">
+          <p className="text-[15px] text-brand-navy">
+            You were marked as missing the pickup on{" "}
+            {dateTimeLabel(n.pickupEndsAt, order.timeZone).split(" at ")[0]}.
+          </p>
+          {n.disputed ? (
+            <p className="text-sm text-brand-ink-muted">
+              You told us it&apos;s wrong. We&apos;ll look into it.
+            </p>
+          ) : (
+            <form action={disputeNoShowAction}>
+              <input type="hidden" name="orderId" value={order.id} />
+              <input type="hidden" name="noShowId" value={n.id} />
+              <SubmitButton pendingLabel="Sending�" variant="outline" className="bg-white">
+                That&apos;s not right
+              </SubmitButton>
+            </form>
+          )}
+        </div>
+      ))}
+      {canReport ? (
+        <form action={reportNoShowAction} className="flex flex-col gap-2">
+          <input type="hidden" name="orderId" value={order.id} />
+          <p className="text-sm text-brand-ink-muted">
+            The pickup time has passed. If they never came, say so: it goes on their record.{" "}
+            {order.missedPickups < marketplaceConfig.pickup.reschedulesAllowed
+              ? "They get one more try at a new time."
+              : `This is the second miss, so ${undo}.`}
+          </p>
+          <SubmitButton pendingLabel="Saving�" variant="outline" className="self-start bg-white">
+            {other} didn&apos;t show
+          </SubmitButton>
+        </form>
+      ) : null}
+    </Panel>
   );
 }
 
@@ -439,12 +534,25 @@ function BuyerView({
     case "claimed":
       return (
         <>
-          <Heading title="You won the draw!" detail="It's yours, free. Nothing to pay." />
+          <Heading
+            title={order.pickedUpAt ? "Picked up. Enjoy it!" : "You won the draw!"}
+            detail="It's yours, free. Nothing to pay."
+          />
           <ItemRow order={order} area={area} />
-          {pickup}
-          <Panel>
-            <BuyerPickup order={order} />
-          </Panel>
+          {order.pickedUpAt ? null : (
+            <>
+              {pickup}
+              <Panel>
+                <BuyerPickup order={order} />
+              </Panel>
+              <form action={confirmFreePickupAction}>
+                <input type="hidden" name="orderId" value={order.id} />
+                <SubmitButton pendingLabel="Saving�" size="lg" className="w-full">
+                  Picked up
+                </SubmitButton>
+              </form>
+            </>
+          )}
         </>
       );
   }
@@ -480,7 +588,9 @@ function SellerView({ order, payoutsPending }: { order: OrderDetail; payoutsPend
       case "cancelled":
         return "This sale fell through.";
       case "claimed":
-        return "A random draw picked who gets it. They'll pick it up in one of your windows.";
+        return order.pickedUpAt
+          ? "Picked up. Thanks for keeping it out of the landfill!"
+          : "A random draw picked who gets it. They'll pick it up in one of your windows.";
     }
   })();
 

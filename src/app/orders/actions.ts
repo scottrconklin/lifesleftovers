@@ -6,9 +6,12 @@ import { getViewer, type Viewer } from "@/server/auth/session";
 import { serverEnv } from "@/lib/env";
 import {
   acceptOffer,
+  confirmFreePickup,
   confirmPickup,
   declineOffer,
+  disputeNoShow,
   refundOrder,
+  reportNoShow,
   reportProblem,
   retryPayment,
   type ChargeResult,
@@ -33,6 +36,30 @@ export async function confirmPickupAction(formData: FormData): Promise<void> {
   const viewer = await member(orderId);
   const ok = await confirmPickup(orderId, viewer.id);
   back(orderId, ok ? "picked-up" : undefined);
+}
+
+/** A free item's winner has it. */
+export async function confirmFreePickupAction(formData: FormData): Promise<void> {
+  const orderId = idFrom(formData);
+  const viewer = await member(orderId);
+  const ok = await confirmFreePickup(orderId, viewer.id);
+  back(orderId, ok ? "picked-up-free" : undefined);
+}
+
+/** "They didn't show", from the side that showed up. */
+export async function reportNoShowAction(formData: FormData): Promise<void> {
+  const orderId = idFrom(formData);
+  const viewer = await member(orderId);
+  const result = await reportNoShow(orderId, viewer.id);
+  back(orderId, result === "not-allowed" ? undefined : `no-show-${result}`);
+}
+
+/** "That's not right": the person marked as a no-show disagrees. */
+export async function disputeNoShowAction(formData: FormData): Promise<void> {
+  const orderId = idFrom(formData);
+  const viewer = await member(orderId);
+  const ok = await disputeNoShow(String(formData.get("noShowId") ?? ""), viewer.id);
+  back(orderId, ok ? "disputed" : undefined);
 }
 
 export type ReportState = { ok: boolean; message: string } | null;

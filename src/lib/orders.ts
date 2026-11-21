@@ -60,12 +60,16 @@ export function hoursFrom(start: Date, hours: number): Date {
   return new Date(start.getTime() + hours * HOUR_MS);
 }
 
-/** The next time something happens to an order on its own, or null if it's waiting on people. */
+/**
+ * The next time something happens to an order on its own, or null if it's waiting on people.
+ * After a missed pickup, the deadline to pick a new time comes first (the release is on hold).
+ */
 export function nextDeadline(order: {
   status: OrderStatus;
   paymentDueAt: Date | null;
   offerExpiresAt: Date | null;
   releaseAfter: Date | null;
+  rescheduleBy?: Date | null;
 }): Date | null {
   switch (order.status) {
     case "payment_failed":
@@ -73,7 +77,9 @@ export function nextDeadline(order: {
     case "offered":
       return order.offerExpiresAt;
     case "paid":
-      return order.releaseAfter;
+      return order.rescheduleBy ?? order.releaseAfter;
+    case "claimed":
+      return order.rescheduleBy ?? null;
     default:
       return null;
   }

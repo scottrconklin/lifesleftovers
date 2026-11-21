@@ -184,6 +184,8 @@ export const marketplaceConfig = {
   pickup: {
     /** A missed pickup gets one reschedule; the next miss refunds the buyer and marks the no-show. */
     reschedulesAllowed: 1,
+    /** After a missed pickup, the winner has this long to pick a new time, or the sale is undone. */
+    rescheduleWithinHours: 48,
     /**
      * The winner picks from the seller's windows in the week after Closing Night and the week
      * after that (a late pick or a reschedule), �

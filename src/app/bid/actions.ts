@@ -1,7 +1,9 @@
 "use server";
 
 import { headers } from "next/headers";
+import { marketplaceConfig } from "@/config/marketplace";
 import { formatCents } from "@/lib/money";
+import { formatShortDate, localDate } from "@/lib/time";
 import { withNext } from "@/lib/next-path";
 import { bidStanding, hasEverBid, placeBid } from "@/server/auctions/service";
 import { toggleWant } from "@/server/auctions/want";
@@ -181,6 +183,12 @@ export async function toggleWantAction(input: {
     return { status: "verify-phone", href: withNext("/verify-phone", back) };
   const result = await toggleWant(input.auctionId, viewer.id);
   if (result.ok) return { status: "ok", wanted: result.wanted, count: result.count };
+  if (result.reason === "paused") {
+    return {
+      status: "error",
+      message: `Two missed pickups on free items pause claiming for ${marketplaceConfig.freeItems.claimPauseDays} days. You can claim again ${formatShortDate(localDate(result.until, marketplaceConfig.closingNight.defaultTimeZone))}.`,
+    };
+  }
   const messages = {
     "not-found": "We couldn't find that item.",
     "not-free": "This one isn't free: place a bid instead.",

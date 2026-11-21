@@ -1,5 +1,6 @@
 import "server-only";
 import { getSql } from "@/db/client";
+import { claimPausedUntil } from "@/lib/pickup";
 
 /**
  * "I want it" on a free item (SPEC "Lots and free items"): if nobody bids, closing draws a winner
@@ -8,7 +9,9 @@ import { getSql } from "@/db/client";
  */
 export type WantResult =
   | { ok: true; wanted: boolean; count: number }
-  | { ok: false; reason: "not-found" | "not-free" | "closed" | "own-item" };
+  | { ok: false; reason: "not-found" | "not-free" | "closed" | "own-item" }
+  /** Two missed free-item pickups pause claiming for a while (SPEC "Free-item no-shows"). */
+  | { ok: false; reason: "paused"; until: Date };
 
 export async function toggleWant(
   auctionId: string,
@@ -29,6 +32,13 @@ export async function toggleWant(
       delete from public.want_taps where auction_id = ${auctionId} and user_id = ${userId}
       returning user_id`;
     if (removed.length === 0) {
+      const misses = await tx<{ created_at: Date }[]>`
+        select created_at from public.no_shows where user_id = ${userId} and free_item`;
+      const until = claimPausedUntil(
+        misses.map((m) => m.created_at),
+        now,
+      );
+      if (until) return { ok: false, reason: "paused", until } as const;
       await tx`
         insert into public.want_taps (auction_id, user_id) values (${auctionId}, ${userId})
         on conflict do nothing`;

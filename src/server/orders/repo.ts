@@ -69,6 +69,12 @@ export type OrderDetail = {
   releasedAt: Date | null;
   /** The pickup time the winner picked, if any. */
   pickupTime: { startsAt: Date; endsAt: Date } | null;
+  /** After a missed pickup: pick a new time by then. */
+  rescheduleBy: Date | null;
+  missedPickups: number;
+  refundRequested: boolean;
+  /** Missed pickups on this order that went on the viewer's record. */
+  myNoShows: Array<{ id: string; pickupEndsAt: Date; disputed: boolean }>;
   problemNote: string | null;
   refundedAt: Date | null;
   transferredAt: Date | null;
@@ -115,6 +121,9 @@ export async function orderForViewer(
       released_at: Date | null;
       pickup_starts_at: Date | null;
       pickup_ends_at: Date | null;
+      reschedule_by: Date | null;
+      missed_pickups: number;
+      refund_requested_at: Date | null;
       problem_note: string | null;
       refunded_at: Date | null;
       transferred_at: Date | null;
@@ -134,7 +143,8 @@ export async function orderForViewer(
     select o.id, o.buyer_id, o.seller_id, o.kind, o.status, o.price_cents, o.premium_cents,
       o.total_cents, o.seller_payout_cents, o.second_chance, o.card_brand, o.card_last4,
       o.payment_failure, o.payment_due_at, o.offer_expires_at, o.paid_at, o.release_after,
-      o.picked_up_at, o.released_at, o.pickup_starts_at, o.pickup_ends_at, o.problem_note, o.refunded_at, o.transferred_at,
+      o.picked_up_at, o.released_at, o.pickup_starts_at, o.pickup_ends_at,
+      o.reschedule_by, o.missed_pickups, o.refund_requested_at, o.problem_note, o.refunded_at, o.transferred_at,
       o.cancel_reason, o.listing_id, l.title,
       (select p.storage_key from public.listing_photos p
         where p.listing_id = l.id and p.kind = 'photo' order by p.position limit 1) as cover_key,
@@ -148,6 +158,10 @@ export async function orderForViewer(
     left join public.users b on b.id = o.buyer_id
     where o.id = ${orderId} and (o.buyer_id = ${viewerId} or o.seller_id = ${viewerId})`;
   if (!r) return null;
+  const noShows = await getSql()<{ id: string; pickup_ends_at: Date; disputed_at: Date | null }[]>`
+    select id, pickup_ends_at, disputed_at from public.no_shows
+    where order_id = ${orderId} and user_id = ${viewerId}
+    order by created_at`;
   return {
     id: r.id,
     role: r.buyer_id === viewerId ? "buyer" : "seller",
@@ -171,6 +185,14 @@ export async function orderForViewer(
       r.pickup_starts_at && r.pickup_ends_at
         ? { startsAt: r.pickup_starts_at, endsAt: r.pickup_ends_at }
         : null,
+    rescheduleBy: r.reschedule_by,
+    missedPickups: r.missed_pickups,
+    refundRequested: Boolean(r.refund_requested_at),
+    myNoShows: noShows.map((n) => ({
+      id: n.id,
+      pickupEndsAt: n.pickup_ends_at,
+      disputed: Boolean(n.disputed_at),
+    })),
     problemNote: r.problem_note,
     refundedAt: r.refunded_at,
     transferredAt: r.transferred_at,

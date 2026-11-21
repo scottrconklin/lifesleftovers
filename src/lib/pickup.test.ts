@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  afterMissedPickup,
   canChangePickupTime,
+  canReportNoShow,
+  claimPausedUntil,
   findOption,
   pickupOptions,
   pickupTimeLabel,
   releaseAfterPickup,
+  rescheduleDeadline,
 } from "./pickup";
 
 const TZ = "America/Chicago";
@@ -82,5 +86,41 @@ describe("changing and releasing", () => {
 
   it("releases the money 72 hours after the agreed time ends", () => {
     expect(releaseAfterPickup(time)).toEqual(new Date("2026-12-04T02:00:00Z"));
+  });
+});
+
+describe("missed pickups", () => {
+  const time = {
+    startsAt: new Date("2026-11-30T23:00:00Z"),
+    endsAt: new Date("2026-12-01T02:00:00Z"),
+  };
+  const after = new Date("2026-12-01T02:00:00Z");
+
+  it("can be reported once the agreed time has ended, while pickup is pending", () => {
+    const base = { status: "paid", pickupTime: time, refundRequested: false, now: after };
+    expect(canReportNoShow(base)).toBe(true);
+    expect(canReportNoShow({ ...base, status: "claimed" })).toBe(true);
+    expect(canReportNoShow({ ...base, now: new Date("2026-12-01T01:59:00Z") })).toBe(false);
+    expect(canReportNoShow({ ...base, pickupTime: null })).toBe(false);
+    expect(canReportNoShow({ ...base, status: "released" })).toBe(false);
+    expect(canReportNoShow({ ...base, refundRequested: true })).toBe(false);
+  });
+
+  it("reschedules the first miss and undoes the sale on the second", () => {
+    expect(afterMissedPickup(0)).toBe("reschedule");
+    expect(afterMissedPickup(1)).toBe("undo");
+  });
+
+  it("gives 48 hours to pick a new time", () => {
+    expect(rescheduleDeadline(after)).toEqual(new Date("2026-12-03T02:00:00Z"));
+  });
+
+  it("pauses free-item claiming for 30 days after a second free no-show", () => {
+    const now = new Date("2026-12-10T00:00:00Z");
+    const first = new Date("2026-11-01T00:00:00Z");
+    const second = new Date("2026-12-05T00:00:00Z");
+    expect(claimPausedUntil([first], now)).toBeNull();
+    expect(claimPausedUntil([first, second], now)).toEqual(new Date("2027-01-04T00:00:00Z"));
+    expect(claimPausedUntil([first, second], new Date("2027-01-05T00:00:00Z"))).toBeNull();
   });
 });

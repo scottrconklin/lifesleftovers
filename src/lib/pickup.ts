@@ -81,3 +81,46 @@ function hour(h: number): string {
 function half(h: number): string {
   return h < 12 ? "AM" : "PM";
 }
+
+// ---------------------------------------------------------------------------------------------
+// Missed pickups (SPEC "No-show")
+
+/**
+ * "They didn't show": either side can say so once the agreed time has ended, while the order is
+ * still waiting on pickup (paid, or a free item's claim) and no refund is under way.
+ */
+export function canReportNoShow(order: {
+  status: string;
+  pickupTime: PickupTime | null;
+  refundRequested: boolean;
+  now: Date;
+}): boolean {
+  return (
+    (order.status === "paid" || order.status === "claimed") &&
+    order.pickupTime !== null &&
+    !order.refundRequested &&
+    order.now >= order.pickupTime.endsAt
+  );
+}
+
+/** The first miss gets a reschedule; the next one undoes the sale (refund, or the claim ends). */
+export function afterMissedPickup(missedBefore: number): "reschedule" | "undo" {
+  return missedBefore < marketplaceConfig.pickup.reschedulesAllowed ? "reschedule" : "undo";
+}
+
+/** The deadline to pick a new time after a missed pickup. */
+export function rescheduleDeadline(now: Date): Date {
+  return new Date(now.getTime() + marketplaceConfig.pickup.rescheduleWithinHours * HOUR_MS);
+}
+
+/**
+ * Free items: two missed pickups pause claiming ("I want it") for 30 days from the latest miss.
+ * Returns when the pause ends, or null if they can claim.
+ */
+export function claimPausedUntil(freeNoShows: readonly Date[], now: Date): Date | null {
+  const { noShowsBeforePause, claimPauseDays } = marketplaceConfig.freeItems;
+  if (freeNoShows.length < noShowsBeforePause) return null;
+  const latest = Math.max(...freeNoShows.map((d) => d.getTime()));
+  const until = new Date(latest + claimPauseDays * 24 * HOUR_MS);
+  return until > now ? until : null;
+}
