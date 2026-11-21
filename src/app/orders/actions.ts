@@ -14,6 +14,7 @@ import {
   type ChargeResult,
 } from "@/server/payments/orders";
 import { payoutSetupUrl } from "@/server/payments/payouts";
+import { choosePickupTime } from "@/server/orders/pickup";
 
 /** Every order action re-checks who's signed in; the service checks they're the buyer/seller. */
 async function member(orderId: string): Promise<Viewer> {
@@ -54,6 +55,29 @@ export async function refundAction(formData: FormData): Promise<void> {
   const viewer = await member(orderId);
   const result = await refundOrder(orderId, { sellerId: viewer.id });
   back(orderId, result === "refunded" ? "refunded" : undefined);
+}
+
+export type PickupTimeState = { message: string } | null;
+
+const PICKUP_TIME_ERRORS = {
+  "not-offered": "That time isn't available anymore. Pick another one.",
+  "too-late": "Your pickup time has already started. Message the seller to sort it out.",
+  "not-allowed": "This order can't take a pickup time.",
+} as const;
+
+/** The winner picks (or changes) the pickup time from the seller's windows. */
+export async function choosePickupTimeAction(
+  _prev: PickupTimeState,
+  formData: FormData,
+): Promise<PickupTimeState> {
+  const orderId = idFrom(formData);
+  const viewer = await member(orderId);
+  const startsAt = String(formData.get("startsAt") ?? "");
+  if (!startsAt) return { message: "Pick one of the times." };
+  const result = await choosePickupTime(orderId, viewer.id, startsAt);
+  if (result !== "saved") return { message: PICKUP_TIME_ERRORS[result] };
+  back(orderId, "time");
+  return null;
 }
 
 export type ChargeActionResult = { ok: true } | { ok: false; message: string };

@@ -67,6 +67,8 @@ export type OrderDetail = {
   releaseAfter: Date | null;
   pickedUpAt: Date | null;
   releasedAt: Date | null;
+  /** The pickup time the winner picked, if any. */
+  pickupTime: { startsAt: Date; endsAt: Date } | null;
   problemNote: string | null;
   refundedAt: Date | null;
   transferredAt: Date | null;
@@ -109,6 +111,8 @@ export async function orderForViewer(
       release_after: Date | null;
       picked_up_at: Date | null;
       released_at: Date | null;
+      pickup_starts_at: Date | null;
+      pickup_ends_at: Date | null;
       problem_note: string | null;
       refunded_at: Date | null;
       transferred_at: Date | null;
@@ -127,7 +131,7 @@ export async function orderForViewer(
     select o.id, o.buyer_id, o.seller_id, o.kind, o.status, o.price_cents, o.premium_cents,
       o.total_cents, o.seller_payout_cents, o.second_chance, o.card_brand, o.card_last4,
       o.payment_failure, o.payment_due_at, o.offer_expires_at, o.paid_at, o.release_after,
-      o.picked_up_at, o.released_at, o.problem_note, o.refunded_at, o.transferred_at,
+      o.picked_up_at, o.released_at, o.pickup_starts_at, o.pickup_ends_at, o.problem_note, o.refunded_at, o.transferred_at,
       o.cancel_reason, o.listing_id, l.title,
       (select p.storage_key from public.listing_photos p
         where p.listing_id = l.id and p.kind = 'photo' order by p.position limit 1) as cover_key,
@@ -159,6 +163,10 @@ export async function orderForViewer(
     releaseAfter: r.release_after,
     pickedUpAt: r.picked_up_at,
     releasedAt: r.released_at,
+    pickupTime:
+      r.pickup_starts_at && r.pickup_ends_at
+        ? { startsAt: r.pickup_starts_at, endsAt: r.pickup_ends_at }
+        : null,
     problemNote: r.problem_note,
     refundedAt: r.refunded_at,
     transferredAt: r.transferred_at,

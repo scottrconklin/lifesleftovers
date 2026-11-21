@@ -163,6 +163,15 @@ export const marketplaceConfig = {
   pickup: {
     /** A missed pickup gets one reschedule; the next miss refunds the buyer and marks the no-show. */
     reschedulesAllowed: 1,
+    /**
+     * The winner picks from the seller's windows in the week after Closing Night and the week
+     * after that (a late pick or a reschedule), �
+     */
+    optionWeeks: 2,
+    /** �only times with at least this long left, � */
+    minLeadHours: 1,
+    /** �showing at most this many. */
+    maxOptions: 8,
     /** Sellers offer pickup windows in the week after Closing Night (weekday + time block). */
     minWindows: 1,
     maxWindows: 6,

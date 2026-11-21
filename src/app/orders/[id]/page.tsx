@@ -8,18 +8,21 @@ import { SubmitButton } from "@/components/forms/SubmitButton";
 import { FixPayment } from "@/components/orders/FixPayment";
 import { OfferChoice } from "@/components/orders/OfferChoice";
 import { PayoutSetupButton } from "@/components/orders/PayoutSetupButton";
+import { PickupTimePicker, type PickupChoice } from "@/components/orders/PickupTimePicker";
 import { ReportProblem } from "@/components/orders/ReportProblem";
 import { CardSkeleton } from "@/components/PageCard";
 import { marketplaceConfig } from "@/config/marketplace";
 import { PICKUP_BLOCKS } from "@/lib/listing-options";
 import { formatMiles } from "@/lib/distance";
 import { formatCents } from "@/lib/money";
+import { canChangePickupTime, pickupTimeLabel } from "@/lib/pickup";
 import { dateTimeLabel, declineMessage } from "@/lib/order-copy";
 import { addDays, formatShortDate } from "@/lib/time";
 import { requireViewer } from "@/server/auth/session";
 import { findZip, milesBetweenZips } from "@/server/geo/places";
 import { getViewerLocation } from "@/server/geo/viewer-location";
 import { listingPhotoUrl } from "@/server/images/photo-urls";
+import { optionsForOrder } from "@/server/orders/pickup";
 import { orderForViewer, type OrderDetail } from "@/server/orders/repo";
 import { pickupAddressForBuyer, type PickupAddress } from "@/server/privacy/pickup-address";
 import { confirmPickupAction, refundAction } from "../actions";
@@ -45,6 +48,7 @@ const DONE: Record<string, string> = {
   "picked-up": "Enjoy it! The seller gets paid now.",
   reported: "Thanks for telling us. Your money stays on hold while it's sorted out.",
   refunded: "Refunded. The buyer gets every cent back.",
+  time: "Pickup time saved. The seller can see it.",
 };
 
 async function Order({ params, searchParams }: PageProps<"/orders/[id]">) {
@@ -179,6 +183,44 @@ function AddressPanel({
   );
 }
 
+/** The winner picks (or changes) the pickup time from the seller's windows. */
+function BuyerPickup({ order }: { order: OrderDetail }) {
+  const now = new Date();
+  const choice = (t: { startsAt: Date; endsAt: Date }): PickupChoice => ({
+    startsAt: t.startsAt.toISOString(),
+    label: pickupTimeLabel(t, order.timeZone),
+  });
+  return (
+    <PickupTimePicker
+      orderId={order.id}
+      sellerName={order.sellerName ?? "the seller"}
+      options={optionsForOrder(order, now).map(choice)}
+      chosen={order.pickupTime ? choice(order.pickupTime) : null}
+      canChange={canChangePickupTime(order.pickupTime, now)}
+    />
+  );
+}
+
+/** The seller sees the picked time, or the windows they offered while the buyer decides. */
+function SellerPickup({ order }: { order: OrderDetail }) {
+  if (order.pickupTime) {
+    return (
+      <p className="text-[15px] text-brand-navy" data-testid="pickup-time">
+        <span className="block text-sm font-bold">Pickup time</span>
+        {pickupTimeLabel(order.pickupTime, order.timeZone)}
+      </p>
+    );
+  }
+  return (
+    <>
+      <p className="text-sm text-brand-ink-muted">
+        Waiting for the buyer to pick one of your times.
+      </p>
+      <PickupWindows order={order} />
+    </>
+  );
+}
+
 /** The days and times the seller offered, as dates in the week after Closing Night. */
 function PickupWindows({ order }: { order: OrderDetail }) {
   if (order.pickupWindows.length === 0) return null;
@@ -279,7 +321,9 @@ function BuyerView({
           <ItemRow order={order} area={area} />
           {pickup}
           <Panel>
-            <PickupWindows order={order} />
+            <BuyerPickup order={order} />
+          </Panel>
+          <Panel>
             <p className="flex items-start gap-2 text-[15px] text-brand-navy">
               <ShieldCheck
                 aria-hidden="true"
@@ -374,7 +418,7 @@ function BuyerView({
           <ItemRow order={order} area={area} />
           {pickup}
           <Panel>
-            <PickupWindows order={order} />
+            <BuyerPickup order={order} />
           </Panel>
         </>
       );
@@ -443,7 +487,9 @@ function SellerView({ order, payoutsPending }: { order: OrderDetail; payoutsPend
             </SubmitButton>
           </form>
         ) : null}
-        <PickupWindows order={order} />
+        {["paid", "claimed", "problem_reported"].includes(order.status) ? (
+          <SellerPickup order={order} />
+        ) : null}
       </Panel>
       {needsPayouts ? (
         <Panel>

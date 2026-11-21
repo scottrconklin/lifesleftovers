@@ -297,6 +297,10 @@ export const orders = pgTable(
     /** A second-chance offer lapses at this time. */
     offerExpiresAt: timestamp({ withTimezone: true }),
 
+    // Pickup (M7): the time the winner picked from the seller's windows.
+    pickupStartsAt: timestamp({ withTimezone: true }),
+    pickupEndsAt: timestamp({ withTimezone: true }),
+
     // Payment protection: held until pickup is confirmed or this time passes with no problem.
     releaseAfter: timestamp({ withTimezone: true }),
     pickedUpAt: timestamp({ withTimezone: true }),
@@ -332,6 +336,11 @@ export const orders = pgTable(
     index("orders_payout_idx").on(t.payoutId),
     check("orders_total", sql`${t.totalCents} = ${t.priceCents} + ${t.premiumCents}`),
     check("orders_card_last4", sql`${t.cardLast4} is null or ${t.cardLast4} ~ '^[0-9]{4}$'`),
+    check(
+      "orders_pickup_time",
+      sql`(${t.pickupStartsAt} is null) = (${t.pickupEndsAt} is null)
+        and (${t.pickupEndsAt} is null or ${t.pickupEndsAt} > ${t.pickupStartsAt})`,
+    ),
   ],
 ).enableRLS();
 
