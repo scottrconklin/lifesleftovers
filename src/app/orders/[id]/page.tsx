@@ -9,6 +9,7 @@ import { FixPayment } from "@/components/orders/FixPayment";
 import { OfferChoice } from "@/components/orders/OfferChoice";
 import { PayoutSetupButton } from "@/components/orders/PayoutSetupButton";
 import { PickupTimePicker, type PickupChoice } from "@/components/orders/PickupTimePicker";
+import { RateForm } from "@/components/orders/RateForm";
 import { ReportProblem } from "@/components/orders/ReportProblem";
 import { CardSkeleton } from "@/components/PageCard";
 import { buttonVariants } from "@/components/ui/button";
@@ -17,6 +18,7 @@ import { PICKUP_BLOCKS } from "@/lib/listing-options";
 import { formatMiles } from "@/lib/distance";
 import { formatCents } from "@/lib/money";
 import { chatState } from "@/lib/orders";
+import { canRate, reputationLabel, type Reputation } from "@/lib/ratings";
 import { canChangePickupTime, canReportNoShow, pickupTimeLabel } from "@/lib/pickup";
 import { dateTimeLabel, declineMessage } from "@/lib/order-copy";
 import { addDays, formatShortDate } from "@/lib/time";
@@ -25,6 +27,7 @@ import { findZip, milesBetweenZips } from "@/server/geo/places";
 import { getViewerLocation } from "@/server/geo/viewer-location";
 import { listingPhotoUrl } from "@/server/images/photo-urls";
 import { optionsForOrder } from "@/server/orders/pickup";
+import { myRating, reputationFor } from "@/server/orders/ratings";
 import { orderForViewer, type OrderDetail } from "@/server/orders/repo";
 import { pickupAddressForBuyer, type PickupAddress } from "@/server/privacy/pickup-address";
 import {
@@ -61,6 +64,7 @@ const DONE: Record<string, string> = {
   "no-show-refunded": "Noted. The buyer gets a full refund, and the listing has ended.",
   "no-show-cancelled": "Noted. The claim has ended, and the listing with it.",
   disputed: "Thanks for telling us. We'll take a look.",
+  rated: "Thanks for the rating!",
 };
 
 /** After the first missed pickup, who does what next depends on who's reading. */
@@ -85,6 +89,10 @@ async function Order({ params, searchParams }: PageProps<"/orders/[id]">) {
   const address = order.role === "buyer" ? await pickupAddressForBuyer(order.id, viewer.id) : null;
   const location = address ? await getViewerLocation() : null;
   const miles = address && location ? await milesBetweenZips(location.zip, address.zip) : null;
+  const [rating, otherReputation] = await Promise.all([
+    myRating(order.id, viewer.id),
+    order.otherId ? reputationFor(order.otherId) : null,
+  ]);
   const payouts = typeof query.payouts === "string" ? query.payouts : undefined;
 
   return (
@@ -103,8 +111,61 @@ async function Order({ params, searchParams }: PageProps<"/orders/[id]">) {
         <SellerView order={order} payoutsPending={payouts === "pending"} />
       )}
       <MissedPickup order={order} />
+      <Rating order={order} rating={rating} />
       <ChatLink order={order} />
+      {otherReputation ? <OtherPerson order={order} reputation={otherReputation} /> : null}
     </>
+  );
+}
+
+function otherNameOf(order: OrderDetail): string {
+  return order.role === "buyer"
+    ? (order.sellerName ?? "the seller")
+    : (order.buyerName ?? "the buyer");
+}
+
+/** Ratings both ways, once the item has changed hands. */
+function Rating({
+  order,
+  rating,
+}: {
+  order: OrderDetail;
+  rating: { positive: boolean; note: string | null } | null;
+}) {
+  const other = otherNameOf(order);
+  if (rating) {
+    return (
+      <p className="text-sm text-brand-ink-muted" data-testid="my-rating">
+        You gave {other} a thumbs {rating.positive ? "up" : "down"}.
+      </p>
+    );
+  }
+  const open = canRate({
+    status: order.status,
+    pickedUpAt: order.pickedUpAt,
+    releasedAt: order.releasedAt,
+    now: new Date(),
+  });
+  if (!open) return null;
+  return (
+    <Panel>
+      <RateForm
+        orderId={order.id}
+        otherName={other}
+        noteMaxLength={marketplaceConfig.ratings.noteMaxLength}
+      />
+    </Panel>
+  );
+}
+
+/** The other person's track record ("Dana R. � 98% positive � 41 ratings"). */
+function OtherPerson({ order, reputation }: { order: OrderDetail; reputation: Reputation }) {
+  const name = order.role === "buyer" ? order.sellerName : order.buyerName;
+  return (
+    <p className="text-center text-sm text-brand-ink-muted" data-testid="other-reputation">
+      {order.role === "buyer" ? "Seller" : "Buyer"}: {name ?? "A neighbor"} �{" "}
+      {reputationLabel(reputation, order.role === "buyer" ? "New seller" : "New buyer")}
+    </p>
   );
 }
 

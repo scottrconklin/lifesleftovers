@@ -19,6 +19,8 @@ import {
 import { payoutSetupUrl } from "@/server/payments/payouts";
 import { listMessages, sendMessage, type ChatMessage } from "@/server/orders/messages";
 import { choosePickupTime } from "@/server/orders/pickup";
+import { rateOrder } from "@/server/orders/ratings";
+import { marketplaceConfig } from "@/config/marketplace";
 
 /** Every order action re-checks who's signed in; the service checks they're the buyer/seller. */
 async function member(orderId: string): Promise<Viewer> {
@@ -83,6 +85,32 @@ export async function refundAction(formData: FormData): Promise<void> {
   const viewer = await member(orderId);
   const result = await refundOrder(orderId, { sellerId: viewer.id });
   back(orderId, result === "refunded" ? "refunded" : undefined);
+}
+
+export type RateState = { message: string } | null;
+
+const RATE_ERRORS = {
+  "not-allowed": "Ratings open after pickup.",
+  "already-rated": "You've already rated this one.",
+  "contact-details": "Ratings are public, so leave out phone numbers, emails and payment apps.",
+  "too-long": `Keep the note under ${marketplaceConfig.ratings.noteMaxLength} characters.`,
+} as const;
+
+/** Thumbs up or down for the other person, after pickup. */
+export async function rateOrderAction(_prev: RateState, formData: FormData): Promise<RateState> {
+  const orderId = idFrom(formData);
+  const viewer = await member(orderId);
+  const choice = String(formData.get("rating") ?? "");
+  if (choice !== "up" && choice !== "down") return { message: "Pick thumbs up or thumbs down." };
+  const result = await rateOrder({
+    orderId,
+    raterId: viewer.id,
+    positive: choice === "up",
+    note: String(formData.get("note") ?? ""),
+  });
+  if (result !== "rated") return { message: RATE_ERRORS[result] };
+  back(orderId, "rated");
+  return null;
 }
 
 export type PickupTimeState = { message: string } | null;

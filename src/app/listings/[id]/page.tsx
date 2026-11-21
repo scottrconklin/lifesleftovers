@@ -29,6 +29,7 @@ import {
 import { editPermissions } from "@/lib/listing-rules";
 import { marketplaceConfig } from "@/config/marketplace";
 import { formatCents } from "@/lib/money";
+import { reputationLabel } from "@/lib/ratings";
 import { withNext } from "@/lib/next-path";
 import { localDate, weekdayName } from "@/lib/time";
 import { auctionForListing, bidStanding, hasEverBid } from "@/server/auctions/service";
@@ -47,6 +48,7 @@ import {
   listPhotos,
   sellerSummary,
 } from "@/server/listings/repo";
+import { reputationFor } from "@/server/orders/ratings";
 import { outcomeForAuction } from "@/server/orders/repo";
 import { defaultCard } from "@/server/payments/cards";
 
@@ -84,15 +86,18 @@ async function Item({ params, searchParams }: PageProps<"/listings/[id]">) {
   const listing = own ?? pub?.listing;
   if (!listing) notFound();
 
-  const [photos, place, location, bids, auction, seller, questions] = await Promise.all([
-    listPhotos(id),
-    listing.pickupZip ? findZip(listing.pickupZip) : Promise.resolve(null),
-    getViewerLocation(),
-    bidCountFor(id),
-    auctionForListing(id),
-    sellerSummary(listing.sellerId),
-    questionsForListing(id, viewer?.id ?? null),
-  ]);
+  const [photos, place, location, bids, auction, seller, questions, reputation] = await Promise.all(
+    [
+      listPhotos(id),
+      listing.pickupZip ? findZip(listing.pickupZip) : Promise.resolve(null),
+      getViewerLocation(),
+      bidCountFor(id),
+      auctionForListing(id),
+      sellerSummary(listing.sellerId),
+      questionsForListing(id, viewer?.id ?? null),
+      reputationFor(listing.sellerId),
+    ],
+  );
   const schedule = listing.metroId ? await metroSchedule(listing.metroId) : undefined;
   const miles =
     location && listing.pickupZip ? await milesBetweenZips(location.zip, listing.pickupZip) : null;
@@ -362,8 +367,8 @@ async function Item({ params, searchParams }: PageProps<"/listings/[id]">) {
           <div className="text-[15px] font-bold text-brand-navy">
             {seller.displayName ?? "A neighbor"}
           </div>
-          <div className="text-[13px] text-brand-ink-muted">
-            New seller
+          <div className="text-[13px] text-brand-ink-muted" data-testid="seller-reputation">
+            {reputationLabel(reputation)}
             {listing.pickupWindows.length > 0 && schedule
               ? ` · pickup ${listing.pickupWindows
                   .map(

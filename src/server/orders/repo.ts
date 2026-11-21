@@ -85,6 +85,8 @@ export type OrderDetail = {
   sellerName: string | null;
   /** The buyer's public name (for the seller's view). */
   buyerName: string | null;
+  /** The other person in the deal (for their track record). */
+  otherId: string | null;
   sellerPayoutsReady: boolean;
   pickupZip: string | null;
   pickupWindows: PickupWindow[];
@@ -202,6 +204,7 @@ export async function orderForViewer(
     coverKey: r.cover_key,
     sellerName: r.seller_name,
     buyerName: r.buyer_name,
+    otherId: r.buyer_id === viewerId ? r.seller_id : r.buyer_id,
     sellerPayoutsReady: Boolean(r.payouts_enabled_at),
     pickupZip: r.pickup_zip,
     pickupWindows: r.pickup_windows ?? [],

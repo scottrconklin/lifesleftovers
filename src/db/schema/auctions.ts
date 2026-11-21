@@ -407,3 +407,32 @@ export const noShows = pgTable(
 ).enableRLS();
 
 export type NoShowRow = typeof noShows.$inferSelect;
+
+/**
+ * Ratings both ways after pickup (SPEC "Trust"): a thumbs up or down, plus an optional short
+ * note. One per person per order; they can't be changed. Shown as "98% positive · 41 ratings".
+ */
+export const ratingRole = pgEnum("rating_role", ["buyer", "seller"]);
+
+export const ratings = pgTable(
+  "ratings",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    orderId: uuid()
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    raterId: uuid().references(() => users.id, { onDelete: "set null" }),
+    rateeId: uuid().references(() => users.id, { onDelete: "set null" }),
+    /** The rated person's side of the deal. */
+    rateeRole: ratingRole().notNull(),
+    positive: boolean().notNull(),
+    note: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("ratings_one_per_rater").on(t.orderId, t.raterId),
+    index("ratings_ratee_idx").on(t.rateeId, t.createdAt),
+  ],
+).enableRLS();
+
+export type RatingRow = typeof ratings.$inferSelect;

@@ -172,6 +172,13 @@ export const marketplaceConfig = {
     pollSeconds: 20,
   },
 
+  ratings: {
+    /** Both sides can rate for this long after pickup (or the money's release). */
+    openDays: 30,
+    /** The optional note with a rating; public, so it goes through the contact filter. */
+    noteMaxLength: 280,
+  },
+
   questions: {
     /** Public questions on a listing (and the seller's answers). */
     minLength: 5,
