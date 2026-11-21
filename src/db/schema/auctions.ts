@@ -348,3 +348,28 @@ export type OrderRow = typeof orders.$inferSelect;
 export type OrderStatus = (typeof orderStatus.enumValues)[number];
 export type PayoutRow = typeof payouts.$inferSelect;
 export type ClosingNightRow = typeof closingNights.$inferSelect;
+
+/**
+ * Chat between an order's buyer and seller (SPEC "Messaging"): opens once the buyer has paid (or
+ * won a free item's draw). Nothing is blocked after payment, but it stays in the app. Rows are
+ * read only through the server, for the order's two people.
+ */
+export const messages = pgTable(
+  "messages",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    orderId: uuid()
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    senderId: uuid().references(() => users.id, { onDelete: "set null" }),
+    body: text().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("messages_order_idx").on(t.orderId, t.createdAt),
+    index("messages_sender_idx").on(t.senderId, t.createdAt),
+    check("messages_body", sql`length(${t.body}) between 1 and 2000`),
+  ],
+).enableRLS();
+
+export type MessageRow = typeof messages.$inferSelect;

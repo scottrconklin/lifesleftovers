@@ -160,6 +160,18 @@ export const marketplaceConfig = {
     claimPauseDays: 30,
   },
 
+  messages: {
+    /** Chat between a paid winner and the seller. */
+    maxLength: 1000,
+    /** Messages per person, across all chats (SPEC "Rate-limit � messaging"). */
+    maxPerMinute: 10,
+    maxPerHour: 120,
+    /** Chat turns read-only this long after pickup (or the money's release). */
+    openDaysAfterPickup: 14,
+    /** Backup for live updates: the open chat checks for new messages this often. */
+    pollSeconds: 20,
+  },
+
   questions: {
     /** Public questions on a listing (and the seller's answers). */
     minLength: 5,

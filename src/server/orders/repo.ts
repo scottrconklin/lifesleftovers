@@ -77,6 +77,8 @@ export type OrderDetail = {
   title: string;
   coverKey: string | null;
   sellerName: string | null;
+  /** The buyer's public name (for the seller's view). */
+  buyerName: string | null;
   sellerPayoutsReady: boolean;
   pickupZip: string | null;
   pickupWindows: PickupWindow[];
@@ -121,6 +123,7 @@ export async function orderForViewer(
       title: string | null;
       cover_key: string | null;
       seller_name: string | null;
+      buyer_name: string | null;
       payouts_enabled_at: Date | null;
       pickup_zip: string | null;
       pickup_windows: PickupWindow[] | null;
@@ -135,13 +138,14 @@ export async function orderForViewer(
       o.cancel_reason, o.listing_id, l.title,
       (select p.storage_key from public.listing_photos p
         where p.listing_id = l.id and p.kind = 'photo' order by p.position limit 1) as cover_key,
-      s.display_name as seller_name, s.payouts_enabled_at, l.pickup_zip, l.pickup_windows,
+      s.display_name as seller_name, b.display_name as buyer_name, s.payouts_enabled_at, l.pickup_zip, l.pickup_windows,
       a.closing_night_date::text as closing_night_date, m.time_zone
     from public.orders o
     join public.listings l on l.id = o.listing_id
     join public.auctions a on a.id = o.auction_id
     join public.metros m on m.id = a.metro_id
     left join public.users s on s.id = o.seller_id
+    left join public.users b on b.id = o.buyer_id
     where o.id = ${orderId} and (o.buyer_id = ${viewerId} or o.seller_id = ${viewerId})`;
   if (!r) return null;
   return {
@@ -175,6 +179,7 @@ export async function orderForViewer(
     title: r.title ?? "Your item",
     coverKey: r.cover_key,
     sellerName: r.seller_name,
+    buyerName: r.buyer_name,
     sellerPayoutsReady: Boolean(r.payouts_enabled_at),
     pickupZip: r.pickup_zip,
     pickupWindows: r.pickup_windows ?? [],

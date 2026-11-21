@@ -37,3 +37,10 @@ export function isAuctionClosed(value: unknown): value is AuctionClosed {
     Number.isSafeInteger(v.priceCents)
   );
 }
+
+/** What a chat broadcast carries: only which order has a new message (never its text). */
+export type OrderMessagePing = { orderId: string };
+
+export function isOrderMessagePing(value: unknown): value is OrderMessagePing {
+  return Boolean(value) && typeof (value as Record<string, unknown>).orderId === "string";
+}

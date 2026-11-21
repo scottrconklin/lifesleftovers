@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { isStandingOrder, lastPickupWindowEnd, nextDeadline, releaseAfter } from "./orders";
+import {
+  chatState,
+  isStandingOrder,
+  lastPickupWindowEnd,
+  nextDeadline,
+  releaseAfter,
+} from "./orders";
 
 const TZ = "America/Chicago";
 
@@ -88,5 +94,36 @@ describe("isStandingOrder", () => {
     expect(isStandingOrder("payment_failed")).toBe(true);
     expect(isStandingOrder("cancelled")).toBe(false);
     expect(isStandingOrder("refunded")).toBe(false);
+  });
+});
+
+describe("chatState", () => {
+  const now = new Date("2026-12-10T12:00:00Z");
+  const base = { pickedUpAt: null, releasedAt: null, now };
+
+  it("has no chat before payment", () => {
+    for (const status of ["awaiting_payment", "payment_failed", "offered", "cancelled"] as const) {
+      expect(chatState({ ...base, status })).toBe("none");
+    }
+  });
+
+  it("is open once paid or claimed, and while a problem is sorted out", () => {
+    expect(chatState({ ...base, status: "paid" })).toBe("open");
+    expect(chatState({ ...base, status: "claimed" })).toBe("open");
+    expect(chatState({ ...base, status: "problem_reported" })).toBe("open");
+  });
+
+  it("turns read-only two weeks after pickup, and after a refund", () => {
+    const tenDaysAgo = new Date("2026-11-30T12:00:00Z");
+    const fifteenDaysAgo = new Date("2026-11-25T12:00:00Z");
+    expect(chatState({ ...base, status: "released", pickedUpAt: tenDaysAgo })).toBe("open");
+    expect(chatState({ ...base, status: "released", pickedUpAt: fifteenDaysAgo })).toBe(
+      "read-only",
+    );
+    expect(chatState({ ...base, status: "released", releasedAt: fifteenDaysAgo })).toBe(
+      "read-only",
+    );
+    expect(chatState({ ...base, status: "claimed", pickedUpAt: fifteenDaysAgo })).toBe("read-only");
+    expect(chatState({ ...base, status: "refunded" })).toBe("read-only");
   });
 });

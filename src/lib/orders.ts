@@ -83,3 +83,34 @@ export function nextDeadline(order: {
 export function isStandingOrder(status: OrderStatus): boolean {
   return status !== "cancelled" && status !== "refunded";
 }
+
+export type ChatState = "open" | "read-only" | "none";
+
+/**
+ * Chat between buyer and seller (SPEC "No private messages before the sale"): none before the
+ * buyer pays (or wins a free draw); open while the pickup is ahead; read-only a couple of weeks
+ * after pickup (or the money's release), and after a refund.
+ */
+export function chatState(order: {
+  status: OrderStatus;
+  pickedUpAt: Date | null;
+  releasedAt: Date | null;
+  now: Date;
+}): ChatState {
+  const days = marketplaceConfig.messages.openDaysAfterPickup;
+  const stillOpen = (since: Date | null) =>
+    !since || order.now.getTime() - since.getTime() < days * 24 * HOUR_MS;
+  switch (order.status) {
+    case "paid":
+    case "problem_reported":
+      return "open";
+    case "claimed":
+      return stillOpen(order.pickedUpAt) ? "open" : "read-only";
+    case "released":
+      return stillOpen(order.pickedUpAt ?? order.releasedAt) ? "open" : "read-only";
+    case "refunded":
+      return "read-only";
+    default:
+      return "none";
+  }
+}

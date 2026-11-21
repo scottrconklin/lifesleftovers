@@ -14,6 +14,7 @@ import {
   type ChargeResult,
 } from "@/server/payments/orders";
 import { payoutSetupUrl } from "@/server/payments/payouts";
+import { listMessages, sendMessage, type ChatMessage } from "@/server/orders/messages";
 import { choosePickupTime } from "@/server/orders/pickup";
 
 /** Every order action re-checks who's signed in; the service checks they're the buyer/seller. */
@@ -140,4 +141,40 @@ export async function startPayoutSetup(
     return { message: "We couldn't open payout setup just now. Try again in a few minutes." };
   }
   redirect(url);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chat
+
+export type ChatMessageDto = { id: string; body: string; createdAt: string; mine: boolean };
+
+const dto = (m: ChatMessage): ChatMessageDto => ({ ...m, createdAt: m.createdAt.toISOString() });
+
+export type SendMessageResult =
+  { ok: true; message: ChatMessageDto } | { ok: false; error: string };
+
+const SEND_ERRORS = {
+  empty: "Write a message first.",
+  "too-long": "That's a long one. Split it into a few messages.",
+  closed: "This chat is closed now.",
+  "not-allowed": "You can't message on this order.",
+  "rate-limited": "Slow down a little: try again in a minute.",
+} as const;
+
+export async function sendMessageAction(orderId: string, body: string): Promise<SendMessageResult> {
+  const viewer = await member(orderId);
+  const result = await sendMessage({ orderId, senderId: viewer.id, body });
+  return result.kind === "sent"
+    ? { ok: true, message: dto(result.message) }
+    : { ok: false, error: SEND_ERRORS[result.kind] };
+}
+
+/** New messages since `after` (an ISO time), for the open chat. */
+export async function newMessagesAction(
+  orderId: string,
+  after: string | null,
+): Promise<ChatMessageDto[]> {
+  const viewer = await member(orderId);
+  const since = after && !Number.isNaN(Date.parse(after)) ? new Date(after) : undefined;
+  return (await listMessages(orderId, viewer.id, since)).map(dto);
 }

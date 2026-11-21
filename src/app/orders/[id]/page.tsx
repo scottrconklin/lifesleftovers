@@ -1,4 +1,4 @@
-import { CircleAlert, MapPin, PartyPopper, ShieldCheck } from "lucide-react";
+import { CircleAlert, MapPin, MessageCircle, PartyPopper, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -11,10 +11,12 @@ import { PayoutSetupButton } from "@/components/orders/PayoutSetupButton";
 import { PickupTimePicker, type PickupChoice } from "@/components/orders/PickupTimePicker";
 import { ReportProblem } from "@/components/orders/ReportProblem";
 import { CardSkeleton } from "@/components/PageCard";
+import { buttonVariants } from "@/components/ui/button";
 import { marketplaceConfig } from "@/config/marketplace";
 import { PICKUP_BLOCKS } from "@/lib/listing-options";
 import { formatMiles } from "@/lib/distance";
 import { formatCents } from "@/lib/money";
+import { chatState } from "@/lib/orders";
 import { canChangePickupTime, pickupTimeLabel } from "@/lib/pickup";
 import { dateTimeLabel, declineMessage } from "@/lib/order-copy";
 import { addDays, formatShortDate } from "@/lib/time";
@@ -80,7 +82,30 @@ async function Order({ params, searchParams }: PageProps<"/orders/[id]">) {
       ) : (
         <SellerView order={order} payoutsPending={payouts === "pending"} />
       )}
+      <ChatLink order={order} />
     </>
+  );
+}
+
+/** "Message Dana": the in-app chat, once the buyer has paid (or won a free draw). */
+function ChatLink({ order }: { order: OrderDetail }) {
+  const state = chatState({
+    status: order.status,
+    pickedUpAt: order.pickedUpAt,
+    releasedAt: order.releasedAt,
+    now: new Date(),
+  });
+  if (state === "none") return null;
+  const other =
+    order.role === "buyer" ? (order.sellerName ?? "the seller") : (order.buyerName ?? "the buyer");
+  return (
+    <Link
+      href={`/orders/${order.id}/chat`}
+      className={buttonVariants({ variant: "outline", size: "lg", className: "w-full bg-white" })}
+    >
+      <MessageCircle aria-hidden="true" />
+      {state === "open" ? `Message ${other}` : `Messages with ${other}`}
+    </Link>
   );
 }
 
