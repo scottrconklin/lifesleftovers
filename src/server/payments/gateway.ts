@@ -87,6 +87,11 @@ function outcomeOf(intent: Stripe.PaymentIntent): ChargeOutcome | null {
   }
 }
 
+/** Used merchandise and secondhand stores. */
+const SELLER_MCC = "5931";
+const SELLER_PRODUCT_DESCRIPTION =
+  "Sells used household items to local buyers through Life's Leftovers auctions (local pickup).";
+
 export function createStripeGateway(stripe: Stripe): PaymentGateway {
   return {
     kind: "stripe",
@@ -146,6 +151,13 @@ export function createStripeGateway(stripe: Stripe): PaymentGateway {
           country: "US",
           email: user.email ?? undefined,
           capabilities: { transfers: { requested: true } },
+          // Sellers are people clearing out their homes, not businesses with websites. Telling
+          // Stripe up front skips its "business website" question during payout setup.
+          business_type: "individual",
+          business_profile: {
+            mcc: SELLER_MCC,
+            product_description: SELLER_PRODUCT_DESCRIPTION,
+          },
           // We pay out every two weeks ourselves, so Stripe doesn't pay out on its own schedule.
           settings: { payouts: { schedule: { interval: "manual" } } },
           metadata: { userId: user.id },

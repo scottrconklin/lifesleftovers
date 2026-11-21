@@ -158,6 +158,9 @@ describe("Stripe gateway: refunds, sellers, transfers, payouts", () => {
       capabilities: { transfers: { requested: true } },
       settings: { payouts: { schedule: { interval: "manual" } } },
       metadata: { userId: "u1" },
+      // Individuals selling household items: Stripe shouldn't ask them for a business website.
+      business_type: "individual",
+      business_profile: { mcc: "5931", product_description: expect.stringContaining("used") },
     });
   });
 
