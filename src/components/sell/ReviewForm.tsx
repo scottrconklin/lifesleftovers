@@ -40,6 +40,7 @@ export type ReviewValues = {
   isBrandName: boolean;
   authenticityConfirmed: boolean;
   pickupZip: string;
+  pickupAddress: string;
   pickupWindows: PickupWindow[];
   closingNightDate: string | null;
   unsoldAction: string;
@@ -551,6 +552,27 @@ export function ReviewForm({
       </div>
       {err("pickupZip")}
 
+      <div>
+        <Label htmlFor="pickupAddress" className={fieldLabel}>
+          Street address
+        </Label>
+        <Input
+          id="pickupAddress"
+          name="pickupAddress"
+          autoComplete="address-line1"
+          maxLength={marketplaceConfig.listings.pickupAddressMaxLength}
+          defaultValue={values.pickupAddress}
+          placeholder="1234 Elm St, Apt 5"
+          className={`mt-1 ${inputClass}`}
+          aria-invalid={invalid("pickupAddress")}
+          aria-describedby="pickup-address-hint"
+        />
+        <p id="pickup-address-hint" className="mt-1 text-xs text-brand-ink-muted">
+          Only the winner sees it, after they pay. Everyone else sees the area and distance.
+        </p>
+        {err("pickupAddress")}
+      </div>
+
       <fieldset>
         <legend className={fieldLabel}>Pickup windows</legend>
         <p className="text-xs text-brand-ink-muted">
@@ -617,10 +639,7 @@ export function ReviewForm({
         </select>
       </div>
 
-      <p className="text-xs text-brand-ink-muted">
-        Buyers see only your area and distance. Your address goes to the winner after they pay.
-        Selling is free.
-      </p>
+      <p className="text-xs text-brand-ink-muted">Selling is free.</p>
 
       {mode === "post" && turnstileSiteKey ? (
         <Turnstile key={state.attempt} siteKey={turnstileSiteKey} />

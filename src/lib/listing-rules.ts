@@ -108,6 +108,17 @@ export const listingFormSchema = z
     isBrandName: z.boolean(),
     authenticityConfirmed: z.boolean(),
     pickupZip: z.string().regex(/^\d{5}$/, "Use a 5-digit zip code."),
+    pickupAddress: z
+      .string()
+      .transform((s) => s.trim().replace(/\s+/g, " "))
+      .pipe(
+        z
+          .string()
+          .min(5, "Add the street address, like 1234 Elm St.")
+          .max(L.pickupAddressMaxLength, "Just the street and unit, please.")
+          .regex(/\d/, "Include the house or building number.")
+          .regex(/[a-z]/i, "Add the street address, like 1234 Elm St."),
+      ),
     pickupWindows: z
       .array(pickupWindowSchema)
       .min(pickup.minWindows, "Pick at least one pickup window.")
@@ -176,6 +187,7 @@ export const listingFormSchema = z
       isBrandName: f.isBrandName,
       authenticityConfirmed: f.authenticityConfirmed,
       pickupZip: f.pickupZip,
+      pickupAddress: f.pickupAddress,
       pickupWindows: f.pickupWindows,
       closingNightDate: f.closingNightDate,
       // A free item has nowhere lower to drop.
@@ -212,6 +224,7 @@ export function listingFormInput(formData: FormData) {
     isBrandName: str("isBrandName") === "on",
     authenticityConfirmed: str("authenticityConfirmed") === "on",
     pickupZip: str("pickupZip").trim(),
+    pickupAddress: str("pickupAddress"),
     pickupWindows: parsePickupWindows(formData.getAll("pickupWindows").map(String)),
     closingNightDate: str("closingNightDate") || null,
     unsoldAction: str("unsoldAction") || marketplaceConfig.listings.defaultUnsoldAction,

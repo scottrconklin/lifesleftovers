@@ -18,3 +18,11 @@ export function setEnvValues(text: string, values: Record<string, string>): stri
   }
   return lines.join("\n");
 }
+
+/** The value of KEY in a .env file's text ("" when it's blank or missing). */
+export function getEnvValue(text: string, key: string): string {
+  for (const line of text.split(/\r?\n/)) {
+    if (line.startsWith(`${key}=`)) return line.slice(key.length + 1).trim();
+  }
+  return "";
+}

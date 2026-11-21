@@ -9,6 +9,8 @@
  *   M4  an open auction for each, with seeded bidding on about 40%
  *   M5  the upcoming Closing Night, each auction in its own one-minute slot (slots past the
  *       120th share minutes); re-running after a night has closed starts the auctions fresh
+ *   M7  a made-up, encrypted street address on each listing (needs ADDRESS_ENCRYPTION_KEY,
+ *       which `pnpm db:start` puts in .env.local)
  */
 import postgres from "postgres";
 import { loadGeography } from "./geo";
@@ -27,6 +29,10 @@ import {
   seedPhotoId,
 } from "./lib/seed-listings";
 import { placeholderPhoto, storageClient } from "./lib/seed-photos";
+import { addressKeyFrom, encryptWithKey } from "@/server/privacy/address-cipher";
+
+/** Made-up streets for seed pickup addresses (encrypted like real ones). */
+const SEED_STREETS = ["Elm St", "Live Oak Dr", "Bayou Ln", "Pecan Ct", "Magnolia Ave", "Cedar Way"];
 
 type SeedStep = { name: string; run: (tx: postgres.TransactionSql) => Promise<void> };
 
@@ -84,6 +90,7 @@ const steps: SeedStep[] = [
         closingStartsAt: houston.closing_starts_at,
       });
       const storage = storageClient();
+      const addressKey = addressKeyFrom(process.env.ADDRESS_ENCRYPTION_KEY ?? "");
       for (let i = 0; i < SEED_LISTING_COUNT; i++) {
         const base = CATALOG[i % CATALOG.length]!;
         const seller = SEED_USERS[i % SEED_USERS.length]!;
@@ -93,12 +100,14 @@ const steps: SeedStep[] = [
         await tx`
           insert into public.listings (id, seller_id, status, title, description, why_its_here,
             category, condition, is_lot, is_free, lot_item_count, lot_contents, size_hint,
-            start_price_cents, pickup_zip, metro_id, pickup_windows, closing_night_date,
-            moderation, posted_at)
+            start_price_cents, pickup_zip, pickup_address_enc, metro_id, pickup_windows,
+            closing_night_date, moderation, posted_at)
           values (${id}, ${seller.id}, 'live', ${base.title}, ${"Seed listing for local testing."},
             ${base.why}, ${base.category}, ${base.condition}, ${Boolean(base.lot)}, ${isFree},
             ${base.lot?.count ?? null}, ${base.lot?.contents ?? null},
-            ${base.lot?.size ?? base.free?.size ?? null}, ${start}, ${seller.homeZip}, ${houston.id},
+            ${base.lot?.size ?? base.free?.size ?? null}, ${start}, ${seller.homeZip},
+            ${encryptWithKey(`${100 + i * 7} ${SEED_STREETS[i % SEED_STREETS.length]}`, addressKey)},
+            ${houston.id},
             ${JSON.stringify([
               { dayOffset: 1, block: "evening" },
               { dayOffset: 6, block: "morning" },
@@ -108,6 +117,7 @@ const steps: SeedStep[] = [
           on conflict (id) do update set closing_night_date = excluded.closing_night_date,
             status = 'live', is_free = excluded.is_free,
             start_price_cents = excluded.start_price_cents, unsold_runs = 0,
+            pickup_address_enc = excluded.pickup_address_enc,
             second_chance = false, needs_decision = false`;
         const photoCount = base.lot ? 2 : 1;
         for (let n = 0; n < photoCount; n++) {

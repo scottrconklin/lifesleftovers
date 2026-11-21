@@ -139,6 +139,8 @@ export const marketplaceConfig = {
     whyItsHereMaxLength: 500,
     lotContentsMaxLength: 1000,
     lotMaxItemCount: 500,
+    /** The street line of the pickup address (number, street, unit); city and zip come from the zip. */
+    pickupAddressMaxLength: 120,
   },
 
   images: {

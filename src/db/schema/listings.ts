@@ -75,6 +75,11 @@ export const listings = pgTable(
     /** Seller's pickup zip. Buyers see only its area and the distance from its centroid. */
     pickupZip: text().references(() => zipCodes.zip),
     metroId: uuid().references(() => metros.id),
+    /**
+     * The exact street address (and unit), AES-256-GCM encrypted in the app
+     * (src/server/privacy/address-crypto.ts). Shown only to the paid winner.
+     */
+    pickupAddressEnc: text(),
     pickupWindows: jsonb()
       .$type<PickupWindow[]>()
       .notNull()

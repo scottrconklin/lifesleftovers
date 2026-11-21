@@ -29,6 +29,7 @@ import {
   putObject,
 } from "@/server/images/storage";
 import { findZip } from "@/server/geo/places";
+import { encryptAddress } from "@/server/privacy/address-crypto";
 import { getViewerLocation } from "@/server/geo/viewer-location";
 import { closingNightOptions, metroSchedule } from "@/server/listings/metro-schedule";
 import {
@@ -370,6 +371,7 @@ export async function postListing(previous: PostState, formData: FormData): Prom
     isBrandName: form.isBrandName,
     authenticityConfirmedAt: needsProof ? (listing.authenticityConfirmedAt ?? new Date()) : null,
     pickupZip: place.zip,
+    pickupAddressEnc: encryptAddress(form.pickupAddress),
     metroId: place.metro.id,
     pickupWindows: form.pickupWindows,
     closingNightDate,

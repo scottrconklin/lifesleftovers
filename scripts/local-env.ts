@@ -2,7 +2,8 @@
  * Local env files, so a fresh clone works with no copying by hand. Used by `pnpm db:start`:
  *
  *   tsx scripts/local-env.ts prepare   before `supabase start`: create .env.local and supabase/.env
- *                                      from their committed examples if they're missing
+ *                                      from their committed examples if they're missing, and give
+ *                                      .env.local its own random ADDRESS_ENCRYPTION_KEY
  *   tsx scripts/local-env.ts sync      after `supabase start`: fill the local Supabase API keys into
  *                                      .env.local from `supabase status`
  *
@@ -10,8 +11,9 @@
  * secret scanning blocks it. Only the gitignored local files are ever written.
  */
 import { execSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
-import { setEnvValues } from "./lib/env-file";
+import { getEnvValue, setEnvValues } from "./lib/env-file";
 
 const FILES = [
   { local: ".env.local", example: ".env.example" },
@@ -23,6 +25,13 @@ function prepare() {
     if (existsSync(local)) continue;
     copyFileSync(example, local);
     console.info(`Created ${local} from ${example}`);
+  }
+  // Pickup addresses are encrypted; each machine (and each CI run) makes its own key.
+  const text = readFileSync(".env.local", "utf8");
+  if (!getEnvValue(text, "ADDRESS_ENCRYPTION_KEY")) {
+    const key = randomBytes(32).toString("base64");
+    writeFileSync(".env.local", setEnvValues(text, { ADDRESS_ENCRYPTION_KEY: key }));
+    console.info("Added a local ADDRESS_ENCRYPTION_KEY to .env.local");
   }
 }
 

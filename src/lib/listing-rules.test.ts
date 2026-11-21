@@ -25,6 +25,7 @@ const base = {
   isBrandName: false,
   authenticityConfirmed: false,
   pickupZip: "77494",
+  pickupAddress: "1234 Elm St",
   pickupWindows: [{ dayOffset: 1, block: "evening" }],
   closingNightDate: "2026-11-29",
   unsoldAction: "relist_once",
@@ -235,5 +236,17 @@ describe("edit rules", () => {
 
   it("drafts are edited, not cancelled", () => {
     expect(editPermissions({ status: "draft", bidCount: 0 }).cancel).toBe(false);
+  });
+
+  it("needs a real street address, tidied", () => {
+    expect(
+      listingFormSchema.parse({ ...base, pickupAddress: "  1234   Elm St, Apt 5 " }).pickupAddress,
+    ).toBe("1234 Elm St, Apt 5");
+    expect(errors({ ...base, pickupAddress: "" }).pickupAddress).toMatch(/street address/);
+    expect(errors({ ...base, pickupAddress: "Elm Street" }).pickupAddress).toMatch(/number/);
+    expect(errors({ ...base, pickupAddress: "12345" }).pickupAddress).toMatch(/street address/);
+    expect(errors({ ...base, pickupAddress: `1 ${"x".repeat(200)}` }).pickupAddress).toMatch(
+      /street and unit/,
+    );
   });
 });

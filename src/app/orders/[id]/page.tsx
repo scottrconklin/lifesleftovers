@@ -1,4 +1,4 @@
-import { CircleAlert, PartyPopper, ShieldCheck } from "lucide-react";
+import { CircleAlert, MapPin, PartyPopper, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -12,13 +12,16 @@ import { ReportProblem } from "@/components/orders/ReportProblem";
 import { CardSkeleton } from "@/components/PageCard";
 import { marketplaceConfig } from "@/config/marketplace";
 import { PICKUP_BLOCKS } from "@/lib/listing-options";
+import { formatMiles } from "@/lib/distance";
 import { formatCents } from "@/lib/money";
 import { dateTimeLabel, declineMessage } from "@/lib/order-copy";
 import { addDays, formatShortDate } from "@/lib/time";
 import { requireViewer } from "@/server/auth/session";
-import { findZip } from "@/server/geo/places";
+import { findZip, milesBetweenZips } from "@/server/geo/places";
+import { getViewerLocation } from "@/server/geo/viewer-location";
 import { listingPhotoUrl } from "@/server/images/photo-urls";
 import { orderForViewer, type OrderDetail } from "@/server/orders/repo";
+import { pickupAddressForBuyer, type PickupAddress } from "@/server/privacy/pickup-address";
 import { confirmPickupAction, refundAction } from "../actions";
 
 export const metadata: Metadata = { title: "Your order" };
@@ -52,6 +55,10 @@ async function Order({ params, searchParams }: PageProps<"/orders/[id]">) {
   const place = order.pickupZip ? await findZip(order.pickupZip) : null;
   const area = place?.area?.name ?? place?.metro?.shortName ?? null;
   const done = typeof query.done === "string" ? DONE[query.done] : undefined;
+  // The exact address: the paying buyer only (null for the seller and everyone else).
+  const address = order.role === "buyer" ? await pickupAddressForBuyer(order.id, viewer.id) : null;
+  const location = address ? await getViewerLocation() : null;
+  const miles = address && location ? await milesBetweenZips(location.zip, address.zip) : null;
   const payouts = typeof query.payouts === "string" ? query.payouts : undefined;
 
   return (
@@ -61,7 +68,11 @@ async function Order({ params, searchParams }: PageProps<"/orders/[id]">) {
         <FormMessage tone="success">Payouts are set up. We&apos;ll send your money.</FormMessage>
       ) : null}
       {order.role === "buyer" ? (
-        <BuyerView order={order} area={area} />
+        <BuyerView
+          order={order}
+          area={area}
+          pickup={<AddressPanel order={order} address={address} area={area} miles={miles} />}
+        />
       ) : (
         <SellerView order={order} payoutsPending={payouts === "pending"} />
       )}
@@ -116,6 +127,58 @@ function Panel({ children }: { children: React.ReactNode }) {
   return <section className="flex flex-col gap-3 rounded-xl bg-white p-4">{children}</section>;
 }
 
+/**
+ * Where to pick it up (mockup Won.dc.html): the street address, revealed to the paying buyer
+ * only, with "Open in Maps". Listings from before addresses were collected say to ask.
+ */
+function AddressPanel({
+  order,
+  address,
+  area,
+  miles,
+}: {
+  order: OrderDetail;
+  address: PickupAddress | null;
+  area: string | null;
+  miles: number | null;
+}) {
+  const seller = order.sellerName ?? "the seller";
+  return (
+    <section aria-labelledby="pickup-address" className="rounded-xl bg-white px-4 py-3.5">
+      <h2 id="pickup-address" className="text-[13px] font-bold text-brand-ink-muted uppercase">
+        Pickup address
+      </h2>
+      {address ? (
+        <>
+          <p
+            className="mt-1 font-display text-[17px] font-extrabold text-brand-navy"
+            data-testid="pickup-street"
+          >
+            {address.street}
+          </p>
+          <p className="text-sm text-brand-navy">
+            {[area, address.zip].filter(Boolean).join(" ")}
+            {miles !== null ? ` � ${formatMiles(miles)} from you` : ""}
+          </p>
+          <a
+            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${address.street}, ${address.zip}`)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand-navy underline-offset-2 hover:underline"
+          >
+            <MapPin aria-hidden="true" className="size-4" />
+            Open in Maps
+          </a>
+        </>
+      ) : (
+        <p className="mt-1 text-[15px] text-brand-navy">
+          {area ? `In ${area}. ` : ""}Ask {seller} for the street address in your messages.
+        </p>
+      )}
+    </section>
+  );
+}
+
 /** The days and times the seller offered, as dates in the week after Closing Night. */
 function PickupWindows({ order }: { order: OrderDetail }) {
   if (order.pickupWindows.length === 0) return null;
@@ -136,7 +199,16 @@ function PickupWindows({ order }: { order: OrderDetail }) {
   );
 }
 
-function BuyerView({ order, area }: { order: OrderDetail; area: string | null }) {
+function BuyerView({
+  order,
+  area,
+  pickup,
+}: {
+  order: OrderDetail;
+  area: string | null;
+  /** The pickup address panel, shown once they've paid (or claimed a free item). */
+  pickup: React.ReactNode;
+}) {
   const tz = order.timeZone;
   const card = order.cardLast4 ? ` · card ending ${order.cardLast4}` : "";
   const seller = order.sellerName ?? "The seller";
@@ -205,6 +277,7 @@ function BuyerView({ order, area }: { order: OrderDetail; area: string | null })
         <>
           <Heading title="You won!" detail={`Paid ${formatCents(order.totalCents)}${card}`} />
           <ItemRow order={order} area={area} />
+          {pickup}
           <Panel>
             <PickupWindows order={order} />
             <p className="flex items-start gap-2 text-[15px] text-brand-navy">
@@ -241,6 +314,7 @@ function BuyerView({ order, area }: { order: OrderDetail; area: string | null })
             detail={`Paid ${formatCents(order.totalCents)}${card}`}
           />
           <ItemRow order={order} area={area} />
+          {pickup}
           <Panel>
             <p className="text-brand-navy">
               Your money is on hold. {seller} can refund you, or we&apos;ll step in and decide.
@@ -298,6 +372,7 @@ function BuyerView({ order, area }: { order: OrderDetail; area: string | null })
         <>
           <Heading title="You won the draw!" detail="It's yours, free. Nothing to pay." />
           <ItemRow order={order} area={area} />
+          {pickup}
           <Panel>
             <PickupWindows order={order} />
           </Panel>

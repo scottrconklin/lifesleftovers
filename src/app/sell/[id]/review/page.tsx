@@ -11,6 +11,7 @@ import { findZip } from "@/server/geo/places";
 import { closingNightOptions, metroSchedule } from "@/server/listings/metro-schedule";
 import { bidCountFor, findOwnListing, lastPickupWindows, listPhotos } from "@/server/listings/repo";
 import { photoView } from "@/server/listings/views";
+import { sellerPickupAddress } from "@/server/privacy/pickup-address";
 
 export const metadata: Metadata = { title: "Review your listing" };
 
@@ -74,6 +75,8 @@ async function Review({ params, searchParams }: PageProps<"/sell/[id]/review">) 
     isBrandName: listing.isBrandName,
     authenticityConfirmed: Boolean(listing.authenticityConfirmedAt),
     pickupZip: listing.pickupZip ?? "",
+    // This listing's address, else the one from the seller's last listing: typed once.
+    pickupAddress: (await sellerPickupAddress(viewer.id, id)) ?? "",
     // This listing's own windows, else what the seller chose last time, else two common times.
     pickupWindows:
       listing.pickupWindows.length > 0

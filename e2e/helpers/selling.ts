@@ -65,7 +65,12 @@ export async function continueToReview(page: Page) {
   await expect(page).toHaveURL(/\/sell\/[0-9a-f-]{36}\/review$/);
 }
 
+/** A seller's first listing has no street address yet; later ones are prefilled. */
+export const TEST_STREET = "1234 Elm St";
+
 export async function postIt(page: Page) {
+  const street = page.getByLabel("Street address");
+  if ((await street.inputValue()) === "") await street.fill(TEST_STREET);
   await expect(page.getByTestId("captcha-token")).not.toHaveValue("", { timeout: 15_000 });
   await page.getByRole("button", { name: "Post it" }).click();
 }
