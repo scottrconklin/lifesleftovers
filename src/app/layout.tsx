@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { DM_Sans, Manrope } from "next/font/google";
 import { Suspense } from "react";
 import { TabBar } from "@/components/nav/TabBar";
+import { serverEnv } from "@/lib/env";
 import { SiteHeader } from "@/components/SiteHeader";
 import "./globals.css";
 
@@ -18,6 +19,8 @@ const dmSans = DM_Sans({
 });
 
 export const metadata: Metadata = {
+  // Absolute URLs for share images and canonical links.
+  metadataBase: new URL(serverEnv().APP_URL),
   title: {
     default: "Life's Leftovers",
     template: "%s · Life's Leftovers",

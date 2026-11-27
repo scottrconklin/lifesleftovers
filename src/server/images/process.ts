@@ -45,6 +45,14 @@ export async function processListingPhoto(input: Buffer): Promise<ProcessedImage
 }
 
 /** A small copy for the AI (fewer tokens): long edge 768 px. */
+/** A square, center-cropped JPEG for share images (opengraph-image), from a stored photo. */
+export async function squareForShare(jpeg: Buffer, edge: number): Promise<Buffer> {
+  return sharp(jpeg)
+    .resize({ width: edge, height: edge, fit: "cover" })
+    .jpeg({ quality: 80 })
+    .toBuffer();
+}
+
 export async function shrinkForAi(jpeg: Buffer): Promise<Buffer> {
   const edge = marketplaceConfig.ai.photoLongEdgePx;
   return sharp(jpeg)

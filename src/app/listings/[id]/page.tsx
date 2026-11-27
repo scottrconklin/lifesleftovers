@@ -2,6 +2,7 @@ import { ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { cancelListing, endListing, relistNow } from "@/app/sell/actions";
 import { Avatar } from "@/components/Avatar";
@@ -41,6 +42,7 @@ import { getViewerLocation } from "@/server/geo/viewer-location";
 import { listingPhotoUrl } from "@/server/images/photo-urls";
 import { metroSchedule } from "@/server/listings/metro-schedule";
 import { questionsForListing } from "@/server/listings/questions";
+import { shareFacts } from "@/server/listings/share";
 import {
   bidCountFor,
   findOwnListing,
@@ -52,7 +54,32 @@ import { reputationFor } from "@/server/orders/ratings";
 import { outcomeForAuction } from "@/server/orders/repo";
 import { defaultCard } from "@/server/payments/cards";
 
-export const metadata: Metadata = { title: "Listing" };
+/**
+ * Server-rendered title, description and share card for public listings (the image itself comes
+ * from ./opengraph-image.tsx). Drafts and listings outside open cities get a plain title.
+ */
+export async function generateMetadata({ params }: PageProps<"/listings/[id]">): Promise<Metadata> {
+  await connection(); // the price and the clock change: never prerendered
+  const { id } = await params;
+  const facts = await shareFacts(id);
+  if (!facts) return { title: "Listing", robots: { index: false } };
+  const description = [
+    `${facts.price} · ${facts.bids}`,
+    facts.ends,
+    facts.area,
+    facts.whyItsHere ? `"${facts.whyItsHere}"` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ")
+    .slice(0, 200);
+  return {
+    title: facts.title,
+    description,
+    alternates: { canonical: `/listings/${id}` },
+    openGraph: { title: facts.title, description, type: "website", url: `/listings/${id}` },
+    twitter: { card: "summary_large_image", title: facts.title, description },
+  };
+}
 
 /**
  * The item page (mockup Item.dc.html). Everyone sees live listings in open metros; the seller also
