@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
+import { EmptyState } from "@/components/EmptyState";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CardSkeleton, PageCard } from "@/components/PageCard";
-import { buttonVariants } from "@/components/ui/button";
 import { formatCents } from "@/lib/money";
 import { formatShortDate } from "@/lib/time";
 import { auctionForListing } from "@/server/auctions/service";
@@ -39,14 +39,12 @@ async function Watching() {
 
   if (items.length === 0) {
     return (
-      <div className="flex flex-col items-start gap-3">
-        <p className="text-brand-navy">
-          Nothing on your list yet. Tap the heart on anything you&apos;re eyeing.
-        </p>
-        <Link href="/" className={buttonVariants()}>
-          Browse auctions
-        </Link>
-      </div>
+      <EmptyState
+        title="Nothing on your list yet."
+        action={{ href: "/browse", label: "Browse auctions" }}
+      >
+        Tap the heart on anything you&apos;re eyeing.
+      </EmptyState>
     );
   }
   return (

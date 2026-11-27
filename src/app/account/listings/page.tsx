@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
+import { EmptyState } from "@/components/EmptyState";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CardSkeleton, PageCard } from "@/components/PageCard";
-import { buttonVariants } from "@/components/ui/button";
 import { formatCents } from "@/lib/money";
 import { formatShortDate } from "@/lib/time";
 import { requireViewer } from "@/server/auth/session";
@@ -46,14 +46,9 @@ async function MyListings() {
   const listings = await sellerListings(viewer.id);
   if (listings.length === 0) {
     return (
-      <div className="flex flex-col items-start gap-3">
-        <p className="text-brand-navy">
-          Nothing listed yet. That garage isn&apos;t going to empty itself.
-        </p>
-        <Link href="/sell" className={buttonVariants()}>
-          Sell an item
-        </Link>
-      </div>
+      <EmptyState title="Nothing listed yet" action={{ href: "/sell", label: "Sell an item" }}>
+        That garage isn&apos;t going to empty itself.
+      </EmptyState>
     );
   }
   return (

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { EmptyState } from "@/components/EmptyState";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CardSkeleton, PageCard } from "@/components/PageCard";
@@ -23,6 +24,16 @@ export default function OrdersPage() {
 async function Orders() {
   const viewer = await requireViewer("/account/orders");
   const orders = await ordersForUser(viewer.id);
+  if (orders.length === 0) {
+    return (
+      <EmptyState
+        title="No wins or sales yet"
+        action={{ href: "/browse", label: "See what's up for grabs" }}
+      >
+        Win an auction or sell something, and it shows up here with its pickup and payment.
+      </EmptyState>
+    );
+  }
   return (
     <div className="flex flex-col gap-8">
       <OrderList

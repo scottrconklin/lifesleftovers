@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { EmptyState } from "@/components/EmptyState";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import {
@@ -8,7 +8,6 @@ import {
   type LiveViewData,
 } from "@/components/closing-night/ClosingNightLive";
 import { CardSkeleton } from "@/components/PageCard";
-import { buttonVariants } from "@/components/ui/button";
 import { clockTime, endsAtLabel } from "@/lib/countdown";
 import { withNext } from "@/lib/next-path";
 import { bidStanding, hasEverBid } from "@/server/auctions/service";
@@ -68,15 +67,12 @@ async function Live() {
   const [view, viewer] = await Promise.all([closingNightView(metro.id, now), getViewer()]);
   if (!view) {
     return (
-      <div className="flex flex-col items-start gap-3 p-6">
+      <div className="flex flex-col gap-3 p-6">
         <h1 className="font-display text-2xl font-extrabold text-brand-navy">Closing Night</h1>
-        <p className="text-brand-navy">
+        <EmptyState title="Nothing lined up yet" action={{ href: "/sell", label: "Sell an item" }}>
           Nothing is lined up for {metro.shortName}&apos;s next Closing Night yet. Got something in
           the garage?
-        </p>
-        <Link href="/sell" className={buttonVariants()}>
-          Sell an item
-        </Link>
+        </EmptyState>
       </div>
     );
   }
