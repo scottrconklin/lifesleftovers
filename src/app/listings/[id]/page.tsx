@@ -5,7 +5,13 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { pickWeirdAction, removeListingAction } from "@/app/admin/actions";
-import { cancelListing, endListing, relistNow } from "@/app/sell/actions";
+import {
+  approveListingForMe,
+  cancelListing,
+  declineListingForMe,
+  endListing,
+  relistNow,
+} from "@/app/sell/actions";
 import { Avatar } from "@/components/Avatar";
 import { FormMessage } from "@/components/forms/FormMessage";
 import { SubmitButton } from "@/components/forms/SubmitButton";
@@ -100,6 +106,7 @@ export default function ItemPage({ params, searchParams }: PageProps<"/listings/
 
 const STATUS_TEXT: Record<string, string> = {
   draft: "Draft: not posted yet",
+  awaiting_approval: "Listed for you by Life's Leftovers: waiting for your OK",
   in_review: "In review: a person will check it before it goes live",
   live: "Live",
   cancelled: "Cancelled",
@@ -312,6 +319,26 @@ async function Item({ params, searchParams }: PageProps<"/listings/[id]">) {
           <h2 id="yours" className="text-sm font-bold text-brand-navy">
             Your listing · {STATUS_TEXT[listing.status]}
           </h2>
+          {listing.status === "awaiting_approval" && viewer?.id === listing.sellerId ? (
+            <div className="flex flex-col gap-2" data-testid="approve-listing">
+              <p className="text-[15px] text-brand-navy">
+                We put this together for you. Check the photos, details, price and pickup times
+                (edit anything), then approve it to go live.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <form action={approveListingForMe}>
+                  <input type="hidden" name="listingId" value={id} />
+                  <SubmitButton pendingLabel="Approving…">Approve and go live</SubmitButton>
+                </form>
+                <form action={declineListingForMe}>
+                  <input type="hidden" name="listingId" value={id} />
+                  <SubmitButton pendingLabel="Saving…" variant="outline" className="bg-white">
+                    No thanks
+                  </SubmitButton>
+                </form>
+              </div>
+            </div>
+          ) : null}
           <div className="flex flex-wrap gap-2">
             {permissions.editEverything && !permissions.relist ? (
               <Link

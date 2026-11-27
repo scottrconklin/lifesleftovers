@@ -43,8 +43,9 @@ async function Review({ params, searchParams }: PageProps<"/sell/[id]/review">) 
   if (!allPhotos.some((p) => p.kind === "photo")) redirect(`/sell/${id}`);
 
   const place = listing.pickupZip ? await findZip(listing.pickupZip) : null;
+  // The seller's own history (an admin listing for them gets the seller's, not their own).
   const previousWindows =
-    listing.pickupWindows.length > 0 ? null : await lastPickupWindows(viewer.id);
+    listing.pickupWindows.length > 0 ? null : await lastPickupWindows(listing.sellerId);
   const windowsHint =
     listing.pickupWindows.length > 0
       ? null
@@ -76,7 +77,7 @@ async function Review({ params, searchParams }: PageProps<"/sell/[id]/review">) 
     authenticityConfirmed: Boolean(listing.authenticityConfirmedAt),
     pickupZip: listing.pickupZip ?? "",
     // This listing's address, else the one from the seller's last listing: typed once.
-    pickupAddress: (await sellerPickupAddress(viewer.id, id)) ?? "",
+    pickupAddress: (await sellerPickupAddress(listing.sellerId, id)) ?? "",
     // This listing's own windows, else what the seller chose last time, else two common times.
     pickupWindows:
       listing.pickupWindows.length > 0

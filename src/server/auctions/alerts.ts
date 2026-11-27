@@ -27,11 +27,14 @@ export type OrderAlert = {
   needsTime: boolean;
 };
 
+/** A listing an admin made for the member, waiting for their OK. */
+export type ApprovalAlert = { listingId: string; title: string; coverKey: string | null };
+
 export async function alertsFor(
   userId: string,
-): Promise<{ bids: BidAlert[]; orders: OrderAlert[] }> {
+): Promise<{ bids: BidAlert[]; orders: OrderAlert[]; approvals: ApprovalAlert[] }> {
   const sql = getSql();
-  const [bids, orders] = await Promise.all([
+  const [bids, orders, approvals] = await Promise.all([
     sql<
       {
         listing_id: string;
@@ -77,6 +80,13 @@ export async function alertsFor(
       )
       order by o.updated_at desc
       limit 50`,
+    sql<{ id: string; title: string | null; cover_key: string | null }[]>`
+      select l.id, l.title,
+        (select p.storage_key from public.listing_photos p
+          where p.listing_id = l.id and p.kind = 'photo' order by p.position limit 1) as cover_key
+      from public.listings l
+      where l.seller_id = ${userId} and l.status = 'awaiting_approval'
+      order by l.updated_at desc limit 50`,
   ]);
   return {
     bids: bids.map((b) => ({
@@ -95,6 +105,11 @@ export async function alertsFor(
       status: o.status,
       role: o.buyer_id === userId ? "buyer" : "seller",
       needsTime: (o.status === "paid" || o.status === "claimed") && !o.pickup_starts_at,
+    })),
+    approvals: approvals.map((l) => ({
+      listingId: l.id,
+      title: l.title ?? "Your listing",
+      coverKey: l.cover_key,
     })),
   };
 }

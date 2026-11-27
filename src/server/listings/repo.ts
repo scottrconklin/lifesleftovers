@@ -1,6 +1,6 @@
 import "server-only";
 import { listingBidCount } from "@/server/auctions/service";
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { marketplaceConfig } from "@/config/marketplace";
 import { getDb, getSql } from "@/db/client";
 import { METERS_PER_MILE } from "@/db/geography";
@@ -34,7 +34,22 @@ export async function draftForNewListing(sellerId: string): Promise<string> {
   return row!.id;
 }
 
-/** The seller's own listing, or undefined (never someone else's). */
+/**
+ * An admin's draft for a seller ("list on behalf of"): always a new one, owned by the seller and
+ * marked as listed by the admin, who can fill it in until the seller approves it.
+ */
+export async function draftForSeller(sellerId: string, adminId: string): Promise<string> {
+  const [row] = await getDb()
+    .insert(listings)
+    .values({ sellerId, listedBy: adminId })
+    .returning({ id: listings.id });
+  return row!.id;
+}
+
+/**
+ * The seller's own listing, or undefined (never someone else's). An admin listing for a seller
+ * can also work on it until the seller approves it.
+ */
 export async function findOwnListing(
   listingId: string,
   sellerId: string,
@@ -43,7 +58,18 @@ export async function findOwnListing(
   const [row] = await getDb()
     .select()
     .from(listings)
-    .where(and(eq(listings.id, listingId), eq(listings.sellerId, sellerId)))
+    .where(
+      and(
+        eq(listings.id, listingId),
+        or(
+          eq(listings.sellerId, sellerId),
+          and(
+            eq(listings.listedBy, sellerId),
+            inArray(listings.status, ["draft", "awaiting_approval"]),
+          ),
+        ),
+      ),
+    )
     .limit(1);
   return row;
 }

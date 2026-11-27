@@ -5,6 +5,7 @@ import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { marketplaceConfig } from "@/config/marketplace";
+import { getSql } from "@/db/client";
 import { nextStepFor } from "@/lib/gates";
 import {
   editPermissions,
@@ -231,7 +232,11 @@ export async function continueToReview(listingId: string): Promise<void> {
       }
     }
     if (!listing.pickupZip) {
-      const zip = (await getViewerLocation())?.zip ?? viewer.homeZip;
+      // Listing for someone else: start from the seller's home zip, not the admin's.
+      const zip =
+        listing.sellerId === viewer.id
+          ? ((await getViewerLocation())?.zip ?? viewer.homeZip)
+          : await homeZipOf(listing.sellerId);
       if (zip) values.pickupZip = zip;
     }
     if (Object.keys(values).length > 0) await updateListing(listing.id, values);
@@ -318,6 +323,8 @@ export async function postListing(previous: PostState, formData: FormData): Prom
 
   // Bot check on a new listing (SPEC: Turnstile on sign-up, listing and first bid).
   const firstPost = listing.status === "draft";
+  // An admin filling in a listing for a seller (until the seller approves it).
+  const onBehalf = listing.sellerId !== viewer.id;
   const relisting = listing.status === "ended";
   if (firstPost) {
     const remoteIp = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim();
@@ -378,11 +385,14 @@ export async function postListing(previous: PostState, formData: FormData): Prom
     closingNightDate,
     unsoldAction: form.unsoldAction,
     moderation,
-    status: moderation.verdict === "flagged" ? "in_review" : "live",
+    // An admin listing for a seller: it waits for the seller to approve it.
+    status:
+      moderation.verdict === "flagged" ? "in_review" : onBehalf ? "awaiting_approval" : "live",
     postedAt: listing.postedAt ?? new Date(),
     // Relisting an item that ended unsold: a fresh start, tagged Second Chance.
     ...(relisting ? { unsoldRuns: 0, needsDecision: false, secondChance: true } : {}),
   });
+  if (onBehalf) redirect(`/admin/list-for?ready=${listing.id}`);
   // Live in an open metro → an open auction (or refresh its price and date, before any bids).
   await syncAuctionForListing(listing.id);
   if (moderation.verdict === "flagged") await cancelOpenAuction(listing.id);
@@ -491,4 +501,33 @@ export async function endListing(formData: FormData): Promise<void> {
   if (!listing) redirect("/account/listings");
   if (listing.status === "ended") await updateListing(listing.id, { needsDecision: false });
   redirect(`/listings/${listing.id}`);
+}
+
+/** A member's home zip (to start an admin's listing for them in the right place). */
+async function homeZipOf(userId: string): Promise<string | null> {
+  const [row] = await getSql()<{ home_zip: string | null }[]>`
+    select home_zip from public.users where id = ${userId}`;
+  return row?.home_zip ?? null;
+}
+
+/** The seller approves a listing an admin made for them: it goes live (and gets its auction). */
+export async function approveListingForMe(formData: FormData): Promise<void> {
+  const viewer = await seller();
+  const listingId = String(formData.get("listingId") ?? "");
+  const [row] = await getSql()`
+    update public.listings set status = 'live', updated_at = now()
+    where id = ${listingId} and seller_id = ${viewer.id} and status = 'awaiting_approval'
+    returning id`;
+  if (row) await syncAuctionForListing(listingId);
+  redirect(`/listings/${listingId}${row ? "?posted=1" : ""}`);
+}
+
+/** The seller turns it down: the listing is cancelled. */
+export async function declineListingForMe(formData: FormData): Promise<void> {
+  const viewer = await seller();
+  const listingId = String(formData.get("listingId") ?? "");
+  await getSql()`
+    update public.listings set status = 'cancelled', cancelled_at = now(), updated_at = now()
+    where id = ${listingId} and seller_id = ${viewer.id} and status = 'awaiting_approval'`;
+  redirect("/account/listings");
 }

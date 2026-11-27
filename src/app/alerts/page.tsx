@@ -44,8 +44,8 @@ async function Alerts() {
       </EmptyState>
     );
   }
-  const { bids, orders } = await alertsFor(viewer.id);
-  if (bids.length === 0 && orders.length === 0) {
+  const { bids, orders, approvals } = await alertsFor(viewer.id);
+  if (bids.length === 0 && orders.length === 0 && approvals.length === 0) {
     return (
       <EmptyState title="All quiet" action={{ href: "/", label: "Find something to bid on" }}>
         Nothing needs you right now. Bid on something and we&apos;ll keep you posted.
@@ -54,6 +54,28 @@ async function Alerts() {
   }
   return (
     <div className="flex flex-col gap-6">
+      {approvals.length > 0 ? (
+        <section aria-labelledby="alerts-approvals">
+          <h2
+            id="alerts-approvals"
+            className="font-display text-base font-extrabold text-brand-navy"
+          >
+            Listed for you
+          </h2>
+          <ul className="mt-2 flex flex-col divide-y divide-brand-line">
+            {approvals.map((l) => (
+              <Row
+                key={l.listingId}
+                href={`/listings/${l.listingId}`}
+                coverKey={l.coverKey}
+                title={l.title}
+                line="Check it and approve it to go live."
+                urgent
+              />
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {orders.length > 0 ? (
         <section aria-labelledby="alerts-orders">
           <h2 id="alerts-orders" className="font-display text-base font-extrabold text-brand-navy">

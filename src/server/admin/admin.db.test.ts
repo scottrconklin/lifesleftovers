@@ -5,6 +5,7 @@ import { placeBid } from "@/server/auctions/service";
 import { toggleWant } from "@/server/auctions/want";
 import { weirdOfTheWeek } from "@/server/listings/landing";
 import { askQuestion } from "@/server/listings/questions";
+import { draftForSeller, findOwnListing } from "@/server/listings/repo";
 import { reportListing } from "@/server/listings/reports";
 import { createFakeGateway } from "@/server/payments/gateway";
 import { reportProblem } from "@/server/payments/orders";
@@ -185,5 +186,25 @@ describe("admin (database)", () => {
     const odd = await liveAuction(seller, { why: "It sings. I can't take it anymore." });
     expect(await pickWeirdOfTheWeek(odd.listingId, admin)).toBe(true);
     expect((await weirdOfTheWeek())?.id).toBe(odd.listingId);
+  });
+
+  it("an admin can work on a listing made for a seller only until the seller approves it", async () => {
+    const admin = await member(DOMAIN);
+    const seller = await member(DOMAIN);
+    const stranger = await member(DOMAIN);
+    const listingId = await draftForSeller(seller, admin);
+    expect((await findOwnListing(listingId, seller))?.sellerId).toBe(seller);
+    expect((await findOwnListing(listingId, admin))?.listedBy).toBe(admin);
+    expect(await findOwnListing(listingId, stranger)).toBeUndefined();
+
+    await getSql()`
+      update public.listings set status = 'awaiting_approval', title = 'Made for you',
+        category = 'home-kitchen', condition = 'good', pickup_zip = '77494', metro_id = ${metroId},
+        posted_at = now()
+      where id = ${listingId}`;
+    expect(await findOwnListing(listingId, admin)).toBeDefined();
+    await getSql()`update public.listings set status = 'live' where id = ${listingId}`;
+    expect(await findOwnListing(listingId, admin)).toBeUndefined(); // it's the seller's now
+    expect(await findOwnListing(listingId, seller)).toBeDefined();
   });
 });

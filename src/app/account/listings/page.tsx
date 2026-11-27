@@ -25,6 +25,8 @@ function statusLine(l: SellerListing): string {
   switch (l.status) {
     case "draft":
       return "Draft";
+    case "awaiting_approval":
+      return "Listed for you · approve it to go live";
     case "in_review":
       return "In review";
     case "cancelled":

@@ -22,9 +22,12 @@ import { users } from "./users";
  * draft → (post) → live, or in_review when moderation flags it (admin queue, M9).
  * live → sold (someone won it) or ended (unsold and not relisting; the seller can relist).
  * cancelled: the seller pulled it before any bids. removed: an admin took it down.
+ * awaiting_approval: an admin listed it for the seller ("list on behalf of"); it goes live when
+ * the seller approves it.
  */
 export const listingStatus = pgEnum("listing_status", [
   "draft",
+  "awaiting_approval",
   "in_review",
   "live",
   "cancelled",
@@ -50,6 +53,8 @@ export const listings = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     status: listingStatus().notNull().default("draft"),
+    /** The admin who listed it for the seller, if one did (SPEC "list on behalf of"). */
+    listedBy: uuid().references(() => users.id, { onDelete: "set null" }),
 
     title: text(),
     description: text(),
