@@ -9,7 +9,7 @@ import { claimPausedUntil } from "@/lib/pickup";
  */
 export type WantResult =
   | { ok: true; wanted: boolean; count: number }
-  | { ok: false; reason: "not-found" | "not-free" | "closed" | "own-item" }
+  | { ok: false; reason: "not-found" | "not-free" | "closed" | "own-item" | "suspended" }
   /** Two missed free-item pickups pause claiming for a while (SPEC "Free-item no-shows"). */
   | { ok: false; reason: "paused"; until: Date };
 
@@ -28,6 +28,9 @@ export async function toggleWant(
     if (!a.is_free) return { ok: false, reason: "not-free" } as const;
     if (a.status !== "open" || now >= a.ends_at) return { ok: false, reason: "closed" } as const;
     if (a.seller_id === userId) return { ok: false, reason: "own-item" } as const;
+    const [me] = await tx<{ suspended: boolean }[]>`
+      select suspended_at is not null as suspended from public.users where id = ${userId}`;
+    if (me?.suspended) return { ok: false, reason: "suspended" } as const;
     const removed = await tx`
       delete from public.want_taps where auction_id = ${auctionId} and user_id = ${userId}
       returning user_id`;

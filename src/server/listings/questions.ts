@@ -19,7 +19,8 @@ export type AskResult =
   | "contact-details"
   | "own-listing"
   | "closed"
-  | "rate-limited";
+  | "rate-limited"
+  | "suspended";
 
 function tidy(text: string): string {
   return text
@@ -44,6 +45,9 @@ export async function askQuestion(input: {
     select seller_id, status from public.listings where id = ${input.listingId}`;
   if (!listing || listing.status !== "live") return "closed";
   if (listing.seller_id === input.askerId) return "own-listing";
+  const [asker] = await sql<{ suspended: boolean }[]>`
+    select suspended_at is not null as suspended from public.users where id = ${input.askerId}`;
+  if (asker?.suspended) return "suspended";
   const [recent] = await sql<{ n: number }[]>`
     select count(*)::int as n from public.listing_questions
     where asker_id = ${input.askerId} and created_at > ${new Date(now.getTime() - HOUR_MS)}`;

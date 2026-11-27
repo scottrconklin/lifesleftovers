@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { pickWeirdAction, removeListingAction } from "@/app/admin/actions";
 import { cancelListing, endListing, relistNow } from "@/app/sell/actions";
 import { Avatar } from "@/components/Avatar";
 import { FormMessage } from "@/components/forms/FormMessage";
@@ -12,6 +13,7 @@ import { AuctionPanel } from "@/components/item/AuctionPanel";
 import { ClosedAuction } from "@/components/item/ClosedAuction";
 import { PhotoGallery } from "@/components/item/PhotoGallery";
 import { Questions } from "@/components/item/Questions";
+import { ReportListing } from "@/components/item/ReportListing";
 import { WantButton } from "@/components/item/WantButton";
 import { WatchButton } from "@/components/item/WatchButton";
 import { ListingBadges } from "@/components/listings/Badges";
@@ -42,6 +44,7 @@ import { getViewerLocation } from "@/server/geo/viewer-location";
 import { listingPhotoUrl } from "@/server/images/photo-urls";
 import { metroSchedule } from "@/server/listings/metro-schedule";
 import { questionsForListing } from "@/server/listings/questions";
+import { REPORT_REASONS } from "@/server/listings/reports";
 import { shareFacts } from "@/server/listings/share";
 import {
   bidCountFor,
@@ -420,7 +423,48 @@ async function Item({ params, searchParams }: PageProps<"/listings/[id]">) {
         Payment protection: you&apos;re charged only if you win, and the seller is paid after you
         pick it up. Exact address shared after payment.
       </p>
+      {viewer && !own ? <ReportListing listingId={id} reasons={REPORT_REASONS} /> : null}
+      {viewer?.isAdmin ? <AdminListingTools listingId={id} status={listing.status} /> : null}
     </article>
+  );
+}
+
+/** Admins only: take a listing down, or feature it as Weird of the Week. */
+function AdminListingTools({ listingId, status }: { listingId: string; status: string }) {
+  return (
+    <section
+      aria-labelledby="admin-tools"
+      className="flex flex-col gap-3 rounded-xl border-2 border-dashed border-brand-navy/40 bg-white p-4"
+    >
+      <h2 id="admin-tools" className="text-sm font-bold text-brand-navy">
+        Admin · {STATUS_TEXT[status] ?? status}
+      </h2>
+      <div className="flex flex-wrap items-start gap-2">
+        {status === "live" ? (
+          <form action={pickWeirdAction}>
+            <input type="hidden" name="listingId" value={listingId} />
+            <SubmitButton pendingLabel="Saving…" variant="outline" className="bg-white">
+              Feature as Weird of the Week
+            </SubmitButton>
+          </form>
+        ) : null}
+        {status !== "removed" ? (
+          <form action={removeListingAction} className="flex flex-wrap gap-2">
+            <input type="hidden" name="listingId" value={listingId} />
+            <label className="sr-only" htmlFor="admin-remove-reason">
+              Why remove it
+            </label>
+            <input
+              id="admin-remove-reason"
+              name="reason"
+              placeholder="Why (for the record)"
+              className="h-11 rounded-lg border border-brand-line-strong px-3 text-sm"
+            />
+            <SubmitButton pendingLabel="Removing…">Remove listing</SubmitButton>
+          </form>
+        ) : null}
+      </div>
+    </section>
   );
 }
 

@@ -18,7 +18,11 @@ import {
  */
 
 export type BidRefusal =
-  | { ok: false; reason: "not-found" | "ended" | "own-item" | "linked-to-seller" | "rate-limited" }
+  | {
+      ok: false;
+      reason:
+        "not-found" | "ended" | "own-item" | "linked-to-seller" | "rate-limited" | "suspended";
+    }
   | { ok: false; reason: "too-low"; minimumCents: number }
   | { ok: false; reason: "not-above-your-max"; yourMaxCents: number };
 
@@ -59,6 +63,10 @@ export async function placeBid(input: {
   const { maxPerMinute, maxPerHour } = marketplaceConfig.bids;
 
   return getSql().begin(async (tx) => {
+    const [bidder] = await tx<{ suspended: boolean }[]>`
+      select suspended_at is not null as suspended from public.users where id = ${input.bidderId}`;
+    if (bidder?.suspended) return { ok: false, reason: "suspended" } as const;
+
     const [recent] = await tx<{ minute: number; hour: number }[]>`
       select
         count(*) filter (where created_at > ${now}::timestamptz - interval '1 minute')::int as minute,

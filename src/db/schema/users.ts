@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { check, index, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { authUsers } from "drizzle-orm/supabase";
 
 /**
@@ -8,6 +8,9 @@ import { authUsers } from "drizzle-orm/supabase";
  *
  * RLS is on with no policies: only the server (Drizzle, as the table owner) reads or writes it.
  */
+/** Admins run the moderation queue and the admin screens (granted with `pnpm admin:grant`). */
+export const userRole = pgEnum("user_role", ["member", "admin"]);
+
 export const users = pgTable(
   "users",
   {
@@ -27,6 +30,14 @@ export const users = pgTable(
     stripeAccountId: text().unique(),
     /** When Stripe said the account can receive payouts. Sale money is held until then. */
     payoutsEnabledAt: timestamp({ withTimezone: true }),
+    role: userRole().notNull().default("member"),
+    /**
+     * Suspended by an admin: can sign in and finish existing orders, but can't bid, list, claim
+     * or ask questions, and their live listings came off the wall (Decisions log, Nov 27).
+     */
+    suspendedAt: timestamp({ withTimezone: true }),
+    /** Why, for admins only. */
+    suspendedReason: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true })
       .notNull()
@@ -44,3 +55,21 @@ export const users = pgTable(
 ).enableRLS();
 
 export type UserRow = typeof users.$inferSelect;
+
+/**
+ * Every admin action (suspend, remove a listing, refund, metro changes…): who did what to what,
+ * and why. Never personal details beyond ids.
+ */
+export const adminActions = pgTable(
+  "admin_actions",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    adminId: uuid().references(() => users.id, { onDelete: "set null" }),
+    action: text().notNull(),
+    targetType: text().notNull(),
+    targetId: text().notNull(),
+    note: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("admin_actions_target_idx").on(t.targetType, t.targetId, t.createdAt)],
+).enableRLS();

@@ -6,6 +6,7 @@ import { marketplaceConfig } from "@/config/marketplace";
 import { CONTACT_BLOCKED_MESSAGE } from "@/lib/contact-filter";
 import { withNext } from "@/lib/next-path";
 import { getViewer } from "@/server/auth/session";
+import { REPORT_REASONS, reportListing, type ReportReason } from "@/server/listings/reports";
 import {
   answerQuestion,
   askQuestion,
@@ -27,6 +28,7 @@ const ASK_MESSAGES: Record<Exclude<AskResult, "asked">, string> = {
   "own-listing": "This is your listing. Add a note instead.",
   closed: "Questions are closed: this listing isn't up anymore.",
   "rate-limited": "That's a lot of questions for one hour. Try again a little later.",
+  suspended: "This account is suspended, so it can't do that. Existing orders still go ahead.",
 };
 
 const ANSWER_MESSAGES: Record<Exclude<AnswerResult, "answered">, string> = {
@@ -76,4 +78,34 @@ export async function removeQuestionAction(formData: FormData): Promise<void> {
   if (!viewer) redirect("/sign-in");
   await removeQuestion(String(formData.get("questionId") ?? ""), viewer.id);
   refresh();
+}
+
+export type ReportListingState = { ok: boolean; message: string } | null;
+
+const REPORT_MESSAGES = {
+  reported: "Thanks. Someone will take a look.",
+  already: "You've already reported this one. Thanks.",
+  own: "That's your own listing.",
+  "not-found": "This listing isn't up anymore.",
+  "rate-limited": "That's a lot of reports for one day. Try again tomorrow.",
+} as const;
+
+/** "Report this listing": to the admin queue. */
+export async function reportListingAction(
+  _prev: ReportListingState,
+  formData: FormData,
+): Promise<ReportListingState> {
+  const listingId = String(formData.get("listingId") ?? "");
+  const viewer = await getViewer();
+  if (!viewer) redirect(withNext("/sign-in", `/listings/${listingId}`));
+  const raw = String(formData.get("reason") ?? "");
+  const reason = REPORT_REASONS.find((r) => r.slug === raw)?.slug as ReportReason | undefined;
+  if (!reason) return { ok: false, message: "Pick what's wrong." };
+  const result = await reportListing({
+    listingId,
+    reporterId: viewer.id,
+    reason,
+    note: String(formData.get("note") ?? ""),
+  });
+  return { ok: result === "reported" || result === "already", message: REPORT_MESSAGES[result] };
 }

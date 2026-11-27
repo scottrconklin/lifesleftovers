@@ -29,6 +29,25 @@ async function AccountDetails() {
   const payouts = await payoutSummary(viewer.id);
   return (
     <div className="flex flex-col gap-8">
+      {viewer.suspended ? (
+        <p
+          role="status"
+          className="rounded-xl bg-brand-tomato-strong/10 p-4 text-[15px] text-brand-navy"
+          data-testid="suspended-notice"
+        >
+          <strong>Your account is suspended.</strong> You can still finish orders you&apos;re part
+          of (pickups, payments and messages), but you can&apos;t bid, list, claim free items or ask
+          questions. Questions? Write to us.
+        </p>
+      ) : null}
+      {viewer.isAdmin ? (
+        <Link
+          href="/admin"
+          className={buttonVariants({ variant: "outline", className: "self-start bg-white" })}
+        >
+          Admin
+        </Link>
+      ) : null}
       <div className="flex items-center gap-4">
         <Avatar displayName={viewer.displayName} email={viewer.email} size="lg" />
         <div className="min-w-0">

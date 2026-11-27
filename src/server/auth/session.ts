@@ -1,5 +1,5 @@
 import "server-only";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
 import { nextStepFor, type Action } from "@/lib/gates";
@@ -21,6 +21,9 @@ export type Viewer = {
   homeZip: string | null;
   phoneE164: string | null;
   phoneVerified: boolean;
+  isAdmin: boolean;
+  /** Suspended by an admin: no bidding, listing, claiming or questions (existing orders go on). */
+  suspended: boolean;
 };
 
 /** The verified session's user (JWT checked by Supabase), or null when signed out. */
@@ -52,6 +55,8 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     homeZip: profile.homeZip,
     phoneE164: profile.phoneE164,
     phoneVerified: profile.phoneVerifiedAt !== null,
+    isAdmin: profile.role === "admin",
+    suspended: profile.suspendedAt !== null,
   };
 });
 
@@ -77,5 +82,17 @@ export async function requireStep(
   );
   if (step === "sign-in" || !viewer) redirect(withNext("/sign-in", nextPath));
   if (step === "verify-phone") redirect(withNext("/verify-phone", nextPath));
+  if (viewer.suspended) redirect("/account?suspended=1");
+  return viewer;
+}
+
+/**
+ * Admin pages and actions. Anyone else gets "not found", so the admin area doesn't announce
+ * itself.
+ */
+export async function requireAdmin(nextPath: string): Promise<Viewer> {
+  const viewer = await getViewer();
+  if (!viewer) redirect(withNext("/sign-in", nextPath));
+  if (!viewer.isAdmin) notFound();
   return viewer;
 }

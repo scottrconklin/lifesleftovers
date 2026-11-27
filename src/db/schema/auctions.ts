@@ -397,6 +397,8 @@ export const noShows = pgTable(
     /** When the agreed pickup was. */
     pickupEndsAt: timestamp({ withTimezone: true }).notNull(),
     disputedAt: timestamp({ withTimezone: true }),
+    /** An admin looked at the dispute and kept the no-show (a wrong one is deleted). */
+    disputeResolvedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

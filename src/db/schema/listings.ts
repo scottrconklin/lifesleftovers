@@ -186,3 +186,42 @@ export const listingQuestions = pgTable(
 ).enableRLS();
 
 export type ListingQuestionRow = typeof listingQuestions.$inferSelect;
+
+/** "Report this listing" (SPEC "Listing moderation": a report button and an admin queue). */
+export const reportReason = pgEnum("report_reason", ["banned", "misleading", "contact", "other"]);
+
+export const listingReports = pgTable(
+  "listing_reports",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    listingId: uuid()
+      .notNull()
+      .references(() => listings.id, { onDelete: "cascade" }),
+    reporterId: uuid().references(() => users.id, { onDelete: "set null" }),
+    reason: reportReason().notNull(),
+    note: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    /** An admin dealt with it (removed the listing, or found it fine). */
+    resolvedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    index("listing_reports_open_idx")
+      .on(t.listingId)
+      .where(sql`${t.resolvedAt} is null`),
+    uniqueIndex("listing_reports_one_per_reporter").on(t.listingId, t.reporterId),
+  ],
+).enableRLS();
+
+/**
+ * Admin picks: "Weird of the Week" for the landing page (newest pick wins while its listing is
+ * still up; otherwise the automatic pick).
+ */
+export const featuredPicks = pgTable("featured_picks", {
+  id: uuid().primaryKey().defaultRandom(),
+  kind: text().notNull(),
+  listingId: uuid()
+    .notNull()
+    .references(() => listings.id, { onDelete: "cascade" }),
+  pickedBy: uuid().references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+}).enableRLS();

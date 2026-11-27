@@ -57,6 +57,7 @@ async function seller(): Promise<Viewer> {
   );
   if (step === "sign-in" || !viewer) redirect(withNext("/sign-in", "/sell"));
   if (step === "verify-phone") redirect(withNext("/verify-phone", "/sell"));
+  if (viewer.suspended) redirect("/account?suspended=1");
   return viewer;
 }
 

@@ -94,11 +94,18 @@ export async function liveStrip(
 export type WeirdPick = StripListing & { whyItsHere: string };
 
 /**
- * Weird of the Week, picked automatically until the admin can choose one (M9): the most-watched
+ * Weird of the Week: the admin's latest pick while it's still up; otherwise the most-watched
  * live oddity (Collectibles & Kitsch, Free & Oddities) that has a "Why it's here" story.
  */
 export async function weirdOfTheWeek(): Promise<WeirdPick | null> {
   const sql = getSql();
+  // An admin's pick wins while its listing is still up (and has a story to quote).
+  const [picked] = await sql<Row[]>`
+    ${sql.unsafe(SELECT)}
+      and coalesce(trim(l.why_its_here), '') <> ''
+      and l.id = (select f.listing_id from public.featured_picks f
+        where f.kind = 'weird' order by f.created_at desc limit 1)`;
+  if (picked) return { ...toStrip(picked), whyItsHere: picked.why_its_here! };
   const [row] = await sql<Row[]>`
     ${sql.unsafe(SELECT)}
       and l.category in ('collectibles-kitsch', 'free-oddities')

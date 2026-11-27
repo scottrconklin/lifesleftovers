@@ -98,6 +98,12 @@ export async function placeBidAction(input: {
         };
       case "not-found":
         return { status: "error", message: "We couldn't find that auction." };
+      case "suspended":
+        return {
+          status: "error",
+          message:
+            "This account is suspended, so it can't do that. Existing orders still go ahead.",
+        };
     }
   }
 
@@ -194,6 +200,7 @@ export async function toggleWantAction(input: {
     "not-free": "This one isn't free: place a bid instead.",
     closed: "The draw for this one has closed.",
     "own-item": "That's your own item.",
+    suspended: "This account is suspended, so it can't do that. Existing orders still go ahead.",
   } as const;
   return { status: "error", message: messages[result.reason] };
 }
