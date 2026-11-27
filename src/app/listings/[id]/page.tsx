@@ -20,6 +20,7 @@ import { ClosedAuction } from "@/components/item/ClosedAuction";
 import { PhotoGallery } from "@/components/item/PhotoGallery";
 import { Questions } from "@/components/item/Questions";
 import { ReportListing } from "@/components/item/ReportListing";
+import { ShareButton } from "@/components/item/ShareButton";
 import { WantButton } from "@/components/item/WantButton";
 import { WatchButton } from "@/components/item/WatchButton";
 import { ListingBadges } from "@/components/listings/Badges";
@@ -304,6 +305,10 @@ async function Item({ params, searchParams }: PageProps<"/listings/[id]">) {
           ) : null}
         </div>
       )}
+
+      {listing.status === "live" || listing.status === "sold" || listing.status === "ended" ? (
+        <ShareButton listingId={id} title={title} />
+      ) : null}
 
       {auction && want && !own ? (
         <WantButton

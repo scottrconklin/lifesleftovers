@@ -55,6 +55,8 @@ export const listings = pgTable(
     status: listingStatus().notNull().default("draft"),
     /** The admin who listed it for the seller, if one did (SPEC "list on behalf of"). */
     listedBy: uuid().references(() => users.id, { onDelete: "set null" }),
+    /** Its short share link, `/a/<code>` (made the first time someone shares it). */
+    shortCode: text().unique(),
 
     title: text(),
     description: text(),

@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   index,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -49,6 +50,14 @@ export const users = pgTable(
     suspendedAt: timestamp({ withTimezone: true }),
     /** Why, for admins only. */
     suspendedReason: text(),
+    /** The first tagged link (UTM) that brought them, if any (SPEC "Measure where users come from"). */
+    signupSource: jsonb().$type<{
+      source: string;
+      medium: string | null;
+      campaign: string | null;
+      content: string | null;
+      landing: string;
+    }>(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true })
       .notNull()

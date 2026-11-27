@@ -7,6 +7,9 @@ import { CONTACT_BLOCKED_MESSAGE } from "@/lib/contact-filter";
 import { withNext } from "@/lib/next-path";
 import { getViewer } from "@/server/auth/session";
 import { REPORT_REASONS, reportListing, type ReportReason } from "@/server/listings/reports";
+import { shortCodeFor } from "@/server/listings/share-links";
+import { findPublicListing } from "@/server/listings/repo";
+import { serverEnv } from "@/lib/env";
 import {
   answerQuestion,
   askQuestion,
@@ -108,4 +111,11 @@ export async function reportListingAction(
     note: String(formData.get("note") ?? ""),
   });
   return { ok: result === "reported" || result === "already", message: REPORT_MESSAGES[result] };
+}
+
+/** The listing's short share link (`/a/7K3Q9`), made on first share. Public listings only. */
+export async function shareLinkAction(listingId: string): Promise<string | null> {
+  if (!(await findPublicListing(listingId))) return null;
+  const code = await shortCodeFor(listingId);
+  return code ? new URL(`/a/${code}`, serverEnv().APP_URL).toString() : null;
 }

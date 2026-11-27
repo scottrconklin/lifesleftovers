@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { DEVICE_COOKIE, DEVICE_COOKIE_MAX_AGE_SECONDS } from "@/lib/device-cookie";
+import { serializeFirstTouch, UTM_COOKIE, UTM_COOKIE_MAX_AGE_SECONDS, utmFrom } from "@/lib/utm";
 
 /**
  * Keeps Supabase sign-in sessions fresh: when the access token is near expiry, the refreshed
@@ -8,7 +9,25 @@ import { DEVICE_COOKIE, DEVICE_COOKIE_MAX_AGE_SECONDS } from "@/lib/device-cooki
  * pages and Server Actions check the session themselves (src/server/auth/session.ts).
  */
 export async function proxy(request: NextRequest) {
-  return withDeviceCookie(request, await refreshSession(request));
+  return withFirstTouch(request, withDeviceCookie(request, await refreshSession(request)));
+}
+
+/**
+ * The first visit that came from a tagged link (utm_source…) is remembered, so a later sign-up
+ * records where the member came from (SPEC "Measure where users come from"). First touch wins.
+ */
+function withFirstTouch(request: NextRequest, response: NextResponse): NextResponse {
+  if (request.cookies.get(UTM_COOKIE)) return response;
+  const touch = utmFrom(request.nextUrl);
+  if (!touch) return response;
+  response.cookies.set(UTM_COOKIE, serializeFirstTouch(touch), {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: request.nextUrl.protocol === "https:",
+    maxAge: UTM_COOKIE_MAX_AGE_SECONDS,
+    path: "/",
+  });
+  return response;
 }
 
 /**

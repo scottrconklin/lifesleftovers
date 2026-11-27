@@ -1,9 +1,11 @@
 import "server-only";
+import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
 import { nextStepFor, type Action } from "@/lib/gates";
 import { withNext } from "@/lib/next-path";
+import { parseFirstTouch, UTM_COOKIE } from "@/lib/utm";
 import { getOrCreateProfile } from "@/server/accounts/profiles";
 import { createSupabaseServerClient } from "./supabase";
 
@@ -46,7 +48,10 @@ export const getSessionUser = cache(async () => {
 export const getViewer = cache(async (): Promise<Viewer | null> => {
   const user = await getSessionUser();
   if (!user) return null;
-  const profile = await getOrCreateProfile(user);
+  const profile = await getOrCreateProfile(
+    user,
+    parseFirstTouch((await cookies()).get(UTM_COOKIE)?.value),
+  );
   if (!profile) return null; // account deleted; the stale cookie is ignored
   return {
     id: user.id,

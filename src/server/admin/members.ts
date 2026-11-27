@@ -105,3 +105,16 @@ export async function unsuspendMember(userId: string, adminId: string): Promise<
     return true;
   });
 }
+
+/** Where new members came from in the last 30 days (their first tagged link), most first. */
+export async function signupSources(
+  days = 30,
+): Promise<Array<{ source: string; members: number }>> {
+  const rows = await getSql()<{ source: string; members: number }[]>`
+    select coalesce(signup_source->>'source', 'direct or untagged') as source,
+      count(*)::int as members
+    from public.users
+    where created_at > now() - make_interval(days => ${days})
+    group by 1 order by 2 desc limit 20`;
+  return rows;
+}

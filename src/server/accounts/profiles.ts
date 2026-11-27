@@ -25,16 +25,24 @@ export async function findProfile(userId: string): Promise<UserRow | undefined> 
  * The profile for a signed-in auth user, created on first sign-in. Returns undefined when the
  * auth user no longer exists (a deleted account whose old session cookie is still around).
  */
-export async function getOrCreateProfile(authUser: {
-  id: string;
-  metadata?: Record<string, unknown>;
-}): Promise<UserRow | undefined> {
+export async function getOrCreateProfile(
+  authUser: {
+    id: string;
+    metadata?: Record<string, unknown>;
+  },
+  /** Where a new member came from (the first tagged link), saved once at sign-up. */
+  signupSource: UserRow["signupSource"] = null,
+): Promise<UserRow | undefined> {
   const existing = await findProfile(authUser.id);
   if (existing) return existing;
   try {
     await getDb()
       .insert(users)
-      .values({ id: authUser.id, displayName: defaultDisplayName(authUser.metadata) })
+      .values({
+        id: authUser.id,
+        displayName: defaultDisplayName(authUser.metadata),
+        signupSource,
+      })
       .onConflictDoNothing({ target: users.id });
   } catch (error) {
     if (pgErrorCode(error) === FOREIGN_KEY_VIOLATION) return undefined;
