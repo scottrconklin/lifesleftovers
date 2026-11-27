@@ -5,11 +5,7 @@ import { clampRadius } from "@/lib/radius";
 import { setHomeZipIfEmpty } from "@/server/accounts/profiles";
 import { getViewer } from "@/server/auth/session";
 import { findZip, nearestZip } from "@/server/geo/places";
-import {
-  clearViewerLocation,
-  getViewerLocation,
-  saveViewerLocation,
-} from "@/server/geo/viewer-location";
+import { getViewerLocation, saveViewerLocation } from "@/server/geo/viewer-location";
 
 export type LocationState = { status: "idle" } | { status: "error"; message: string };
 
@@ -61,10 +57,5 @@ export async function setRadius(formData: FormData): Promise<void> {
   const current = await getViewerLocation();
   if (!current) return;
   await saveViewerLocation({ zip: current.zip, radiusMiles: clampRadius(formData.get("radius")) });
-  refresh();
-}
-
-export async function changeLocation(): Promise<void> {
-  await clearViewerLocation();
   refresh();
 }

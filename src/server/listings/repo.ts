@@ -200,6 +200,7 @@ export async function findPublicListing(listingId: string) {
 export type NearbyListing = {
   id: string;
   title: string;
+  category: string | null;
   startPriceCents: number;
   isFree: boolean;
   isLot: boolean;
@@ -229,6 +230,7 @@ export async function nearbyLiveListings(
     Array<{
       id: string;
       title: string;
+      category: string | null;
       start_price_cents: number;
       is_free: boolean;
       is_lot: boolean;
@@ -244,7 +246,7 @@ export async function nearbyLiveListings(
       time_zone: string;
     }>
   >`
-    select l.id, l.title, l.start_price_cents, l.is_free, l.is_lot, l.lot_item_count,
+    select l.id, l.title, l.category, l.start_price_cents, l.is_free, l.is_lot, l.lot_item_count,
       l.second_chance, l.closing_night_date::text as closing_night_date, a.name as area_name,
       extensions.st_distance(z.location, o.location) / ${METERS_PER_MILE}::float8 as miles,
       (select p.storage_key from public.listing_photos p
@@ -262,6 +264,7 @@ export async function nearbyLiveListings(
   return rows.map((r) => ({
     id: r.id,
     title: r.title,
+    category: r.category,
     startPriceCents: r.start_price_cents,
     isFree: r.is_free,
     isLot: r.is_lot,

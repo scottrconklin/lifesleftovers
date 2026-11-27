@@ -167,6 +167,19 @@ export async function closingNightView(
 }
 
 /** When the metro's next (or current) Closing Night starts, for the wall's banner. */
+/** The metro's next Closing Night that still has open auctions: when it starts and ends. */
+export async function nextClosingNight(
+  metroId: string,
+): Promise<{ startsAt: Date; endsAt: Date } | null> {
+  const [row] = await getSql()<{ starts_at: Date; ends_at: Date }[]>`
+    select n.starts_at, n.ends_at from public.closing_nights n
+    where n.metro_id = ${metroId}
+      and exists (select 1 from public.auctions a
+        where a.closing_night_id = n.id and a.status = 'open')
+    order by n.starts_at limit 1`;
+  return row ? { startsAt: row.starts_at, endsAt: row.ends_at } : null;
+}
+
 export async function nextClosingNightStart(metroId: string): Promise<Date | null> {
   const [row] = await getSql()<{ starts_at: Date }[]>`
     select n.starts_at from public.closing_nights n

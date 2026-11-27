@@ -121,6 +121,13 @@ export const marketplaceConfig = {
     nearestZipMaxMiles: 25,
   },
 
+  wall: {
+    /** "Nice Finds": the seller set a starting price at least this high (Decisions log, Nov 27). */
+    niceFindMinStartCents: 1000,
+    /** The landing page's live strip of real auctions. */
+    liveStripCount: 8,
+  },
+
   metros: {
     /** A waitlist metro opens once it has about this many live listings. */
     listingsToOpen: 50,

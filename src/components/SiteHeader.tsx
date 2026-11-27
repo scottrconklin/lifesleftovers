@@ -56,7 +56,7 @@ export function SiteHeader() {
             href="/sell"
             className={buttonVariants({
               size: "lg",
-              className: "hidden rounded-xl md:inline-flex",
+              className: "rounded-xl max-md:hidden",
             })}
           >
             <Plus aria-hidden="true" />
@@ -75,7 +75,7 @@ async function AccountLink() {
     return (
       <Link
         href="/sign-in"
-        className={buttonVariants({ variant: "ghost", className: "hidden md:inline-flex" })}
+        className={buttonVariants({ variant: "ghost", className: "max-md:hidden" })}
       >
         Sign in
       </Link>

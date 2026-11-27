@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { setRadius } from "@/app/location/actions";
 import { Label } from "@/components/ui/label";
 import { marketplaceConfig } from "@/config/marketplace";
@@ -14,6 +14,8 @@ const COMMIT_DELAY_MS = 400;
  */
 export function RadiusSlider({ radiusMiles }: { radiusMiles: number }) {
   const [value, setValue] = useState(radiusMiles);
+  // Unique per slider: the wall has one in the phone drawer and one in the desktop sidebar.
+  const id = useId();
   const form = useRef<HTMLFormElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -28,13 +30,13 @@ export function RadiusSlider({ radiusMiles }: { radiusMiles: number }) {
   return (
     <form ref={form} action={setRadius} className="flex flex-col gap-2">
       <div className="flex items-center justify-between">
-        <Label htmlFor="radius">Distance</Label>
-        <output htmlFor="radius" className="font-semibold text-brand-navy" aria-live="polite">
+        <Label htmlFor={id}>Distance</Label>
+        <output htmlFor={id} className="font-semibold text-brand-navy" aria-live="polite">
           Within {value} mi
         </output>
       </div>
       <input
-        id="radius"
+        id={id}
         name="radius"
         type="range"
         min={minMiles}
