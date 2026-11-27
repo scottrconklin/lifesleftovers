@@ -77,6 +77,7 @@ export async function choosePickupTime(
       update public.orders
       set pickup_starts_at = ${option.startsAt}, pickup_ends_at = ${option.endsAt},
         release_after = coalesce(${release}::timestamptz, release_after), reschedule_by = null,
+        pickup_reminder_sent_at = null,
         updated_at = ${now}
       where id = ${orderId}`;
     return { result: "saved" as const, release };

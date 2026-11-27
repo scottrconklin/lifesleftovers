@@ -3,6 +3,7 @@ import { randomInt } from "node:crypto";
 import { marketplaceConfig } from "@/config/marketplace";
 import { getSql } from "@/db/client";
 import { inngest } from "@/inngest/client";
+import { notifySaleClosed } from "@/server/notify/events";
 import { buyerPremiumCents, sellerPayoutCents } from "@/lib/money";
 import { broadcastAuctionClosed } from "@/server/realtime/broadcast";
 import {
@@ -188,6 +189,7 @@ export async function closeAuction(auctionId: string, now = new Date()): Promise
     } catch {
       console.warn("Couldn't announce a new order; payments will pick it up from the database");
     }
+    await notifySaleClosed(result.orderId);
   }
   return result;
 }

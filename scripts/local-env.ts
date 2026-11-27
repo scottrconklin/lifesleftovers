@@ -3,7 +3,7 @@
  *
  *   tsx scripts/local-env.ts prepare   before `supabase start`: create .env.local and supabase/.env
  *                                      from their committed examples if they're missing, and give
- *                                      .env.local its own random ADDRESS_ENCRYPTION_KEY
+ *                                      .env.local its own ADDRESS_ENCRYPTION_KEY and VAPID keys
  *   tsx scripts/local-env.ts sync      after `supabase start`: fill the local Supabase API keys into
  *                                      .env.local from `supabase status`
  *
@@ -13,6 +13,7 @@
 import { execSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import webpush from "web-push";
 import { getEnvValue, setEnvValues } from "./lib/env-file";
 
 const FILES = [
@@ -32,6 +33,19 @@ function prepare() {
     const key = randomBytes(32).toString("base64");
     writeFileSync(".env.local", setEnvValues(text, { ADDRESS_ENCRYPTION_KEY: key }));
     console.info("Added a local ADDRESS_ENCRYPTION_KEY to .env.local");
+  }
+  // Web push keys (VAPID), also per machine.
+  const now = readFileSync(".env.local", "utf8");
+  if (!getEnvValue(now, "VAPID_PRIVATE_KEY")) {
+    const keys = webpush.generateVAPIDKeys();
+    writeFileSync(
+      ".env.local",
+      setEnvValues(now, {
+        NEXT_PUBLIC_VAPID_PUBLIC_KEY: keys.publicKey,
+        VAPID_PRIVATE_KEY: keys.privateKey,
+      }),
+    );
+    console.info("Added local web push (VAPID) keys to .env.local");
   }
 }
 

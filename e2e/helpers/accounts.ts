@@ -30,7 +30,8 @@ export async function latestSignInEmail(
     .poll(
       async () => {
         const res = await fetch(
-          `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`,
+          // Only sign-in emails: notifications (M9) go to the same inbox.
+          `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${email}" subject:"sign-in link"`)}`,
         );
         const body = (await res.json()) as { messages?: MailpitMessage[] };
         found = body.messages?.[0];

@@ -1,5 +1,16 @@
 import { sql } from "drizzle-orm";
-import { check, index, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  check,
+  index,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { authUsers } from "drizzle-orm/supabase";
 
 /**
@@ -72,4 +83,65 @@ export const adminActions = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("admin_actions_target_idx").on(t.targetType, t.targetId, t.createdAt)],
+).enableRLS();
+
+/**
+ * Every notification sent (SPEC "Notifications": outbid, ending soon, won, paid, pickup reminder,
+ * sold, payout sent). The dedupe key makes sending idempotent: a retried job finds the row and
+ * sends nothing twice. The Alerts tab lists recent ones.
+ */
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text().notNull(),
+    title: text().notNull(),
+    body: text().notNull(),
+    /** Where tapping it goes (a path on the site). */
+    url: text().notNull(),
+    dedupeKey: text().notNull(),
+    emailedAt: timestamp({ withTimezone: true }),
+    pushedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("notifications_dedupe").on(t.dedupeKey),
+    index("notifications_user_idx").on(t.userId, t.createdAt),
+  ],
+).enableRLS();
+
+/** A browser or installed app that accepted web push. Removed when the push service says it's gone. */
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    endpoint: text().notNull().unique(),
+    p256dh: text().notNull(),
+    auth: text().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("push_subscriptions_user_idx").on(t.userId)],
+).enableRLS();
+
+/**
+ * Per-member choices, per kind and channel. No row means on. Receipts (won, paid, sold, payout
+ * sent) always email (Decisions log, Nov 27).
+ */
+export const notificationSettings = pgTable(
+  "notification_settings",
+  {
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text().notNull(),
+    email: boolean().notNull().default(true),
+    push: boolean().notNull().default(true),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.kind] })],
 ).enableRLS();

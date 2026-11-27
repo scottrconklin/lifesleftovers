@@ -120,6 +120,13 @@
       "when": 1795821381062,
       "tag": "0016_bidding_flags",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795821688198,
+      "tag": "0017_notifications",
+      "breakpoints": true
     }
   ]
 }

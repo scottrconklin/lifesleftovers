@@ -2,6 +2,7 @@ import "server-only";
 import { marketplaceConfig } from "@/config/marketplace";
 import { getSql } from "@/db/client";
 import { gatewayFrom, type Deps } from "./deps";
+import { notifyPayoutSent } from "@/server/notify/events";
 
 /**
  * Paying sellers (SPEC "Seller payout setup", "What a sale really costs"). A released sale is
@@ -205,6 +206,7 @@ export async function runPayouts(deps: Deps = {}): Promise<PayoutRunResult> {
         set stripe_payout_id = ${sent.stripePayoutId},
           status = ${sent.paid ? "paid" : "pending"}, paid_at = ${sent.paid ? now : null}
         where id = ${payout.id}`;
+      if (sent.paid) await notifyPayoutSent(payout.id);
       result.paid++;
     } catch (err) {
       await failPayout(payout.id, errorCode(err));
@@ -236,6 +238,7 @@ export async function markPayout(
     await sql`
       update public.payouts set status = 'paid', paid_at = coalesce(paid_at, ${now})
       where id = ${row.id}`;
+    await notifyPayoutSent(row.id);
   } else {
     await failPayout(row.id, outcome.failure);
   }

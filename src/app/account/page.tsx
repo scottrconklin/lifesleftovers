@@ -2,10 +2,14 @@ import { BadgeCheck, Phone } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { NotificationSettings } from "@/components/account/NotificationSettings";
+import { PushToggle } from "@/components/account/PushToggle";
 import { Avatar } from "@/components/Avatar";
 import { PayoutSetupButton } from "@/components/orders/PayoutSetupButton";
 import { CardSkeleton, PageCard } from "@/components/PageCard";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { getSql } from "@/db/client";
+import type { NotificationKind } from "@/lib/notifications";
 import { maskPhone } from "@/lib/phone";
 import { requireViewer } from "@/server/auth/session";
 import { payoutSummary } from "@/server/payments/payouts";
@@ -26,7 +30,12 @@ export default function AccountPage() {
 
 async function AccountDetails() {
   const viewer = await requireViewer("/account");
-  const payouts = await payoutSummary(viewer.id);
+  const [payouts, settings] = await Promise.all([
+    payoutSummary(viewer.id),
+    getSql()<{ kind: NotificationKind; email: boolean; push: boolean }[]>`
+      select kind, email, push from public.notification_settings where user_id = ${viewer.id}`,
+  ]);
+  const choices = Object.fromEntries(settings.map((s) => [s.kind, s]));
   return (
     <div className="flex flex-col gap-8">
       {viewer.suspended ? (
@@ -63,6 +72,14 @@ async function AccountDetails() {
           Profile
         </h2>
         <ProfileForm displayName={viewer.displayName ?? ""} homeZip={viewer.homeZip ?? ""} />
+      </section>
+
+      <section aria-labelledby="notifications-heading" className="flex flex-col gap-3">
+        <h2 id="notifications-heading" className="font-display text-lg font-bold">
+          Notifications
+        </h2>
+        <PushToggle vapidPublicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || null} />
+        <NotificationSettings choices={choices} />
       </section>
 
       <section aria-labelledby="phone-heading" className="flex flex-col gap-3">

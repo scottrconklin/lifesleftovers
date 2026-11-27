@@ -9,6 +9,7 @@ import { hoursFrom, nextDeadline, releaseAfter, type OrderStatus } from "@/lib/o
 import { afterMissedPickup, canReportNoShow, rescheduleDeadline } from "@/lib/pickup";
 import { gatewayFrom, type Deps } from "./deps";
 import type { ChargeOutcome } from "./gateway";
+import { notifyPaid } from "@/server/notify/events";
 import { transferOrder } from "./payouts";
 
 /**
@@ -175,6 +176,7 @@ export async function applyChargeOutcome(
       returning id`;
     if (!paid) return { kind: "skipped", status: await statusOf(orderId) };
     await scheduleOrderCheck(orderId, release);
+    await notifyPaid(orderId);
     return { kind: "paid" };
   }
 

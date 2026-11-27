@@ -11,6 +11,7 @@ import { toggleWatch } from "@/server/auctions/watch";
 import { currentDeviceHash, recordDevice } from "@/server/auth/device";
 import { getViewer } from "@/server/auth/session";
 import { cardVaultFromEnv, defaultCard, saveCard } from "@/server/payments/cards";
+import { notifyOutbid } from "@/server/notify/events";
 import { broadcastAuctionUpdate } from "@/server/realtime/broadcast";
 import { verifyTurnstile } from "@/server/turnstile";
 
@@ -114,6 +115,14 @@ export async function placeBidAction(input: {
     endsAt: result.endsAt.toISOString(),
     extended: result.extended,
   });
+  if (result.outbidUserId) {
+    await notifyOutbid({
+      userId: result.outbidUserId,
+      auctionId: input.auctionId,
+      bidCount: result.bidCount,
+      priceCents: result.currentPriceCents,
+    });
+  }
   return {
     status: "placed",
     leading: result.leading,

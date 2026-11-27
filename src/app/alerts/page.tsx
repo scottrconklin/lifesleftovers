@@ -7,6 +7,7 @@ import { endsAtLabel } from "@/lib/countdown";
 import { formatCents } from "@/lib/money";
 import { withNext } from "@/lib/next-path";
 import { alertsFor } from "@/server/auctions/alerts";
+import { recentNotifications } from "@/server/notify/send";
 import { getViewer } from "@/server/auth/session";
 import { listingPhotoUrl } from "@/server/images/photo-urls";
 
@@ -44,8 +45,11 @@ async function Alerts() {
       </EmptyState>
     );
   }
-  const { bids, orders, approvals } = await alertsFor(viewer.id);
-  if (bids.length === 0 && orders.length === 0 && approvals.length === 0) {
+  const [{ bids, orders, approvals }, recent] = await Promise.all([
+    alertsFor(viewer.id),
+    recentNotifications(viewer.id),
+  ]);
+  if (bids.length === 0 && orders.length === 0 && approvals.length === 0 && recent.length === 0) {
     return (
       <EmptyState title="All quiet" action={{ href: "/", label: "Find something to bid on" }}>
         Nothing needs you right now. Bid on something and we&apos;ll keep you posted.
@@ -91,6 +95,26 @@ async function Alerts() {
                 line={o.needsTime ? "You won! Pick a pickup time." : (ORDER_LINE[o.status] ?? "")}
                 urgent
               />
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {recent.length > 0 ? (
+        <section aria-labelledby="alerts-recent">
+          <h2 id="alerts-recent" className="font-display text-base font-extrabold text-brand-navy">
+            Recent
+          </h2>
+          <ul
+            className="mt-2 flex flex-col divide-y divide-brand-line"
+            data-testid="recent-notifications"
+          >
+            {recent.map((n) => (
+              <li key={n.id}>
+                <Link href={n.url} className="flex flex-col py-3">
+                  <span className="font-semibold text-brand-navy">{n.title}</span>
+                  <span className="text-sm text-brand-ink-muted">{n.body}</span>
+                </Link>
+              </li>
             ))}
           </ul>
         </section>

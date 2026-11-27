@@ -83,6 +83,8 @@ export const auctions = pgTable(
     /** The scheduled end before any soft-close extension. */
     scheduledEndsAt: timestamp({ withTimezone: true }).notNull(),
     closedAt: timestamp({ withTimezone: true }),
+    /** When "ends in an hour" went out to its bidders and watchers (once per auction). */
+    endingSoonSentAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true })
       .notNull()
@@ -300,6 +302,8 @@ export const orders = pgTable(
     // Pickup (M7): the time the winner picked from the seller's windows.
     pickupStartsAt: timestamp({ withTimezone: true }),
     pickupEndsAt: timestamp({ withTimezone: true }),
+    /** The pickup reminder went out for the current pickup time (cleared when it changes). */
+    pickupReminderSentAt: timestamp({ withTimezone: true }),
     /** Pickups missed so far ("They didn't show"); the first gets a reschedule. */
     missedPickups: smallint().notNull().default(0),
     /** After a missed pickup, a new time must be picked by then, or the sale is undone. */

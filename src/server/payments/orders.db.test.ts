@@ -22,8 +22,8 @@ import { payoutSetupUrl, payoutSummary, refreshPayoutStatus, runPayouts } from "
 const sent = vi.hoisted(() => ({ events: [] as Array<{ name: string; data: unknown }> }));
 vi.mock("@/inngest/client", () => ({
   inngest: {
-    send: async (e: { name: string; data: unknown }) => {
-      sent.events.push(e);
+    send: async (e: { name: string; data: unknown } | Array<{ name: string; data: unknown }>) => {
+      for (const one of Array.isArray(e) ? e : [e]) sent.events.push(one);
     },
   },
 }));

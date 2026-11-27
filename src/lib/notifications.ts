@@ -1,0 +1,106 @@
+import { formatCents } from "@/lib/money";
+
+/**
+ * What each notification says (SPEC "Notifications"; voice: warm, plain, a light wink). Pure, so
+ * the words are tested without sending anything.
+ */
+
+export const NOTIFICATION_KINDS = {
+  outbid: { label: "Outbid", receipt: false },
+  ending_soon: { label: "Ending in an hour (things you bid on or watch)", receipt: false },
+  pickup_reminder: { label: "Pickup reminders", receipt: false },
+  won: { label: "You won", receipt: true },
+  paid: { label: "Payment receipts", receipt: true },
+  sold: { label: "You sold something", receipt: true },
+  payout_sent: { label: "Payouts sent", receipt: true },
+} as const;
+export type NotificationKind = keyof typeof NOTIFICATION_KINDS;
+
+export type NotificationData =
+  | { kind: "outbid"; listingId: string; title: string; priceCents: number }
+  | { kind: "ending_soon"; listingId: string; title: string; priceCents: number; bidCount: number }
+  | { kind: "won"; orderId: string; title: string; totalCents: number; free: boolean }
+  | { kind: "paid"; orderId: string; title: string; totalCents: number; cardLast4: string | null }
+  | {
+      kind: "pickup_reminder";
+      orderId: string;
+      title: string;
+      when: string;
+      role: "buyer" | "seller";
+    }
+  | { kind: "sold"; orderId: string; title: string; priceCents: number; free: boolean }
+  | { kind: "payout_sent"; amountCents: number };
+
+export type NotificationMessage = { title: string; body: string; url: string };
+
+export function notificationMessage(data: NotificationData): NotificationMessage {
+  switch (data.kind) {
+    case "outbid":
+      return {
+        title: `Outbid! Someone wants that ${data.title} more.`,
+        body: `It's at ${formatCents(data.priceCents)} now. Bid again before it ends.`,
+        url: `/listings/${data.listingId}`,
+      };
+    case "ending_soon":
+      return {
+        title: `${data.title} ends in an hour`,
+        body: `It's at ${formatCents(data.priceCents)} with ${data.bidCount} ${data.bidCount === 1 ? "bid" : "bids"}.`,
+        url: `/listings/${data.listingId}`,
+      };
+    case "won":
+      return data.free
+        ? {
+            title: `You won the draw for ${data.title}!`,
+            body: "It's yours, free. Pick a pickup time from the seller's windows.",
+            url: `/orders/${data.orderId}`,
+          }
+        : {
+            title: `You won ${data.title}!`,
+            body: `We're charging ${formatCents(data.totalCents)} to your card. Then pick a pickup time.`,
+            url: `/orders/${data.orderId}`,
+          };
+    case "paid":
+      return {
+        title: `Paid: ${data.title}`,
+        body: `We charged ${formatCents(data.totalCents)}${data.cardLast4 ? ` to your card ending ${data.cardLast4}` : ""}. The seller is paid after you pick it up.`,
+        url: `/orders/${data.orderId}`,
+      };
+    case "pickup_reminder":
+      return {
+        title: `Pickup soon: ${data.title}`,
+        body:
+          data.role === "buyer"
+            ? `${data.when}. The address is on your order.`
+            : `${data.when}. The buyer is coming to pick it up.`,
+        url: `/orders/${data.orderId}`,
+      };
+    case "sold":
+      return data.free
+        ? {
+            title: `Claimed! Someone won the draw for ${data.title}`,
+            body: "They'll pick a time from your pickup windows.",
+            url: `/orders/${data.orderId}`,
+          }
+        : {
+            title: `Sold! ${data.title} went for ${formatCents(data.priceCents)}`,
+            body: "We're charging the buyer now. Payment protection holds the money until pickup.",
+            url: `/orders/${data.orderId}`,
+          };
+    case "payout_sent":
+      return {
+        title: `Payout sent: ${formatCents(data.amountCents)}`,
+        body: "It's on its way to your bank and usually lands in 1 to 2 business days.",
+        url: "/account/payouts",
+      };
+  }
+}
+
+/** Whether a channel goes out, given the member's choice (receipts always email). */
+export function shouldSend(
+  kind: NotificationKind,
+  channel: "email" | "push",
+  choice: { email: boolean; push: boolean } | undefined,
+): boolean {
+  if (channel === "email" && NOTIFICATION_KINDS[kind].receipt) return true;
+  return choice ? choice[channel] : true;
+}

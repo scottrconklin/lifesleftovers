@@ -11,8 +11,8 @@ import { toggleWant } from "./want";
 const sent = vi.hoisted(() => ({ events: [] as Array<{ name: string; data: unknown }> }));
 vi.mock("@/inngest/client", () => ({
   inngest: {
-    send: async (e: { name: string; data: unknown }) => {
-      sent.events.push(e);
+    send: async (e: { name: string; data: unknown } | Array<{ name: string; data: unknown }>) => {
+      for (const one of Array.isArray(e) ? e : [e]) sent.events.push(one);
     },
   },
 }));
@@ -168,7 +168,8 @@ describe("closing auctions (database)", () => {
       buyer_id: ana,
     });
     expect((await listingRow(listingId)).status).toBe("sold");
-    expect(sent.events.map((e) => e.name)).toEqual(["order/created"]);
+    // Payments hears about the order; the winner and seller get "won" and "sold" (M9).
+    expect(sent.events.map((e) => e.name)).toEqual(["order/created", "notify/send", "notify/send"]);
   });
 
   it("is idempotent: ten simultaneous closes make one order", async () => {

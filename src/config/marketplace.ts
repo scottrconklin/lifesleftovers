@@ -262,6 +262,10 @@ export const marketplaceConfig = {
   notifications: {
     /** "Ending soon" goes out this long before ends_at. */
     endingSoonSeconds: 1 * HOUR_SECONDS,
+    /** The pickup reminder goes out this long before the agreed time starts. */
+    pickupReminderSeconds: 3 * HOUR_SECONDS,
+    /** How often the reminder sweep looks (well inside Inngest's free tier). */
+    sweepCron: "*/10 * * * *",
   },
 
   devFastClock: {

@@ -1,5 +1,6 @@
 import { closeAuctionOnTime, closeOverdueAuctions } from "./closing";
 import { hello } from "./hello";
+import { notificationSweep, sendNotification } from "./notifications";
 import { chargeNewOrder, orderTimer, paymentsSweep, payoutRun } from "./payments";
 
 /** Every Inngest function served at /api/inngest. */
@@ -11,4 +12,6 @@ export const functions = [
   orderTimer,
   paymentsSweep,
   payoutRun,
+  sendNotification,
+  notificationSweep,
 ];
