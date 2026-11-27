@@ -121,12 +121,12 @@ Spec: "Landing page and home screen", "Design additions for V1", "Desktop rules"
 
 Spec: "More flows" (notifications), "Promotion and growth" (share links), "Seeding inventory" (list on behalf)
 
-- [ ] Email (Resend) and web push for: outbid, ending in 1 hour, won, paid, pickup reminder, sold, payout sent.
-- [ ] Short share links on the domain (`/a/7K3Q`) with Open Graph images showing photo, price and "Ends Sun 7:42 PM".
-- [ ] UTM tracking on shared links.
-- [ ] Admin: moderation queue, remove listing, suspend account, refund, manage metros and areas.
-- [ ] Admin "list on behalf of" a seller, who then approves the listings.
-- [ ] Fake-bidding flags (shared phone, card, device; one-seller-only bidders; repeat non-payers) in the admin queue.
+- [x] Email (Resend) and web push for: outbid, ending in 1 hour, won, paid, pickup reminder, sold, payout sent.
+- [x] Short share links on the domain (`/a/7K3Q`) with Open Graph images showing photo, price and "Ends Sun 7:42 PM".
+- [x] UTM tracking on shared links.
+- [x] Admin: moderation queue, remove listing, suspend account, refund, manage metros and areas.
+- [x] Admin "list on behalf of" a seller, who then approves the listings.
+- [x] Fake-bidding flags (shared phone, card, device; one-seller-only bidders; repeat non-payers) in the admin queue.
 
 **Private beta starts here:** deploy to Vercel behind the firewall IP rule (or Cloudflare Access + header rule), separate beta database, Stripe test mode.
 
