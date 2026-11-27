@@ -186,6 +186,22 @@ export const marketplaceConfig = {
     noteMaxLength: 280,
   },
 
+  biddingFlags: {
+    /** Look at activity this far back. */
+    lookbackDays: 60,
+    /** "Bids only on one seller": an account this new… */
+    newAccountDays: 30,
+    /** …with at least this many bids, all on one seller's items. */
+    oneSellerMinBids: 3,
+    /** "Pushes prices then loses": closed auctions bid on and lost, mostly one seller's. */
+    runUpMinLosses: 3,
+    runUpOneSellerShare: 0.8,
+    /** "Repeat non-payer": wins cancelled because the payment was never fixed. */
+    nonPaymentsToFlag: 2,
+    /** A dismissed flag stays hidden this long. */
+    dismissDays: 90,
+  },
+
   questions: {
     /** Public questions on a listing (and the seller's answers). */
     minLength: 5,

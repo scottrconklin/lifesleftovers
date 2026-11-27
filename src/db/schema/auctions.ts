@@ -438,3 +438,33 @@ export const ratings = pgTable(
 ).enableRLS();
 
 export type RatingRow = typeof ratings.$inferSelect;
+
+/**
+ * A bid refused because the bidder shares a phone, card or device with the seller (SPEC "Fake
+ * bidding"). Kept so the admin's bidding flags can show attempts, not just accepted bids.
+ */
+export const bidBlocks = pgTable(
+  "bid_blocks",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    auctionId: uuid().references(() => auctions.id, { onDelete: "set null" }),
+    bidderId: uuid().references(() => users.id, { onDelete: "cascade" }),
+    sellerId: uuid().references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("bid_blocks_bidder_idx").on(t.bidderId, t.createdAt)],
+).enableRLS();
+
+/** An admin looked at a bidding flag and found nothing wrong: hidden for a while. */
+export const flagDismissals = pgTable(
+  "flag_dismissals",
+  {
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    signal: text().notNull(),
+    dismissedBy: uuid().references(() => users.id, { onDelete: "set null" }),
+    dismissedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.signal] })],
+).enableRLS();

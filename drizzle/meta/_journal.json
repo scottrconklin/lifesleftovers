@@ -113,6 +113,13 @@
       "when": 1795821054716,
       "tag": "0015_list_on_behalf",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795821381062,
+      "tag": "0016_bidding_flags",
+      "breakpoints": true
     }
   ]
 }

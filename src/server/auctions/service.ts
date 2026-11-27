@@ -112,7 +112,13 @@ export async function placeBid(input: {
           where user_id = ${auction.seller_id} and device_hash = ${input.deviceHash}
         )
       ) as linked`;
-    if (link?.linked) return { ok: false, reason: "linked-to-seller" } as const;
+    if (link?.linked) {
+      // Kept for the admin's bidding flags (the refusal still commits this row).
+      await tx`
+        insert into public.bid_blocks (auction_id, bidder_id, seller_id)
+        values (${auction.id}, ${input.bidderId}, ${auction.seller_id})`;
+      return { ok: false, reason: "linked-to-seller" } as const;
+    }
 
     const state: AuctionState = {
       isFree: auction.is_free,
