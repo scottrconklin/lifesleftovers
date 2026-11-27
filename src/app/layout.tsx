@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Sans, Manrope } from "next/font/google";
+import { Suspense } from "react";
+import { TabBar } from "@/components/nav/TabBar";
 import { SiteHeader } from "@/components/SiteHeader";
 import "./globals.css";
 
@@ -35,6 +37,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         <SiteHeader />
         {children}
+        {/* The bar depends on the path, which is only known at request time. */}
+        <Suspense fallback={null}>
+          <TabBar />
+        </Suspense>
       </body>
     </html>
   );

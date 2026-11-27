@@ -1,40 +1,82 @@
+import { Bell, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Avatar } from "@/components/Avatar";
 import { BrandLogo } from "@/components/BrandLogo";
+import { LocationPill, LocationPillSkeleton } from "@/components/nav/LocationPill";
 import { buttonVariants } from "@/components/ui/button";
 import { getViewer } from "@/server/auth/session";
 
 /**
- * Minimal top bar until the full desktop top bar and phone tab bar (Milestone 8): logo, a Sell
- * link (selling is one tap from anywhere) and the account link. The account part reads the
- * session, so it streams in behind a Suspense boundary.
+ * The top bar. Phone: logo and the location pill (the tab bar at the bottom does the rest).
+ * Desktop (SPEC "Desktop rules"): logo, search, location, alerts, account and a tomato
+ * "Sell an item" button. Session- and cookie-reading parts stream in behind Suspense.
  */
 export function SiteHeader() {
   return (
     <header className="border-b border-brand-line bg-white">
-      <div className="mx-auto flex h-16 w-full max-w-304 items-center justify-between gap-3 px-4">
+      <div className="mx-auto flex min-h-16 w-full max-w-304 flex-wrap items-center gap-3 px-4 py-2.5 md:gap-5 md:px-8">
         <Link href="/" aria-label="Life's Leftovers home" className="rounded-md">
           <BrandLogo compact />
         </Link>
-        <nav aria-label="Account" className="flex items-center gap-2">
-          <Link href="/sell" className={buttonVariants({ size: "default" })}>
-            Sell an item
+        <form
+          role="search"
+          action="/browse"
+          className="hidden h-11.5 max-w-130 flex-[1_1_320px] items-center gap-2 rounded-full border-[1.5px] border-brand-line-strong bg-white px-3.5 md:flex"
+        >
+          <Search aria-hidden="true" className="size-4.5 shrink-0 text-brand-ink-muted" />
+          <label htmlFor="site-search" className="sr-only">
+            Search auctions
+          </label>
+          <input
+            id="site-search"
+            name="q"
+            type="search"
+            placeholder="Search toolboxes, purses, tile…"
+            className="min-w-0 flex-1 bg-transparent text-[15px] text-brand-navy outline-none"
+          />
+        </form>
+        <div className="ml-auto flex items-center gap-2.5">
+          <Suspense fallback={<LocationPillSkeleton />}>
+            <LocationPill />
+          </Suspense>
+          <Link
+            href="/alerts"
+            aria-label="Alerts"
+            className="hidden size-11 items-center justify-center rounded-full text-brand-navy md:inline-flex"
+          >
+            <Bell aria-hidden="true" className="size-5.5" />
           </Link>
-          <Suspense fallback={<span className="size-11" aria-hidden="true" />}>
+          <Suspense
+            fallback={<span className="hidden size-11 md:inline-block" aria-hidden="true" />}
+          >
             <AccountLink />
           </Suspense>
-        </nav>
+          <Link
+            href="/sell"
+            className={buttonVariants({
+              size: "lg",
+              className: "hidden rounded-xl md:inline-flex",
+            })}
+          >
+            <Plus aria-hidden="true" />
+            Sell an item
+          </Link>
+        </div>
       </div>
     </header>
   );
 }
 
+/** Desktop only: on phones, Account is in the tab bar. */
 async function AccountLink() {
   const viewer = await getViewer();
   if (!viewer) {
     return (
-      <Link href="/sign-in" className={buttonVariants({ variant: "ghost" })}>
+      <Link
+        href="/sign-in"
+        className={buttonVariants({ variant: "ghost", className: "hidden md:inline-flex" })}
+      >
         Sign in
       </Link>
     );
@@ -42,7 +84,7 @@ async function AccountLink() {
   return (
     <Link
       href="/account"
-      className="inline-flex size-11 items-center justify-center rounded-full"
+      className="hidden size-11 items-center justify-center rounded-full md:inline-flex"
       aria-label="Your account"
     >
       <Avatar displayName={viewer.displayName} email={viewer.email} size="sm" />
