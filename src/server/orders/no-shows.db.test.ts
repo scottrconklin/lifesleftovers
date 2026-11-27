@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { closeDb, getSql } from "@/db/client";
+import { hasActiveAuctions } from "@/server/auctions/service";
 import { toggleWant } from "@/server/auctions/want";
 import { createFakeGateway } from "@/server/payments/gateway";
 import {
@@ -225,5 +226,7 @@ describe("missed pickups (database)", () => {
       select picked_up_at, reschedule_by from public.orders where id = ${orderId}`;
     expect(picked!.picked_up_at).not.toBeNull();
     expect(picked!.reschedule_by).toBeNull();
+    // A picked-up free item no longer holds up deleting the winner's account.
+    expect(await hasActiveAuctions(claimant)).toBe(false);
   });
 });

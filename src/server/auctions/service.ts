@@ -306,7 +306,7 @@ export async function hasEverBid(userId: string): Promise<boolean> {
  * Leading an open auction, selling one that has bids, an unfinished purchase, or any sale (a
  * seller's orders are the money record and outlive the listing, which can't be deleted under
  * them): account deletion waits for these. A purchase is finished once the money has been
- * released, refunded or the order cancelled. (Free claims count until M7 adds their pickup.)
+ * released, refunded or the order cancelled, or a free item has been picked up.
  */
 export async function hasActiveAuctions(userId: string): Promise<boolean> {
   const [row] = await getSql()<{ active: boolean }[]>`
@@ -317,7 +317,8 @@ export async function hasActiveAuctions(userId: string): Promise<boolean> {
     ) or exists (
       select 1 from public.orders o
       where o.seller_id = ${userId}
-        or (o.buyer_id = ${userId} and o.status not in ('released', 'refunded', 'cancelled'))
+        or (o.buyer_id = ${userId} and o.status not in ('released', 'refunded', 'cancelled')
+          and not (o.status = 'claimed' and o.picked_up_at is not null))
     ) as active`;
   return Boolean(row?.active);
 }
