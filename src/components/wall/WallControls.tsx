@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useState, useTransition } from "react";
+import { useId, useOptimistic, useState, useTransition } from "react";
 import { CATEGORIES } from "@/lib/listing-options";
 import {
   WALL_SHOWS,
@@ -16,12 +16,20 @@ import type { CategorySlug } from "@/lib/listing-options";
 /** Categories shown before "All 13 categories" (mockup DesktopWall.dc.html). */
 const FIRST_CATEGORIES = 5;
 
+/**
+ * Navigate to the filtered wall. The controls show the new choice at once (optimistically)
+ * while the server renders the results.
+ */
 function useWallNavigation(path: string, query: WallQuery) {
   const router = useRouter();
   const [pending, start] = useTransition();
+  const [shown, setShown] = useOptimistic(query);
   const go = (change: Partial<WallQuery>) =>
-    start(() => router.push(wallHref(path, query, change), { scroll: false }));
-  return { go, pending };
+    start(() => {
+      setShown({ ...shown, ...change });
+      router.push(wallHref(path, shown, change), { scroll: false });
+    });
+  return { go, pending, query: shown };
 }
 
 const checkbox = "size-4.5 shrink-0 accent-brand-navy";
@@ -31,8 +39,8 @@ const row = "flex min-h-11 cursor-pointer items-center gap-2.5 text-[15px] text-
  * The filter panel: Show (one at a time) and Categories (any number). Desktop shows it as the
  * left sidebar; phones open it from "Filters". Every change updates the URL.
  */
-export function WallFilterPanel({ path, query }: { path: string; query: WallQuery }) {
-  const { go, pending } = useWallNavigation(path, query);
+export function WallFilterPanel({ path, query: current }: { path: string; query: WallQuery }) {
+  const { go, pending, query } = useWallNavigation(path, current);
   const radioName = useId();
   const [allCategories, setAllCategories] = useState(
     query.categories.some((c) => CATEGORIES.findIndex((x) => x.slug === c) >= FIRST_CATEGORIES),
@@ -91,8 +99,8 @@ export function WallFilterPanel({ path, query }: { path: string; query: WallQuer
   );
 }
 
-export function WallSortSelect({ path, query }: { path: string; query: WallQuery }) {
-  const { go } = useWallNavigation(path, query);
+export function WallSortSelect({ path, query: current }: { path: string; query: WallQuery }) {
+  const { go, query } = useWallNavigation(path, current);
   return (
     <label className="flex items-center gap-2 text-sm font-bold text-brand-navy">
       Sort

@@ -254,7 +254,7 @@ test.describe("browsing listings", () => {
     await context.addCookies([
       { name: "ll_location", value: "77494:15", url: test.info().project.use.baseURL! },
     ]);
-    await page.goto("/");
+    await page.goto("/browse");
     const cards = page.getByRole("list", { name: "Auctions near you" }).getByRole("listitem");
     await expect(cards.first()).toBeVisible();
     await expect(cards.first()).toContainText(/(\$\d+(\.\d{2})?|Free) · \d+ bids?/);
@@ -270,7 +270,7 @@ test.describe("browsing listings", () => {
     await context.addCookies([
       { name: "ll_location", value: "77084:5", url: test.info().project.use.baseURL! },
     ]);
-    await page.goto("/");
+    await page.goto("/browse");
     await expect(page.getByTestId("radius-notice")).toHaveText(
       /^Showing \d+ auctions within (1\d|[2-5]\d) miles$/,
     );

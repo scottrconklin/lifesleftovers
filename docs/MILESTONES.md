@@ -110,12 +110,12 @@ Spec: "Core user flows" (winning and pickup), "More flows" (no-show, problem at 
 
 Spec: "Landing page and home screen", "Design additions for V1", "Desktop rules"
 
-- [ ] Wall per `Main.dc.html` (phone) and `DesktopWall.dc.html` (desktop): Closing Night banner, filters, card grid, badges.
-- [ ] Filters: Nice Finds, Free, Lots, Second Chance, categories, distance; sorting.
-- [ ] Landing page per `Landing.dc.html` and `DesktopLanding.dc.html`, including the live strip of real auctions.
-- [ ] Bottom tab bar with raised Sell button on phones; top bar on desktop.
-- [ ] Loading skeletons, empty states and error states on every screen.
-- [ ] Item pages server-rendered with share images; sitemap.
+- [x] Wall per `Main.dc.html` (phone) and `DesktopWall.dc.html` (desktop): Closing Night banner, filters, card grid, badges.
+- [x] Filters: Nice Finds, Free, Lots, Second Chance, categories, distance; sorting.
+- [x] Landing page per `Landing.dc.html` and `DesktopLanding.dc.html`, including the live strip of real auctions.
+- [x] Bottom tab bar with raised Sell button on phones; top bar on desktop.
+- [x] Loading skeletons, empty states and error states on every screen.
+- [x] Item pages server-rendered with share images; sitemap.
 
 ## M9 — Notifications, share links and admin
 

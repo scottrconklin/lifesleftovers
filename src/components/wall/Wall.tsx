@@ -76,12 +76,6 @@ async function WallContent({
   if (!location) {
     return (
       <section className="mx-auto flex w-full max-w-md flex-col gap-4 rounded-2xl border border-brand-line bg-white p-6">
-        <h1 className="font-display text-xl font-extrabold text-brand-navy">
-          Where should we look?
-        </h1>
-        <p className="text-brand-ink-muted">
-          Share your zip once and we&apos;ll show what&apos;s ending near you.
-        </p>
         <LocationPicker />
       </section>
     );

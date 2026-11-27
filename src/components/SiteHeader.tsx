@@ -68,14 +68,15 @@ export function SiteHeader() {
   );
 }
 
-/** Desktop only: on phones, Account is in the tab bar. */
+/** Signed out: "Sign in" everywhere (mockup Landing.dc.html). Signed in: the avatar on desktop;
+ * phones use the Account tab. */
 async function AccountLink() {
   const viewer = await getViewer();
   if (!viewer) {
     return (
       <Link
         href="/sign-in"
-        className={buttonVariants({ variant: "ghost", className: "max-md:hidden" })}
+        className={buttonVariants({ variant: "ghost", className: "px-2.5 md:px-4" })}
       >
         Sign in
       </Link>

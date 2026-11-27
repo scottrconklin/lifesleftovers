@@ -4,47 +4,51 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { LocationPicker } from "@/components/location/LocationPicker";
 import { RadiusSlider } from "@/components/location/RadiusSlider";
-import { CardSkeleton, PageCard } from "@/components/PageCard";
+import { CardSkeleton } from "@/components/PageCard";
 import { buttonVariants } from "@/components/ui/button";
 import { getViewerLocation } from "@/server/geo/viewer-location";
 
 export const metadata: Metadata = { title: "Your location" };
 
-/** Where you browse from: a zip (or "Use my location") and how far you'll drive. */
+/** Where you browse from (the location pill opens this): how far you'll drive, or a new zip. */
 export default function LocationPage() {
   return (
-    <PageCard title="Where are you browsing?">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 py-8">
       <Suspense fallback={<CardSkeleton lines={3} />}>
         <Location />
       </Suspense>
-    </PageCard>
+    </main>
   );
 }
 
 async function Location() {
   const location = await getViewerLocation();
   return (
-    <div className="flex flex-col gap-6">
+    <>
       {location ? (
-        <>
-          <p className="flex items-start gap-2 text-brand-navy">
-            <MapPin
-              aria-hidden="true"
-              className="mt-0.5 size-5 shrink-0 text-brand-tomato-strong"
-            />
-            <span>
-              Browsing near <strong>{location.place.area?.name ?? location.zip}</strong>
-              {location.place.metro ? ` · ${location.place.metro.name}` : ""} · {location.zip}
-            </span>
-          </p>
+        <section
+          aria-labelledby="browsing-heading"
+          className="flex flex-col gap-4 rounded-2xl border border-brand-line bg-white p-6"
+        >
+          <div className="flex items-start gap-2">
+            <MapPin aria-hidden="true" className="mt-1 size-5 shrink-0 text-brand-tomato-strong" />
+            <div>
+              <h1 id="browsing-heading" className="font-display text-xl font-bold text-brand-navy">
+                Browsing near {location.place.area?.name ?? location.zip}
+              </h1>
+              <p className="text-sm text-brand-ink-muted">
+                {location.place.metro ? `${location.place.metro.name} · ` : ""}
+                {location.zip}
+              </p>
+            </div>
+          </div>
           <RadiusSlider key={location.radiusMiles} radiusMiles={location.radiusMiles} />
-          <Link href="/" className={buttonVariants({ className: "self-start" })}>
+          <Link href="/browse" className={buttonVariants({ className: "self-start" })}>
             See auctions near you
           </Link>
-          <h2 className="font-display text-base font-extrabold text-brand-navy">Somewhere else?</h2>
-        </>
+        </section>
       ) : null}
       <LocationPicker />
-    </div>
+    </>
   );
 }

@@ -90,9 +90,13 @@ test.describe("profile", () => {
     await page.reload();
     await expect(page.getByLabel("Display name")).toHaveValue("Pat Tester");
     await expect(page.getByLabel("Home zip code")).toHaveValue("77494");
-    await expect(page.getByRole("link", { name: "Your account" }).getByTestId("avatar")).toHaveText(
-      "PT",
-    );
+    // On the account page everywhere; in the top bar on desktop (phones use the Account tab).
+    await expect(page.getByRole("main").getByTestId("avatar")).toHaveText("PT");
+    if (test.info().project.name === "desktop") {
+      await expect(
+        page.getByRole("link", { name: "Your account" }).getByTestId("avatar"),
+      ).toHaveText("PT");
+    }
   });
 
   test("explains invalid profile input", async ({ page }) => {

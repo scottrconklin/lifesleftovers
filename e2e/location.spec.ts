@@ -4,8 +4,15 @@ import { signInWithEmailLink, uniqueEmail } from "./helpers/accounts";
 // Milestone 2: metros, areas and location. Needs the local stack with `pnpm db:seed`
 // (geography loaded, Houston open, fake waitlist signups).
 
+/** The location pill in the top bar ("Katy · 15 mi"). */
+function pill(page: Page, text: string | RegExp) {
+  return page.getByRole("link", {
+    name: typeof text === "string" ? new RegExp(`Browsing near ${text}`) : text,
+  });
+}
+
 async function browseFromZip(page: Page, zip: string) {
-  await page.goto("/");
+  await page.goto("/browse");
   await page.getByLabel("Zip code").fill(zip);
   await page.getByRole("button", { name: "Show auctions" }).click();
 }
@@ -21,28 +28,34 @@ async function waitingCount(page: Page): Promise<number> {
 
 test.describe("choosing where to browse", () => {
   test("asks for a zip first, then shows the area, metro and 15-mile default", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/browse");
     await expect(page.getByRole("heading", { name: "Where are you browsing from?" })).toBeVisible();
     await browseFromZip(page, "77494");
+    await expect(pill(page, "Katy · 15 mi")).toBeVisible();
+    await expect(page.getByRole("list", { name: "Auctions near you" })).toBeVisible();
+    await pill(page, "Katy").click();
     await expect(page.getByRole("heading", { name: "Browsing near Katy" })).toBeVisible();
     await expect(page.getByText("Greater Houston · 77494")).toBeVisible();
-    await expect(page.getByText("Within 15 mi")).toBeVisible();
-    await expect(page.getByLabel("Distance")).toHaveValue("15");
-    await expect(page.getByRole("list", { name: "Auctions near you" })).toBeVisible();
+    await expect(page.getByText("Within 15 mi").filter({ visible: true })).toBeVisible();
+    await expect(page.getByLabel("Distance").filter({ visible: true })).toHaveValue("15");
   });
 
   test("the distance slider runs 5–50 miles and remembers the choice", async ({ page }) => {
     await browseFromZip(page, "77008");
-    await expect(page.getByRole("heading", { name: "Browsing near Heights" })).toBeVisible();
+    await expect(pill(page, "Heights")).toBeVisible();
+    await page.goto("/location");
     const slider = page.getByLabel("Distance");
     await expect(slider).toHaveAttribute("min", "5");
     await expect(slider).toHaveAttribute("max", "50");
-    const saved = page.waitForResponse((r) => r.request().method() === "POST");
-    await slider.fill("30");
-    await expect(page.getByText("Within 30 mi")).toBeVisible();
-    await saved;
+    // Retry until the page has hydrated and the slider reacts.
+    await expect(async () => {
+      await slider.fill("30");
+      await expect(page.getByText("Within 30 mi")).toBeVisible({ timeout: 1000 });
+    }).toPass();
+    await page.waitForResponse((r) => r.request().method() === "POST");
     await page.reload();
     await expect(page.getByLabel("Distance")).toHaveValue("30");
+    await expect(pill(page, "Heights · 30 mi")).toBeVisible();
   });
 
   test("explains zips it can't use", async ({ page }) => {
@@ -65,16 +78,22 @@ test.describe("choosing where to browse", () => {
       permissions: ["geolocation"],
     });
     const page = await context.newPage();
-    await page.goto("/");
+    await page.goto("/browse");
     await page.getByRole("button", { name: "Use my location" }).click();
-    await expect(page.getByRole("heading", { name: "Browsing near Katy" })).toBeVisible();
+    await expect(pill(page, "Katy")).toBeVisible();
     await context.close();
   });
 
-  test("'Change' goes back to the picker", async ({ page }) => {
+  test("the location pill opens the location page, where a new zip takes over", async ({
+    page,
+  }) => {
     await browseFromZip(page, "77494");
-    await page.getByRole("button", { name: "Change" }).click();
-    await expect(page.getByRole("heading", { name: "Where are you browsing from?" })).toBeVisible();
+    await pill(page, "Katy").click();
+    await expect(page).toHaveURL(/\/location$/);
+    await page.getByLabel("Zip code").fill("77008");
+    await page.getByRole("button", { name: "Show auctions" }).click();
+    await expect(page.getByRole("heading", { name: "Browsing near Heights" })).toBeVisible();
+    await expect(pill(page, "Heights")).toBeVisible();
   });
 });
 
@@ -139,7 +158,7 @@ test.describe("cities that aren't open", () => {
     await page.goto("/cities/austin");
     await expect(page.getByRole("heading", { name: "Austin isn't open yet" })).toBeVisible();
     await page.goto("/cities/houston");
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/$/); // Home: the landing page, signed out
     // Streamed pages can't change their status after the shell is sent, so check what shows.
     await page.goto("/cities/atlantis");
     await expect(page.getByText("This page could not be found.")).toBeVisible();
@@ -150,7 +169,7 @@ test.describe("home zip", () => {
   test("a member's first location becomes their home zip, once", async ({ page }) => {
     await signInWithEmailLink(page);
     await browseFromZip(page, "77006");
-    await expect(page.getByRole("heading", { name: "Browsing near Montrose" })).toBeVisible();
+    await expect(pill(page, "Montrose")).toBeVisible();
     await page.goto("/account");
     await expect(page.getByLabel("Home zip code")).toHaveValue("77006");
   });

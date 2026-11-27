@@ -91,10 +91,11 @@ test.describe("Closing Night live view", () => {
       await scheduleClose(a.auctionId, new Date(Date.now() + 60_000)); // re-checked inside the job
     }
 
-    await page.goto("/");
+    await page.goto("/browse");
     await page.getByLabel("Zip code").fill("77494");
     await page.getByRole("button", { name: "Show auctions" }).click();
-    await page.getByRole("link", { name: /Closing Night is live now/ }).click();
+    await expect(page.getByRole("heading", { name: "Closing Night is live" })).toBeVisible();
+    await page.getByRole("link", { name: "Watch it live" }).click();
     await expect(page).toHaveURL(/\/closing-night$/);
 
     await expect(page.getByRole("heading", { name: "Closing Night", level: 1 })).toBeVisible();
