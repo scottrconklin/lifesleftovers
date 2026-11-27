@@ -8,6 +8,9 @@ import { cardBadges, isNiceFind } from "@/lib/wall";
 import { listingPhotoUrl } from "@/server/images/photo-urls";
 import type { NearbyListing } from "@/server/listings/repo";
 
+/** A wall listing; `miles` is null when the visitor hasn't shared a location (landing page). */
+export type CardListing = Omit<NearbyListing, "miles"> & { miles: number | null };
+
 const BADGE_STYLE: Record<string, string> = {
   tonight: "bg-brand-mustard text-brand-navy",
   free: "bg-brand-avocado text-white",
@@ -25,7 +28,7 @@ export function ListingCard({
   now,
   headingLevel = "h3",
 }: {
-  listing: NearbyListing;
+  listing: CardListing;
   now: Date;
   headingLevel?: "h2" | "h3";
 }) {
@@ -84,7 +87,9 @@ export function ListingCard({
             <strong>{price}</strong> · {listing.bidCount} {listing.bidCount === 1 ? "bid" : "bids"}
           </span>
           <span className="mt-0.5 text-[13px] text-brand-ink-muted">
-            {distanceLabel(listing.miles, listing.areaName)}
+            {listing.miles === null
+              ? (listing.areaName ?? "Nearby")
+              : distanceLabel(listing.miles, listing.areaName)}
           </span>
           <span className="mt-2 self-start rounded-md bg-[#FBF1D9] px-2 py-0.75 text-xs font-bold">
             {listing.endsAt ? (
