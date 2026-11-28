@@ -1,6 +1,7 @@
 import { marketplaceConfig } from "@/config/marketplace";
 import { sendEndingSoon, sendPickupReminders } from "@/server/notify/sweeps";
 import { deliverNotification, type NotifyRequest } from "@/server/notify/send";
+import { pruneRateLimits } from "@/server/rate-limit";
 import { inngest } from "../client";
 
 /** Send one notification (email and push). Retries are safe: delivery is deduplicated. */
@@ -16,6 +17,7 @@ export const notificationSweep = inngest.createFunction(
   async ({ step }) => {
     const endingSoon = await step.run("ending-soon", () => sendEndingSoon());
     const pickups = await step.run("pickup-reminders", () => sendPickupReminders());
-    return { endingSoon, pickups };
+    const pruned = await step.run("prune-rate-limits", () => pruneRateLimits());
+    return { endingSoon, pickups, pruned };
   },
 );

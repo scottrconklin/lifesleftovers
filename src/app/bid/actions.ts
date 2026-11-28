@@ -14,6 +14,7 @@ import { cardVaultFromEnv, defaultCard, saveCard } from "@/server/payments/cards
 import { notifyOutbid } from "@/server/notify/events";
 import { broadcastAuctionUpdate } from "@/server/realtime/broadcast";
 import { verifyTurnstile } from "@/server/turnstile";
+import { allow, RATE_LIMITED_MESSAGE } from "@/server/rate-limit";
 
 const MAX_BID_DOLLARS = 100_000;
 
@@ -196,6 +197,8 @@ export async function toggleWantAction(input: {
   if (!viewer) return { status: "sign-in", href: withNext("/sign-in", back) };
   if (!viewer.phoneVerified)
     return { status: "verify-phone", href: withNext("/verify-phone", back) };
+  if (!(await allow("wantTap", viewer.id)))
+    return { status: "error", message: RATE_LIMITED_MESSAGE };
   const result = await toggleWant(input.auctionId, viewer.id);
   if (result.ok) return { status: "ok", wanted: result.wanted, count: result.count };
   if (result.reason === "paused") {

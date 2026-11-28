@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   index,
+  integer,
   jsonb,
   pgEnum,
   pgTable,
@@ -153,4 +154,19 @@ export const notificationSettings = pgTable(
     push: boolean().notNull().default(true),
   },
   (t) => [primaryKey({ columns: [t.userId, t.kind] })],
+).enableRLS();
+
+/**
+ * Fixed-window counters for rate limits (SPEC "Rate-limit sign-in, bidding, messaging and
+ * listing"). Keys name the action and a person or a hashed IP, never a raw IP or email. Old
+ * windows are deleted by the notification sweep.
+ */
+export const rateLimitHits = pgTable(
+  "rate_limit_hits",
+  {
+    key: text().notNull(),
+    windowStart: timestamp({ withTimezone: true }).notNull(),
+    count: integer().notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.key, t.windowStart] })],
 ).enableRLS();

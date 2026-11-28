@@ -41,6 +41,8 @@ export default defineConfig({
         AI_FAKE: "1",
         // Pretend money even when .env.local has Stripe test keys: tests never call Stripe.
         FAKE_CARDS: "1",
+        // Every test account signs in from this one machine.
+        NO_IP_RATE_LIMITS: "1",
         INNGEST_DEV: "1",
         INNGEST_BASE_URL: `http://127.0.0.1:${INNGEST_PORT}`,
       },

@@ -186,6 +186,28 @@ export const marketplaceConfig = {
     noteMaxLength: 280,
   },
 
+  /**
+   * Rate limits for actions that don't count their own rows (bids, messages, questions and reports
+   * do). Each is `max` tries per `windowSeconds`, per person or per hashed IP.
+   */
+  rateLimits: {
+    /** Sign-in emails: per address and per IP (Supabase Auth also limits; Turnstile stops bots). */
+    signInEmail: { max: 5, windowSeconds: 3600 },
+    signInEmailIp: { max: 20, windowSeconds: 3600 },
+    /** Typing the 6-digit sign-in code. */
+    signInCode: { max: 10, windowSeconds: 900 },
+    /** Texting a phone code costs money (Twilio): per account and per IP. */
+    phoneCodeSend: { max: 5, windowSeconds: 3600 },
+    phoneCodeSendIp: { max: 15, windowSeconds: 3600 },
+    phoneCodeCheck: { max: 10, windowSeconds: 3600 },
+    /** Selling: new drafts, photo uploads and posts per member per day. */
+    newDraft: { max: 40, windowSeconds: 86_400 },
+    photoUpload: { max: 300, windowSeconds: 86_400 },
+    postListing: { max: 30, windowSeconds: 86_400 },
+    /** "I want it" taps. */
+    wantTap: { max: 60, windowSeconds: 3600 },
+  },
+
   biddingFlags: {
     /** Look at activity this far back. */
     lookbackDays: 60,
@@ -195,7 +217,7 @@ export const marketplaceConfig = {
     oneSellerMinBids: 3,
     /** "Pushes prices then loses": closed auctions bid on and lost, mostly one seller's. */
     runUpMinLosses: 3,
-    runUpOneSellerShare: 0.8,
+    runUpOneSellerSharePercent: 80,
     /** "Repeat non-payer": wins cancelled because the payment was never fixed. */
     nonPaymentsToFlag: 2,
     /** A dismissed flag stays hidden this long. */

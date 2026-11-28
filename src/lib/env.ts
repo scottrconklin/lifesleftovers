@@ -90,6 +90,8 @@ const serverShape = z.object({
   ALLOW_DEV_OTP: bool,
   AI_FAKE: bool,
   FAKE_CARDS: bool,
+  // E2E runs sign in many accounts from one address: skip the per-IP limits (never in production).
+  NO_IP_RATE_LIMITS: bool,
 });
 
 /** Every variable name the app reads. .env.example must list exactly these. */
@@ -108,7 +110,13 @@ export function isProductionDeployment(env: { VERCEL_ENV?: string | undefined })
 
 const serverSchema = serverShape.superRefine((env, ctx) => {
   if (isProductionDeployment(env)) {
-    for (const key of ["FAST_CLOCK", "ALLOW_DEV_OTP", "AI_FAKE", "FAKE_CARDS"] as const) {
+    for (const key of [
+      "FAST_CLOCK",
+      "ALLOW_DEV_OTP",
+      "AI_FAKE",
+      "FAKE_CARDS",
+      "NO_IP_RATE_LIMITS",
+    ] as const) {
       if (env[key]) {
         ctx.addIssue({
           code: "custom",

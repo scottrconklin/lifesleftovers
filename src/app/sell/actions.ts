@@ -45,6 +45,7 @@ import {
 } from "@/server/listings/repo";
 import { photoView, type PhotoKind, type PhotoView } from "@/server/listings/views";
 import { verifyTurnstile } from "@/server/turnstile";
+import { allow, RATE_LIMITED_MESSAGE } from "@/server/rate-limit";
 
 type Failure = { ok: false; message: string };
 const fail = (message: string): Failure => ({ ok: false, message });
@@ -74,6 +75,7 @@ export async function requestPhotoUpload(input: {
   if (input.bytes <= 0 || input.bytes > marketplaceConfig.images.maxUploadBytes) {
     return fail("That photo is too large.");
   }
+  if (!(await allow("photoUpload", viewer.id))) return fail(RATE_LIMITED_MESSAGE);
   let listingId = input.listingId;
   if (listingId) {
     const listing = await findOwnListing(listingId, viewer.id);
@@ -92,6 +94,7 @@ export async function requestPhotoUpload(input: {
       );
     }
   } else {
+    if (!(await allow("newDraft", viewer.id))) return fail(RATE_LIMITED_MESSAGE);
     listingId = await draftForNewListing(viewer.id);
   }
   const uploadKey = `u/${viewer.id}/${randomUUID()}.jpg`;
@@ -269,6 +272,9 @@ export async function postListing(previous: PostState, formData: FormData): Prom
     };
   }
 
+  if (!(await allow("postListing", viewer.id))) {
+    return { status: "error", attempt, message: RATE_LIMITED_MESSAGE, fieldErrors: {} };
+  }
   const parsed = listingFormSchema.safeParse(listingFormInput(formData));
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {};

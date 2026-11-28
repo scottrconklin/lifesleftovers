@@ -1,12 +1,15 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { serverEnv } from "@/lib/env";
+import { parseFirstTouch, UTM_COOKIE } from "@/lib/utm";
 import { getOrCreateProfile } from "@/server/accounts/profiles";
 import { signInErrorMessage } from "@/server/auth/errors";
 import { rememberReturnTo, takeReturnTo } from "@/server/auth/return-to";
 import { createSupabaseServerClient } from "@/server/auth/supabase";
+import { allow, hashedIp, RATE_LIMITED_MESSAGE } from "@/server/rate-limit";
 
 export type EmailStepState =
   | { status: "idle"; attempt: number }
@@ -36,6 +39,9 @@ export async function requestEmailLink(
   const email = field(formData, "email").toLowerCase();
   if (!emailSchema.safeParse(email).success) {
     return { status: "error", message: "That doesn't look like an email address.", email, attempt };
+  }
+  if (!(await allow("signInEmail", email)) || !(await allow("signInEmailIp", await hashedIp()))) {
+    return { status: "error", message: RATE_LIMITED_MESSAGE, email, attempt };
   }
   await rememberReturnTo(field(formData, "next"));
 
@@ -67,12 +73,17 @@ export async function verifyEmailCode(
   if (!emailSchema.safeParse(email).success || !codeSchema.safeParse(code).success) {
     return { status: "error", message: "Enter the 6-digit code from the email." };
   }
+  if (!(await allow("signInCode", email)))
+    return { status: "error", message: RATE_LIMITED_MESSAGE };
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" });
   if (error || !data.user) {
     return { status: "error", message: signInErrorMessage(error ?? { code: "otp_expired" }) };
   }
-  await getOrCreateProfile({ id: data.user.id, metadata: data.user.user_metadata });
+  await getOrCreateProfile(
+    { id: data.user.id, metadata: data.user.user_metadata },
+    parseFirstTouch((await cookies()).get(UTM_COOKIE)?.value),
+  );
   redirect(await takeReturnTo());
 }
 

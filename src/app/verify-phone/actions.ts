@@ -10,6 +10,7 @@ import {
 } from "@/server/accounts/phone-verifier";
 import { phoneBelongsToSomeoneElse, saveVerifiedPhone } from "@/server/accounts/profiles";
 import { getViewer } from "@/server/auth/session";
+import { allow, hashedIp, RATE_LIMITED_MESSAGE } from "@/server/rate-limit";
 
 export type PhoneState =
   | { status: "enter-number"; error?: string; phoneInput?: string }
@@ -66,6 +67,14 @@ export async function sendPhoneCode(
     return { status: "enter-number", error: START_MESSAGES.taken, phoneInput };
   }
 
+  // Each text costs money: a few per account and per network an hour.
+  if (
+    !(await allow("phoneCodeSend", viewer.id)) ||
+    !(await allow("phoneCodeSendIp", await hashedIp()))
+  ) {
+    return { status: "enter-number", error: RATE_LIMITED_MESSAGE, phoneInput };
+  }
+
   const verifier = phoneVerifierFromEnv();
   if (!verifier)
     return { status: "enter-number", error: START_MESSAGES["not-configured"], phoneInput };
@@ -97,6 +106,9 @@ export async function confirmPhoneCode(
     phoneE164,
     phoneDisplay: formatUsPhone(phoneE164),
   };
+
+  if (!(await allow("phoneCodeCheck", viewer.id)))
+    return { ...codeStep, error: RATE_LIMITED_MESSAGE };
 
   const verifier = phoneVerifierFromEnv();
   if (!verifier) return { status: "enter-number", error: START_MESSAGES["not-configured"] };

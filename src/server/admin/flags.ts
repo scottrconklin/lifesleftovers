@@ -96,7 +96,7 @@ export async function biddingFlags(): Promise<BiddingFlag[]> {
         group by b.bidder_id, l.seller_id
       ) s
       where s.rk = 1 and s.total >= ${F.runUpMinLosses}
-        and s.lost::float / s.total >= ${F.runUpOneSellerShare}
+        and s.lost * 100 >= s.total * ${F.runUpOneSellerSharePercent}
     ),
     non_payer as (
       select o.buyer_id as user_id, null::uuid as seller_id, count(*)::int as n
