@@ -131,6 +131,28 @@ export function AuctionPanel({
         </div>
       </div>
 
+      {!isOwner && open && !ended ? (
+        // Phones: a bar fixed to the bottom of the screen. Desktop: a card right under the current
+        // bid, where it can't be missed on a wide screen.
+        <div className="fixed inset-x-0 bottom-0 z-10 border-t border-[#E3D8C6] bg-white md:static md:order-none md:rounded-xl md:border-2 md:border-brand-tomato-strong/30">
+          <div className="mx-auto flex max-w-xl items-center gap-4 px-5 pt-3 pb-6 md:max-w-none md:py-4">
+            <div className="flex-1">
+              <div className="text-[13px] text-brand-ink-muted">Next bid</div>
+              <div className="font-display text-xl font-extrabold" data-testid="next-bid">
+                {formatCents(Math.ceil(minimum / 100) * 100)} or more
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSheetOpen(true)}
+              className="inline-flex h-13 items-center justify-center rounded-xl bg-brand-tomato-strong px-7 text-lg font-bold text-white hover:bg-brand-tomato-deep"
+            >
+              Place Bid
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {standing?.hasBid ? (
         standing.leading ? (
           <p
@@ -152,26 +174,6 @@ export function AuctionPanel({
             <span>Outbid! Someone wants it more. Bid again?</span>
           </p>
         )
-      ) : null}
-
-      {!isOwner && open && !ended ? (
-        <div className="fixed inset-x-0 bottom-0 z-10 border-t border-[#E3D8C6] bg-white">
-          <div className="mx-auto flex max-w-xl items-center gap-4 px-5 pt-3 pb-6">
-            <div className="flex-1">
-              <div className="text-[13px] text-brand-ink-muted">Next bid</div>
-              <div className="font-display text-xl font-extrabold" data-testid="next-bid">
-                {formatCents(Math.ceil(minimum / 100) * 100)} or more
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setSheetOpen(true)}
-              className="inline-flex h-13 items-center justify-center rounded-xl bg-brand-tomato-strong px-7 text-lg font-bold text-white hover:bg-brand-tomato-deep"
-            >
-              Place Bid
-            </button>
-          </div>
-        </div>
       ) : null}
 
       <BidSheet
