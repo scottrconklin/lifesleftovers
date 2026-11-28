@@ -67,3 +67,25 @@ test("the rules are public and linked from the landing page and sign-in", async 
   await page.goto("/sign-in");
   await expect(page.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/privacy");
 });
+
+test("the site is installable: a manifest with icons, and an Apple touch icon", async ({
+  page,
+  request,
+}) => {
+  const manifest = await (await request.get("/manifest.webmanifest")).json();
+  expect(manifest).toMatchObject({
+    name: "Life's Leftovers",
+    display: "standalone",
+    start_url: "/",
+  });
+  for (const icon of manifest.icons as Array<{ src: string }>) {
+    const res = await request.get(icon.src);
+    expect(res.headers()["content-type"]).toBe("image/png");
+  }
+  await page.goto("/");
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute(
+    "href",
+    "/manifest.webmanifest",
+  );
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
+});

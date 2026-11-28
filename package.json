@@ -24,6 +24,7 @@
     "db:seed": "tsx scripts/seed.ts",
     "db:reset": "tsx scripts/reset.ts",
     "admin:grant": "tsx scripts/admin-grant.ts",
+    "icons": "tsx scripts/make-icons.ts",
     "db:backup": "tsx scripts/db-backup.ts",
     "db:restore-check": "tsx scripts/db-restore-check.ts",
     "jobs:dev": "inngest-cli dev -u http://localhost:3100/api/inngest --no-discovery",

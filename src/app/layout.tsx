@@ -27,6 +27,8 @@ export const metadata: Metadata = {
   },
   description: "Life's leftovers, auctioned locally. Too good to toss. Not worth shipping.",
   applicationName: "Life's Leftovers",
+  // Opened from the home screen on an iPhone: full screen, with our name under the icon.
+  appleWebApp: { capable: true, title: "Leftovers", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
