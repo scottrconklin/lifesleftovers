@@ -27,6 +27,7 @@ import {
   seedBidsFor,
   seedListingId,
   seedPhotoId,
+  seedTitle,
 } from "./lib/seed-listings";
 import { placeholderPhoto, storageClient } from "./lib/seed-photos";
 import { addressKeyFrom, encryptWithKey } from "@/server/privacy/address-cipher";
@@ -102,7 +103,7 @@ const steps: SeedStep[] = [
             category, condition, is_lot, is_free, lot_item_count, lot_contents, size_hint,
             start_price_cents, pickup_zip, pickup_address_enc, metro_id, pickup_windows,
             closing_night_date, moderation, posted_at)
-          values (${id}, ${seller.id}, 'live', ${base.title}, ${"Seed listing for local testing."},
+          values (${id}, ${seller.id}, 'live', ${seedTitle(i)}, ${"Seed listing for local testing."},
             ${base.why}, ${base.category}, ${base.condition}, ${Boolean(base.lot)}, ${isFree},
             ${base.lot?.count ?? null}, ${base.lot?.contents ?? null},
             ${base.lot?.size ?? base.free?.size ?? null}, ${start}, ${seller.homeZip},
@@ -115,7 +116,7 @@ const steps: SeedStep[] = [
             ${night!.date}, ${JSON.stringify({ verdict: "ok", reasons: [], by: "seed" })}::text::jsonb,
             now() - ${`${i} minutes`}::interval)
           on conflict (id) do update set closing_night_date = excluded.closing_night_date,
-            status = 'live', is_free = excluded.is_free,
+            status = 'live', is_free = excluded.is_free, title = excluded.title,
             start_price_cents = excluded.start_price_cents, unsold_runs = 0,
             pickup_address_enc = excluded.pickup_address_enc,
             second_chance = false, needs_decision = false`;

@@ -249,3 +249,21 @@ export function seedBidsFor(i: number): Array<[offset: number, maxDollars: numbe
     2 + ((i * 7 + n * 5) % 23),
   ]);
 }
+
+/** Repeats of a catalog item get a small detail, so no two seed listings share a title. */
+const VARIANTS = [
+  "",
+  ", lightly used",
+  ", works great",
+  ", some wear",
+  ", barely used",
+  ", from the garage",
+  ", ready to go",
+  ", well loved",
+];
+
+export function seedTitle(index: number): string {
+  const base = CATALOG[index % CATALOG.length]!.title;
+  const variant = VARIANTS[Math.floor(index / CATALOG.length) % VARIANTS.length]!;
+  return `${base}${variant}`;
+}
