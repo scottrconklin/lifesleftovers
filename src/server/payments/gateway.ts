@@ -42,6 +42,8 @@ export interface PaymentGateway {
   /** Stripe's hosted payout setup; the fake gateway goes straight back (as a same-site path). */
   onboardingUrl(req: { accountId: string; returnUrl: string; refreshUrl: string }): Promise<string>;
   payoutsEnabled(accountId: string): Promise<boolean>;
+  /** A one-time sign-in link to the seller's Stripe Express Dashboard (bank account, payouts). */
+  dashboardUrl(accountId: string): Promise<string>;
   /** Move a released sale's money to the seller's Stripe balance. */
   transfer(req: {
     orderId: string;
@@ -181,6 +183,12 @@ export function createStripeGateway(stripe: Stripe): PaymentGateway {
       return link.url;
     },
 
+    async dashboardUrl(accountId) {
+      // Login links are single-use and short-lived, so each tap makes a new one.
+      const link = await stripe.accounts.createLoginLink(accountId);
+      return link.url;
+    },
+
     async payoutsEnabled(accountId) {
       const account = await stripe.accounts.retrieve(accountId);
       return Boolean(account.payouts_enabled && account.details_submitted);
@@ -241,6 +249,10 @@ export function createFakeGateway(): PaymentGateway {
     },
     async payoutsEnabled() {
       return true;
+    },
+    async dashboardUrl() {
+      // No Stripe locally: back to the payouts page, saying so.
+      return "/account/payouts?dashboard=fake";
     },
     async transfer(req) {
       return { transferId: `fake_tr_${req.orderId}` };

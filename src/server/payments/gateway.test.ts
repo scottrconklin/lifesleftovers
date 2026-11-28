@@ -8,7 +8,7 @@ function mockStripe() {
   const stripe = {
     paymentIntents: { create: vi.fn(), retrieve: vi.fn(), confirm: vi.fn() },
     refunds: { create: vi.fn() },
-    accounts: { create: vi.fn(), retrieve: vi.fn() },
+    accounts: { create: vi.fn(), retrieve: vi.fn(), createLoginLink: vi.fn() },
     accountLinks: { create: vi.fn() },
     transfers: { create: vi.fn() },
     payouts: { create: vi.fn() },
@@ -232,5 +232,14 @@ describe("fake gateway and selection", () => {
     expect(paymentGatewayFromEnv({ STRIPE_SECRET_KEY: "sk_test_x" } as ServerEnv)?.kind).toBe(
       "stripe",
     );
+  });
+
+  it("opens the seller's Express Dashboard with a fresh login link", async () => {
+    const { stripe, gateway } = mockStripe();
+    stripe.accounts.createLoginLink.mockResolvedValue({
+      url: "https://connect.stripe.com/express/x",
+    });
+    expect(await gateway.dashboardUrl("acct_1")).toBe("https://connect.stripe.com/express/x");
+    expect(stripe.accounts.createLoginLink).toHaveBeenCalledWith("acct_1");
   });
 });

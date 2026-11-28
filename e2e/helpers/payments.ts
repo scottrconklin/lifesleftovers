@@ -28,13 +28,18 @@ export async function userIdForEmail(email: string): Promise<string> {
 export async function giveCard(userId: string, opts: { declines?: boolean } = {}) {
   const sql = db();
   try {
-    await sql`update public.user_cards set is_default = false where user_id = ${userId}`;
-    await sql`
-      insert into public.user_cards (user_id, payment_method_id, fingerprint, brand, last4,
-        exp_month, exp_year, is_default)
-      values (${userId}, ${`fake_pm_${opts.declines ? "decline_" : ""}${randomUUID()}`},
-        ${E2E_FINGERPRINT + randomUUID()}, 'visa', ${opts.declines ? "0002" : "4242"}, 12, 2030,
-        true)`;
+    // One transaction, serialized per member: the phone and desktop runs may give a seeded
+    // member a card at the same moment.
+    await sql.begin(async (tx) => {
+      await tx`select pg_advisory_xact_lock(hashtext(${userId}))`;
+      await tx`update public.user_cards set is_default = false where user_id = ${userId}`;
+      await tx`
+        insert into public.user_cards (user_id, payment_method_id, fingerprint, brand, last4,
+          exp_month, exp_year, is_default)
+        values (${userId}, ${`fake_pm_${opts.declines ? "decline_" : ""}${randomUUID()}`},
+          ${E2E_FINGERPRINT + randomUUID()}, 'visa', ${opts.declines ? "0002" : "4242"}, 12, 2030,
+          true)`;
+    });
   } finally {
     await sql.end();
   }

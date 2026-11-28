@@ -16,7 +16,7 @@ import {
   retryPayment,
   type ChargeResult,
 } from "@/server/payments/orders";
-import { payoutSetupUrl } from "@/server/payments/payouts";
+import { payoutDashboardUrl, payoutSetupUrl } from "@/server/payments/payouts";
 import { listMessages, sendMessage, type ChatMessage } from "@/server/orders/messages";
 import { choosePickupTime } from "@/server/orders/pickup";
 import { rateOrder } from "@/server/orders/ratings";
@@ -232,4 +232,19 @@ export async function newMessagesAction(
   const viewer = await member(orderId);
   const since = after && !Number.isNaN(Date.parse(after)) ? new Date(after) : undefined;
   return (await listMessages(orderId, viewer.id, since)).map(dto);
+}
+
+/** "Manage payouts on Stripe": the seller's Express Dashboard (bank account, payout history). */
+export async function openPayoutDashboard(): Promise<void> {
+  const viewer = await getViewer();
+  if (!viewer) redirect(withNext("/sign-in", "/account/payouts"));
+  let url: string | null;
+  try {
+    url = await payoutDashboardUrl(viewer.id);
+  } catch (error) {
+    const { code, type } = error as { code?: string; type?: string };
+    console.warn("payout dashboard failed", { code: code ?? type ?? "unknown" });
+    url = null;
+  }
+  redirect(url ?? "/account/payouts?dashboard=unavailable");
 }

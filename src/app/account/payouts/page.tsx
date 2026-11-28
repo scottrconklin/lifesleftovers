@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { FormMessage } from "@/components/forms/FormMessage";
+import { openPayoutDashboard } from "@/app/orders/actions";
+import { SubmitButton } from "@/components/forms/SubmitButton";
 import { PayoutSetupButton } from "@/components/orders/PayoutSetupButton";
 import { CardSkeleton, PageCard } from "@/components/PageCard";
 import { marketplaceConfig } from "@/config/marketplace";
@@ -48,6 +50,16 @@ async function Payouts({ searchParams }: Pick<PageProps<"/account/payouts">, "se
       {returned === "ready" ? (
         <FormMessage tone="success">Payouts are set up. We&apos;ll send your money.</FormMessage>
       ) : null}
+      {query.dashboard === "unavailable" ? (
+        <FormMessage tone="error">
+          We couldn&apos;t open Stripe just now. Try again in a few minutes.
+        </FormMessage>
+      ) : null}
+      {query.dashboard === "fake" ? (
+        <FormMessage tone="success">
+          (Test mode with pretend cards: there&apos;s no Stripe dashboard to open.)
+        </FormMessage>
+      ) : null}
       {returned === "pending" ? (
         <FormMessage tone="error">Stripe still needs a few details to finish setup.</FormMessage>
       ) : null}
@@ -57,9 +69,19 @@ async function Payouts({ searchParams }: Pick<PageProps<"/account/payouts">, "se
           Bank account
         </h2>
         {s.setup === "ready" ? (
-          <p className="text-brand-avocado" data-testid="payout-setup">
-            Set up with Stripe. You&apos;re ready to be paid.
-          </p>
+          <>
+            <p className="text-brand-avocado" data-testid="payout-setup">
+              Set up with Stripe. You&apos;re ready to be paid.
+            </p>
+            <form action={openPayoutDashboard}>
+              <SubmitButton pendingLabel="Opening Stripe…" variant="outline" className="bg-white">
+                Manage payouts on Stripe
+              </SubmitButton>
+            </form>
+            <p className="text-sm text-brand-ink-muted">
+              Change your bank account or see past payouts there.
+            </p>
+          </>
         ) : (
           <>
             <p className="text-brand-navy" data-testid="payout-setup">

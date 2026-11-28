@@ -127,4 +127,7 @@ test("the seller sees the sale, is prompted to set up payouts, and gets paid aft
   await page.goto("/account/payouts");
   await expect(page.getByTestId("payout-setup")).toHaveText(/ready to be paid/);
   await expect(page.locator("dt:has-text('On hold until pickup') + dd")).toHaveText("$9");
+  // Once set up, sellers can open Stripe's dashboard (the fake gateway comes straight back).
+  await page.getByRole("button", { name: "Manage payouts on Stripe" }).click();
+  await expect(page.getByText(/no Stripe dashboard to open/)).toBeVisible();
 });

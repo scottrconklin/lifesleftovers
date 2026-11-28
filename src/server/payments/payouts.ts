@@ -40,6 +40,18 @@ export async function payoutSetupUrl(
   return gateway.onboardingUrl({ accountId, ...urls });
 }
 
+/**
+ * The seller's Stripe Express Dashboard, where they change their bank account and see payouts.
+ * Null until payouts are set up.
+ */
+export async function payoutDashboardUrl(userId: string, deps: Deps = {}): Promise<string | null> {
+  const [row] = await getSql()<{ stripe_account_id: string | null; ready: boolean }[]>`
+    select stripe_account_id, payouts_enabled_at is not null as ready
+    from public.users where id = ${userId}`;
+  if (!row?.stripe_account_id || !row.ready) return null;
+  return gatewayFrom(deps).dashboardUrl(row.stripe_account_id);
+}
+
 /** Ask Stripe whether the seller can be paid yet; when they can, send them what's been held. */
 export async function refreshPayoutStatus(userId: string, deps: Deps = {}): Promise<boolean> {
   const [row] = await getSql()<{ stripe_account_id: string | null }[]>`
