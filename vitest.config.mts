@@ -30,6 +30,18 @@ export default defineConfig({
           fileParallelism: false,
         },
       },
+      {
+        // `pnpm test:load`: a full Closing Night against the local stack (not in CI; minutes).
+        extends: true,
+        test: {
+          name: "load",
+          environment: "node",
+          include: ["load/**/*.load.test.ts"],
+          setupFiles: ["./test/db-setup.ts"],
+          testTimeout: 900_000,
+          hookTimeout: 300_000,
+        },
+      },
     ],
   },
 });

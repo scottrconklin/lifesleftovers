@@ -46,6 +46,7 @@ pnpm jobs:dev       # Inngest dev server (http://localhost:8288), syncs localhos
 pnpm stripe:listen  # stripe listen --forward-to localhost:3100/api/webhooks/stripe (needs the Stripe CLI)
 pnpm format         # Prettier (format:check in CI)
 pnpm lint && pnpm typecheck && pnpm test && pnpm test:db && pnpm test:e2e
+pnpm test:load      # a full Closing Night under load against the local stack (FAST_CLOCK=0; not in CI)
 ```
 
 `pnpm test` is unit tests only. `pnpm test:db` needs the local stack (`db:start` + `db:migrate`). `pnpm test:e2e` builds and serves the app on port 3200 (the dev server uses 3100), starts its own Inngest dev server on 8298, and needs the local stack too (sign-in tests read emails from Mailpit).

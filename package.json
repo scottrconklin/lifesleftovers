@@ -14,6 +14,7 @@
     "test": "vitest run --project unit",
     "test:watch": "vitest --project unit",
     "test:db": "vitest run --project db",
+    "test:load": "vitest run --project load",
     "test:e2e": "playwright test",
     "db:start": "tsx scripts/local-env.ts prepare && supabase start && docker compose up -d --wait && tsx scripts/local-env.ts sync",
     "db:stop": "docker compose down && supabase stop",

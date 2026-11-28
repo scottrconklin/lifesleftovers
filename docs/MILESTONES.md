@@ -134,11 +134,11 @@ Spec: "More flows" (notifications), "Promotion and growth" (share links), "Seedi
 
 Spec: "Trust, safety and legal", "Build defaults" (also in V1)
 
-- [ ] Rate limiting on sign-in, bidding, messaging, listing.
-- [ ] Nightly database backup to R2 (until Supabase paid backups).
-- [ ] Sentry alerts on errors in closing jobs and webhooks.
-- [ ] Terms, privacy policy and banned-items pages.
-- [ ] Load test: a full Closing Night (all 120 slots, plus an overflow night with more items than slots) with simulated bidders.
+- [x] Rate limiting on sign-in, bidding, messaging, listing.
+- [x] Nightly database backup to R2 (until Supabase paid backups).
+- [x] Sentry alerts on errors in closing jobs and webhooks.
+- [x] Terms, privacy policy and banned-items pages.
+- [x] Load test: a full Closing Night (all 120 slots, plus an overflow night with more items than slots) with simulated bidders.
 - [ ] Fix everything the beta turned up.
 
 ## M11 — Public launch in Houston
