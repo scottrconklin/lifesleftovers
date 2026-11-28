@@ -33,6 +33,8 @@ const serverShape = z.object({
   S3_ACCESS_KEY_ID: z.string().min(1).optional(),
   S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
   S3_BUCKET: z.string().min(1).optional(),
+  // Private bucket for nightly database backups (pnpm db:backup; scripts only).
+  BACKUP_BUCKET: z.string().min(1).optional(),
   S3_FORCE_PATH_STYLE: bool,
   NEXT_PUBLIC_IMAGE_BASE_URL: z.url().optional(),
   IMAGE_TRANSFORMS: z.enum(["cloudflare", "none"]).default("none"),

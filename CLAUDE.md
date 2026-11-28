@@ -40,6 +40,8 @@ pnpm db:geo         # load zip centroids + starter metros/areas and map zips (sa
 pnpm db:seed        # Houston areas, fake users, ~200 listings, a Closing Night (grows per milestone; local only)
 pnpm db:reset       # wipe and reseed local data (local only)
 pnpm admin:grant you@example.com   # make a member an admin (--revoke to undo); uses DATABASE_URL
+pnpm db:backup      # dump the database to the private backup bucket (nightly in production via GitHub Actions)
+pnpm db:restore-check  # restore the newest backup into a throwaway local database and count rows
 pnpm jobs:dev       # Inngest dev server (http://localhost:8288), syncs localhost:3100/api/inngest; auctions close only while it runs
 pnpm stripe:listen  # stripe listen --forward-to localhost:3100/api/webhooks/stripe (needs the Stripe CLI)
 pnpm format         # Prettier (format:check in CI)
