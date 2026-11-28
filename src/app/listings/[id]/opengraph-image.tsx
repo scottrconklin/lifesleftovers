@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { ogFonts } from "@/server/og-fonts";
 import { connection } from "next/server";
 import { squareForShare } from "@/server/images/process";
 import { getObject } from "@/server/images/storage";
@@ -29,7 +30,16 @@ export default async function Image({ params }: { params: Promise<{ id: string }
         .catch(() => null)
     : null;
   return new ImageResponse(
-    <div style={{ width: "100%", height: "100%", display: "flex", background: CREAM, color: NAVY }}>
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        background: CREAM,
+        color: NAVY,
+        fontFamily: "DM Sans",
+      }}
+    >
       {photo ? (
         // eslint-disable-next-line @next/next/no-img-element -- rendered to a PNG, not a page
         <img src={photo} width={630} height={630} style={{ objectFit: "cover" }} alt="" />
@@ -46,13 +56,15 @@ export default async function Image({ params }: { params: Promise<{ id: string }
         }}
       >
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-          <div style={{ fontSize: 46, fontWeight: 800, lineHeight: 1.1 }}>
+          <div style={{ fontSize: 46, fontWeight: 800, fontFamily: "Manrope", lineHeight: 1.1 }}>
             {(facts?.title ?? "Life's leftovers, auctioned locally.").slice(0, 70)}
           </div>
           {facts ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
               <div style={{ display: "flex", alignItems: "baseline", gap: 16 }}>
-                <span style={{ fontSize: 72, fontWeight: 800 }}>{facts.price}</span>
+                <span style={{ fontSize: 72, fontWeight: 800, fontFamily: "Manrope" }}>
+                  {facts.price}
+                </span>
                 <span style={{ fontSize: 30 }}>{facts.bids}</span>
               </div>
               {facts.ends ? (
@@ -75,9 +87,11 @@ export default async function Image({ params }: { params: Promise<{ id: string }
             <div style={{ fontSize: 32 }}>Too good to toss. Not worth shipping.</div>
           )}
         </div>
-        <div style={{ fontSize: 30, fontWeight: 800 }}>Life&apos;s Leftovers</div>
+        <div style={{ fontSize: 30, fontWeight: 800, fontFamily: "Manrope" }}>
+          Life&apos;s Leftovers
+        </div>
       </div>
     </div>,
-    size,
+    { ...size, fonts: await ogFonts() },
   );
 }
