@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/opengraph-image": ["./assets/fonts/**"],
     "/listings/[id]/opengraph-image": ["./assets/fonts/**"],
+    "/email/header": ["./assets/fonts/**"],
   },
   // `pnpm dev:phone` sets PHONE_HOST to this computer's Wi-Fi address so a phone on the same
   // network can use the dev server (dev only; production ignores this option).

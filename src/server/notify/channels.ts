@@ -18,7 +18,7 @@ export function renderEmail(message: NotificationMessage, appUrl: string) {
     s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const html = `<!doctype html><html><body style="margin:0;background:#F4EBDD;font-family:Arial,sans-serif;color:#1B385B">
 <div style="max-width:520px;margin:0 auto;padding:28px 20px">
-<p style="margin:0 0 20px;font-size:20px;font-weight:800">Life's Leftovers</p>
+<img src="${escape(new URL("/email/header", appUrl).toString())}" width="300" height="60" alt="Life's Leftovers" style="display:block;margin:0 0 20px;border:0;width:300px;height:auto;font-size:20px;font-weight:800;color:#1B385B">
 <div style="background:#FFFFFF;border-radius:14px;padding:24px">
 <h1 style="margin:0 0 10px;font-size:20px;line-height:1.3">${escape(message.title)}</h1>
 <p style="margin:0 0 20px;font-size:16px;line-height:1.5">${escape(message.body)}</p>
