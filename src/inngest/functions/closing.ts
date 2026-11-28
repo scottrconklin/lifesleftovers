@@ -1,5 +1,6 @@
 import { marketplaceConfig } from "@/config/marketplace";
 import { closeAuction, overdueAuctionIds } from "@/server/auctions/closing";
+import { onJobFailure } from "@/server/monitoring";
 import { inngest } from "../client";
 
 const { sweepCron, maxSleepDays } = marketplaceConfig.closingNight;
@@ -10,7 +11,12 @@ const { sweepCron, maxSleepDays } = marketplaceConfig.closingNight;
  * decision happens inside a step, so replays are deterministic.
  */
 export const closeAuctionOnTime = inngest.createFunction(
-  { id: "close-auction", triggers: [{ event: "auction/scheduled" }], retries: 5 },
+  {
+    id: "close-auction",
+    triggers: [{ event: "auction/scheduled" }],
+    retries: 5,
+    onFailure: onJobFailure("closing", "close-auction"),
+  },
   async ({ event, step }) => {
     const auctionId = String(event.data.auctionId);
     // Each soft-close extension adds a round; a cap keeps a bug from looping forever.
@@ -33,7 +39,11 @@ export const closeAuctionOnTime = inngest.createFunction(
 
 /** The backup: close anything whose timer was lost (an event that never arrived, a deploy). */
 export const closeOverdueAuctions = inngest.createFunction(
-  { id: "close-overdue-auctions", triggers: [{ cron: sweepCron }] },
+  {
+    id: "close-overdue-auctions",
+    triggers: [{ cron: sweepCron }],
+    onFailure: onJobFailure("closing", "close-overdue-auctions"),
+  },
   async ({ step }) => {
     const ids = await step.run("find-overdue", () => overdueAuctionIds());
     for (const id of ids) {

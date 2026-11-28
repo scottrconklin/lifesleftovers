@@ -6,13 +6,19 @@ import {
   ordersToCharge,
 } from "@/server/payments/orders";
 import { ordersToTransfer, runPayouts, transferOrder } from "@/server/payments/payouts";
+import { onJobFailure } from "@/server/monitoring";
 import { inngest } from "../client";
 
 const { maxSleepDays } = marketplaceConfig.closingNight;
 
 /** A sale was just closed: charge the winner's saved card (idempotent per order and attempt). */
 export const chargeNewOrder = inngest.createFunction(
-  { id: "charge-order", triggers: [{ event: "order/created" }], retries: 5 },
+  {
+    id: "charge-order",
+    triggers: [{ event: "order/created" }],
+    retries: 5,
+    onFailure: onJobFailure("payments", "charge-order"),
+  },
   async ({ event, step }) => {
     const orderId = String(event.data.orderId);
     const result = await step.run("charge", async () => (await chargeOrder(orderId)).kind);
@@ -26,7 +32,12 @@ export const chargeNewOrder = inngest.createFunction(
  * new deadline (M7 moves the release when a pickup time is agreed).
  */
 export const orderTimer = inngest.createFunction(
-  { id: "order-timer", triggers: [{ event: "order/check" }], retries: 5 },
+  {
+    id: "order-timer",
+    triggers: [{ event: "order/check" }],
+    retries: 5,
+    onFailure: onJobFailure("payments", "order-timer"),
+  },
   async ({ event, step }) => {
     const orderId = String(event.data.orderId);
     for (let round = 0; round < 50; round++) {
@@ -48,7 +59,11 @@ export const orderTimer = inngest.createFunction(
 
 /** The backup for lost events: charges, passed deadlines and transfers still to make. */
 export const paymentsSweep = inngest.createFunction(
-  { id: "payments-sweep", triggers: [{ cron: marketplaceConfig.payments.sweepCron }] },
+  {
+    id: "payments-sweep",
+    triggers: [{ cron: marketplaceConfig.payments.sweepCron }],
+    onFailure: onJobFailure("payments", "payments-sweep"),
+  },
   async ({ step }) => {
     const toCharge = await step.run("find-charges", () => ordersToCharge());
     for (const id of toCharge) {
@@ -68,6 +83,11 @@ export const paymentsSweep = inngest.createFunction(
 
 /** Weekly: pay each seller who's due (every two weeks, $15 minimum; the rest rolls over). */
 export const payoutRun = inngest.createFunction(
-  { id: "payout-run", triggers: [{ cron: marketplaceConfig.payouts.payoutCron }], retries: 2 },
+  {
+    id: "payout-run",
+    triggers: [{ cron: marketplaceConfig.payouts.payoutCron }],
+    retries: 2,
+    onFailure: onJobFailure("payouts", "payout-run"),
+  },
   async ({ step }) => step.run("pay-sellers", () => runPayouts()),
 );
