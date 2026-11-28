@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Sparkles } from "lucide-react";
 import { startTransition, useActionState, useRef, useState } from "react";
 import { postListing, type PostState } from "@/app/sell/actions";
@@ -639,7 +640,13 @@ export function ReviewForm({
         </select>
       </div>
 
-      <p className="text-xs text-brand-ink-muted">Selling is free.</p>
+      <p className="text-xs text-brand-ink-muted">
+        Selling is free. Check{" "}
+        <Link href="/banned-items" target="_blank" className="underline">
+          what you can&apos;t sell
+        </Link>
+        .
+      </p>
 
       {mode === "post" && turnstileSiteKey ? (
         <Turnstile key={state.attempt} siteKey={turnstileSiteKey} />

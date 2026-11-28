@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { FormMessage } from "@/components/forms/FormMessage";
 import { SubmitButton } from "@/components/forms/SubmitButton";
@@ -76,6 +77,17 @@ export function SignInForm({
         <SubmitButton pendingLabel="Sending…" size="lg">
           Email me a sign-in link
         </SubmitButton>
+        <p className="text-xs text-brand-ink-muted">
+          By continuing you agree to our{" "}
+          <Link href="/terms" className="underline">
+            Terms
+          </Link>{" "}
+          and{" "}
+          <Link href="/privacy" className="underline">
+            Privacy
+          </Link>{" "}
+          rules.
+        </p>
       </form>
 
       {googleEnabled ? (

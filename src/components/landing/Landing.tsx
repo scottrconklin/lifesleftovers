@@ -152,6 +152,24 @@ export function Landing() {
           >
             Open your city
           </Link>
+          <Link
+            href="/terms"
+            className="inline-flex min-h-11 items-center font-semibold text-brand-navy"
+          >
+            Terms
+          </Link>
+          <Link
+            href="/privacy"
+            className="inline-flex min-h-11 items-center font-semibold text-brand-navy"
+          >
+            Privacy
+          </Link>
+          <Link
+            href="/banned-items"
+            className="inline-flex min-h-11 items-center font-semibold text-brand-navy"
+          >
+            What you can&apos;t sell
+          </Link>
         </div>
       </footer>
     </main>

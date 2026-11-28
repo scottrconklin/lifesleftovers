@@ -49,3 +49,21 @@ test("sends nothing to Sentry or PostHog when they aren't configured", async ({ 
   await page.waitForLoadState("networkidle");
   expect(thirdParty).toEqual([]);
 });
+
+test("the rules are public and linked from the landing page and sign-in", async ({ page }) => {
+  for (const [path, heading] of [
+    ["/terms", "Terms"],
+    ["/privacy", "Privacy"],
+    ["/banned-items", "What you can't sell"],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { name: heading, level: 1 })).toBeVisible();
+  }
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Terms", exact: true })).toHaveAttribute(
+    "href",
+    "/terms",
+  );
+  await page.goto("/sign-in");
+  await expect(page.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/privacy");
+});
