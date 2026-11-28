@@ -25,7 +25,8 @@ export function backupStore() {
     async put(key: string, body: Uint8Array): Promise<void> {
       const response = await aws.fetch(`${base}/${key}`, {
         method: "PUT",
-        body,
+        // A copy backed by a plain ArrayBuffer, which fetch accepts.
+        body: new Uint8Array(body),
         headers: { "Content-Type": "application/octet-stream" },
       });
       if (!response.ok) throw new Error(`Backup upload failed: HTTP ${response.status}`);
