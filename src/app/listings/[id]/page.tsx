@@ -408,22 +408,37 @@ async function Item({ params, searchParams }: PageProps<"/listings/[id]">) {
       ) : null}
 
       {listing.description ? (
-        <p className="text-[15px] text-brand-navy">{listing.description}</p>
+        <section aria-labelledby="details" className="rounded-xl bg-white px-4 py-3.5">
+          <h2
+            id="details"
+            className="mb-1.5 font-display text-[15px] font-extrabold text-brand-navy"
+          >
+            Details
+          </h2>
+          <p className="text-[15px] leading-relaxed whitespace-pre-line text-brand-navy">
+            {listing.description}
+          </p>
+        </section>
       ) : null}
       {listing.isLot && listing.lotContents ? (
-        <section aria-labelledby="included">
-          <h2 id="included" className="font-display text-[15px] font-extrabold text-brand-navy">
+        <section aria-labelledby="included" className="rounded-xl bg-white px-4 py-3.5">
+          <h2
+            id="included"
+            className="mb-1.5 font-display text-[15px] font-extrabold text-brand-navy"
+          >
             What&apos;s included
           </h2>
-          <p className="mt-1 whitespace-pre-line text-brand-navy">{listing.lotContents}</p>
+          <p className="text-[15px] leading-relaxed whitespace-pre-line text-brand-navy">
+            {listing.lotContents}
+          </p>
         </section>
       ) : null}
       {listing.sellerNotes.length > 0 ? (
-        <section aria-labelledby="notes">
-          <h2 id="notes" className="font-display text-[15px] font-extrabold text-brand-navy">
+        <section aria-labelledby="notes" className="rounded-xl bg-white px-4 py-3.5">
+          <h2 id="notes" className="mb-1.5 font-display text-[15px] font-extrabold text-brand-navy">
             Notes from the seller
           </h2>
-          <ul className="mt-1 flex flex-col gap-1 text-brand-navy">
+          <ul className="flex flex-col gap-1 text-[15px] leading-relaxed text-brand-navy">
             {listing.sellerNotes.map((n) => (
               <li key={n.addedAt}>{n.text}</li>
             ))}
