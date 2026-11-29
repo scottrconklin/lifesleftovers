@@ -30,6 +30,7 @@ If the spec and the code disagree, the spec wins. If the spec is silent or ambig
 Keep this list accurate (README.md has setup steps and local URLs):
 
 ```
+pnpm local          # everything for local testing in one terminal: Docker check, db:start, dev:phone, jobs:dev, and stripe:listen when FAKE_CARDS=0 (--no-phone, --built, --lan, --no-stripe)
 pnpm dev            # Next.js dev server (http://localhost:3100)
 pnpm dev:phone      # dev server reachable from a phone via a tunnel (prints the address); --built serves a build (no freezes), --lan skips the tunnel
 pnpm db:start       # supabase start (Postgres+PostGIS, Auth, Realtime, Mailpit) + docker compose (RustFS = local R2); creates .env.local / supabase/.env and fills local Supabase keys

@@ -26,6 +26,10 @@ The Supabase CLI and Inngest CLI are dev dependencies, so there's nothing else t
 
 ## Run it
 
+**The quick way:** `pnpm local` starts everything for local testing in one terminal: it starts Docker Desktop if needed, runs `pnpm db:start`, then the app with a phone address (`dev:phone`), the background jobs (`jobs:dev`) and, with real Stripe test cards (`FAKE_CARDS=0`), `stripe:listen`. Lines are labeled `[app]`, `[jobs]` and `[stripe]`; Ctrl+C stops them all (the database keeps running until `pnpm db:stop`). Options: `--built` (the faster, no-freeze phone build), `--lan`, `--no-phone` (just http://localhost:3100), `--no-stripe`. The first time on a fresh clone, run `pnpm db:migrate` and `pnpm db:seed` after it starts the database.
+
+The pieces, one by one:
+
 ```sh
 pnpm db:start      # Supabase (Postgres+PostGIS, Auth, Realtime, Mailpit) + RustFS (local R2)
 pnpm db:migrate    # apply migrations
