@@ -3,12 +3,12 @@
 import { Share2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { shareLinkAction } from "@/app/listings/actions";
-import { Button } from "@/components/ui/button";
 import { taggedShareUrl } from "@/lib/utm";
 
 /**
- * "Share": the phone's share sheet where there is one, else copy the short link. Links are tagged
- * (utm_source=share) so we can see what sharing brings in.
+ * The share icon beside the heart on an item's photo. On a phone it opens the share sheet; on a
+ * computer it copies the short link (desktop share dialogs are clunky) and says so. Links are
+ * tagged (utm_source=share) so we can see what sharing brings in.
  */
 export function ShareButton({ listingId, title }: { listingId: string; title: string }) {
   const [note, setNote] = useState<string | null>(null);
@@ -22,7 +22,8 @@ export function ShareButton({ listingId, title }: { listingId: string; title: st
         setNote("This one can't be shared right now.");
         return;
       }
-      if (typeof navigator.share === "function") {
+      const phone = window.matchMedia("(pointer: coarse)").matches;
+      if (phone && typeof navigator.share === "function") {
         try {
           await navigator.share({ title, url: taggedShareUrl(link, "native") });
           return;
@@ -32,7 +33,8 @@ export function ShareButton({ listingId, title }: { listingId: string; title: st
       }
       try {
         await navigator.clipboard.writeText(taggedShareUrl(link, "copy"));
-        setNote("Link copied. Paste it anywhere.");
+        setNote("Link copied");
+        window.setTimeout(() => setNote(null), 4000);
       } catch {
         setNote(taggedShareUrl(link, "copy"));
       }
@@ -40,22 +42,26 @@ export function ShareButton({ listingId, title }: { listingId: string; title: st
   }
 
   return (
-    <div className="flex flex-col items-start gap-1">
-      <Button
+    <div className="relative">
+      <button
         type="button"
-        variant="outline"
-        className="bg-white"
+        aria-label="Share this item"
         onClick={share}
         disabled={pending}
+        className="flex size-11 items-center justify-center rounded-full bg-white text-brand-navy"
       >
-        <Share2 aria-hidden="true" />
-        Share
-      </Button>
-      {note ? (
-        <p role="status" className="text-sm break-all text-brand-ink-muted">
-          {note}
-        </p>
-      ) : null}
+        <Share2 aria-hidden="true" className="size-5" />
+      </button>
+      <p
+        role="status"
+        className={
+          note
+            ? "absolute top-13 right-0 max-w-64 rounded-lg bg-brand-navy px-3 py-2 text-sm font-semibold break-all whitespace-nowrap text-white"
+            : "sr-only"
+        }
+      >
+        {note}
+      </p>
     </div>
   );
 }

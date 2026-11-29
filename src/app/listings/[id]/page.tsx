@@ -188,6 +188,9 @@ async function Item({ params, searchParams }: PageProps<"/listings/[id]">) {
     .filter(Boolean)
     .join(" · ");
 
+  const shareable =
+    listing.status === "live" || listing.status === "sold" || listing.status === "ended";
+
   return (
     <article className="flex flex-col gap-3.5">
       {shown.length > 0 ? (
@@ -200,7 +203,12 @@ async function Item({ params, searchParams }: PageProps<"/listings/[id]">) {
             width: p.width,
             height: p.height,
           }))}
-          topRight={own ? undefined : <WatchButton listingId={id} watching={watching} />}
+          topRight={
+            <div className="flex gap-2">
+              {shareable ? <ShareButton listingId={id} title={title} /> : null}
+              {own ? null : <WatchButton listingId={id} watching={watching} />}
+            </div>
+          }
         />
       ) : null}
 
@@ -305,10 +313,6 @@ async function Item({ params, searchParams }: PageProps<"/listings/[id]">) {
           ) : null}
         </div>
       )}
-
-      {listing.status === "live" || listing.status === "sold" || listing.status === "ended" ? (
-        <ShareButton listingId={id} title={title} />
-      ) : null}
 
       {auction && want && !own ? (
         <WantButton

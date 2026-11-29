@@ -177,6 +177,6 @@ test("short share links redirect to the listing, keep UTM tags and remember wher
   expect(decodeURIComponent(cookie?.value ?? "")).toContain('"source":"nextdoor"');
 
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.getByRole("button", { name: "Share" }).click();
+  await page.getByRole("button", { name: "Share this item" }).click();
   await expect(page.getByRole("status").filter({ hasText: /Link copied|\/a\// })).toBeVisible();
 });
