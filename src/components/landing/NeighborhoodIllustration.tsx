@@ -3,6 +3,8 @@
  * leftovers on the lawn, drawn as pale tints of the brand colors with soft navy outlines. It
  * runs the full width behind the headline; `xMidYMax slice` keeps it anchored to the bottom and
  * crops the sides on narrow screens, so the middle of the street (mailbox, box) always shows.
+ * On wide screens the page caps its width (so it never grows into the headline) and the
+ * street, extra trees and clouds carry on past the edges (`overflow: visible`).
  * Decorative only, so it's hidden from screen readers.
  */
 
@@ -107,6 +109,9 @@ const SKYLINE: Array<[number, number, number]> = [
   [1160, 44, 70],
 ];
 
+/** How far the ground runs past each side of the drawing (the section clips the rest). */
+const OVERHANG = 3000;
+
 export function NeighborhoodIllustration({ className }: { className?: string }) {
   return (
     <svg
@@ -117,10 +122,13 @@ export function NeighborhoodIllustration({ className }: { className?: string }) 
       focusable="false"
     >
       {/* High sky: only on the right (and far left), clear of the headline and buttons. */}
+      <Cloud x={-320} y={100} s={0.7} />
       <Cloud x={80} y={110} s={0.5} />
       <Cloud x={1010} y={70} s={0.7} />
       <Cloud x={1270} y={40} s={0.9} />
       <Cloud x={1530} y={120} s={0.6} />
+      <Cloud x={1820} y={64} s={0.8} />
+      <Cloud x={2080} y={140} s={0.6} />
 
       <g transform="translate(0 120)">
         <circle cx={1330} cy={112} r={44} fill="#F5B82E" fillOpacity={0.3} />
@@ -135,20 +143,20 @@ export function NeighborhoodIllustration({ className }: { className?: string }) 
           <rect x={1053} y={GROUND - 172} width={4} height={24} />
         </g>
 
-        {/* Lawn, sidewalk and a gently curving street. */}
-        <rect x={0} y={GROUND - 6} width={1600} height={80} fill="#DDE5D2" />
+        {/* Lawn, sidewalk and a gently curving street, running on past both edges. */}
+        <rect x={-OVERHANG} y={GROUND - 6} width={1600 + 2 * OVERHANG} height={80} fill="#DDE5D2" />
         <path
-          d="M0 318 C300 304 520 336 800 330 S1300 314 1600 324"
+          d={`M${-OVERHANG} 318 L0 318 C300 304 520 336 800 330 S1300 314 1600 324 L${1600 + OVERHANG} 324`}
           fill="none"
           stroke="#EEE6D8"
           strokeWidth={12}
         />
         <path
-          d="M0 326 C300 312 520 344 800 338 S1300 322 1600 332 L1600 360 L0 360 Z"
+          d={`M${-OVERHANG} 326 L0 326 C300 312 520 344 800 338 S1300 322 1600 332 L${1600 + OVERHANG} 332 L${1600 + OVERHANG} 360 L${-OVERHANG} 360 Z`}
           fill="#E5DDCF"
         />
         <path
-          d="M0 343 C300 329 520 361 800 355 S1300 339 1600 349"
+          d={`M${-OVERHANG} 343 L0 343 C300 329 520 361 800 355 S1300 339 1600 349 L${1600 + OVERHANG} 349`}
           fill="none"
           stroke="#FFFFFF"
           strokeWidth={3}
@@ -263,6 +271,35 @@ export function NeighborhoodIllustration({ className }: { className?: string }) 
             door={ROOF.avocado}
             chimney
           />
+
+          {/* Past the edges, seen only on very wide screens. */}
+          <Tree x={-40} r={22} h={50} />
+          <House
+            x={-232}
+            w={140}
+            h={96}
+            roofH={48}
+            body={TINT.avocado}
+            roof={ROOF.mustard}
+            door={ROOF.tomato}
+          />
+          <Tree x={-300} r={26} h={58} />
+          <Lamp x={-384} />
+          <Tree x={-520} r={22} h={48} />
+          <Tree x={1640} r={24} h={54} />
+          <House
+            x={1680}
+            w={150}
+            h={92}
+            roofH={46}
+            body={TINT.white}
+            roof={ROOF.tomato}
+            door={ROOF.navy}
+            doorAt={0.4}
+          />
+          <Tree x={1872} r={25} h={56} />
+          <Lamp x={1950} />
+          <Tree x={2090} r={22} h={48} />
 
           {/* Shrubs along the house fronts. */}
           <g fill="#C2D3B6">

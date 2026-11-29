@@ -55,7 +55,7 @@ export function Landing() {
   return (
     <main className="flex flex-1 flex-col">
       <section className="relative isolate w-full overflow-hidden">
-        <NeighborhoodIllustration className="absolute inset-x-0 bottom-0 -z-10 h-60 w-full md:h-110" />
+        <NeighborhoodIllustration className="absolute inset-x-0 bottom-0 -z-10 mx-auto h-60 w-full max-w-[1467px] overflow-visible md:h-110" />
         <div className="mx-auto w-full max-w-304 px-4 pt-8 pb-36 md:px-8 md:pt-12 md:pb-60">
           <div className="max-w-160">
             <h1 className="font-display text-[38px] leading-[1.04] font-extrabold tracking-tight text-brand-navy md:text-[56px]">
