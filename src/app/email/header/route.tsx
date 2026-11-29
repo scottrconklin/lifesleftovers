@@ -3,7 +3,7 @@ import { ogFonts } from "@/server/og-fonts";
 
 /**
  * The email header (SPEC "Exports needed before launch"): the wordmark with its three mustard
- * rays, at 2x for sharp phones (shown 600 px wide). Emails also carry the name as text, for
+ * rays, at 4x for sharp phones (shown 300 px wide). Emails also carry the name as text, for
  * inboxes that block images.
  */
 export async function GET() {
