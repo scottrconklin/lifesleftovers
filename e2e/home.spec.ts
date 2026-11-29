@@ -68,6 +68,21 @@ test("the rules are public and linked from the landing page and sign-in", async 
   await expect(page.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/privacy");
 });
 
+test("How it works explains the whole thing and is linked from the footer and header", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/");
+  await page.locator("footer").getByRole("link", { name: "How it works" }).click();
+  await expect(page.getByRole("heading", { name: "How it works", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Payment protection" })).toBeVisible();
+  await expect(page.getByText("buyer's premium on the winning bid (at least $1)")).toBeVisible();
+  if (testInfo.project.name === "desktop") {
+    await page.goto("/browse");
+    await page.getByRole("banner").getByRole("link", { name: "How it works" }).click();
+    await expect(page).toHaveURL(/\/how-it-works$/);
+  }
+});
+
 test("the site is installable: a manifest with icons, and an Apple touch icon", async ({
   page,
   request,

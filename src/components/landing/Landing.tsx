@@ -6,43 +6,18 @@ import { localParts } from "@/lib/time";
 import { getViewerLocation } from "@/server/geo/viewer-location";
 import { listingPhotoUrl } from "@/server/images/photo-urls";
 import { liveStrip, weirdOfTheWeek } from "@/server/listings/landing";
+import {
+  BUY_STEPS,
+  FAQ,
+  FaqList,
+  PROMISES,
+  SELL_STEPS,
+  SiteFooter,
+  Steps,
+} from "@/components/how/HowItWorksParts";
 import { NeighborhoodIllustration } from "./NeighborhoodIllustration";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-
-const SELL_STEPS = [
-  ["Snap it.", "We fill in the title and details from your photos."],
-  ["Start it at $1,", "or set your own price for nicer things."],
-  ["Hand it off after Sunday.", "The buyer has already paid."],
-] as const;
-
-const BUY_STEPS = [
-  ["Browse near you.", "Everything is a short drive away."],
-  ["Bid what it's worth to you.", "Charged only if you win."],
-  ["Pick it up nearby.", "Inspect it first; the seller is paid after."],
-] as const;
-
-const PROMISES = [
-  "Free to list and free to sell",
-  "No haggling, no ghosting",
-  "No strangers with cash",
-  "No shipping, ever",
-];
-
-const FAQ = [
-  [
-    "How does pickup work?",
-    "After Closing Night you pick a time the seller offered. The exact address is shared once you've paid.",
-  ],
-  [
-    "What if it isn't as described?",
-    "Don't confirm pickup. Report it and you're refunded before the seller is paid.",
-  ],
-  [
-    "What can't I sell?",
-    "Weapons, drugs, alcohol, recalled items, counterfeits, live animals and hazardous materials.",
-  ],
-] as const;
 
 const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(220px,1fr))] md:gap-4.5";
 
@@ -98,6 +73,12 @@ export function Landing() {
       >
         <Steps title="Selling takes a minute" steps={SELL_STEPS} tone="mustard" />
         <Steps title="Buying is the fun part" steps={BUY_STEPS} tone="navy" />
+        <Link
+          href="/how-it-works"
+          className="inline-flex min-h-11 items-center font-semibold text-brand-navy underline underline-offset-4"
+        >
+          More on how it works
+        </Link>
       </section>
 
       <section className="mx-auto w-full max-w-304 px-4 pt-14 md:px-8">
@@ -124,90 +105,11 @@ export function Landing() {
         <h2 id="faq" className="font-display text-2xl font-extrabold text-brand-navy">
           Questions
         </h2>
-        <div className="mt-4 flex flex-col gap-2">
-          {FAQ.map(([q, a]) => (
-            <details
-              key={q}
-              className="rounded-xl bg-white px-4 [&_summary::-webkit-details-marker]:hidden"
-            >
-              <summary className="flex min-h-12 cursor-pointer list-none items-center font-bold text-brand-navy">
-                {q}
-              </summary>
-              <p className="pb-4 text-[15px] text-brand-navy">{a}</p>
-            </details>
-          ))}
-        </div>
+        <FaqList items={FAQ} />
       </section>
 
-      <footer className="border-t border-brand-line bg-white">
-        <div className="mx-auto flex w-full max-w-304 flex-wrap items-center gap-x-6 gap-y-2 px-4 py-5 text-sm text-brand-ink-muted md:px-8">
-          <span>Life&apos;s Leftovers · Houston, TX</span>
-          <Link
-            href="#how"
-            className="inline-flex min-h-11 items-center font-semibold text-brand-navy"
-          >
-            How it works
-          </Link>
-          <Link
-            href="/location"
-            className="inline-flex min-h-11 items-center font-semibold text-brand-navy"
-          >
-            Open your city
-          </Link>
-          <Link
-            href="/terms"
-            className="inline-flex min-h-11 items-center font-semibold text-brand-navy"
-          >
-            Terms
-          </Link>
-          <Link
-            href="/privacy"
-            className="inline-flex min-h-11 items-center font-semibold text-brand-navy"
-          >
-            Privacy
-          </Link>
-          <Link
-            href="/banned-items"
-            className="inline-flex min-h-11 items-center font-semibold text-brand-navy"
-          >
-            What you can&apos;t sell
-          </Link>
-        </div>
-      </footer>
+      <SiteFooter />
     </main>
-  );
-}
-
-function Steps({
-  title,
-  steps,
-  tone,
-}: {
-  title: string;
-  steps: ReadonlyArray<readonly [string, string]>;
-  tone: "mustard" | "navy";
-}) {
-  return (
-    <div className="min-w-0 flex-[1_1_420px]">
-      <h2 className="mb-3.5 font-display text-2xl font-extrabold text-brand-navy md:text-[26px]">
-        {title}
-      </h2>
-      <ol className="flex flex-col gap-2.5">
-        {steps.map(([lead, rest], i) => (
-          <li key={lead} className="flex items-start gap-3.5 rounded-xl bg-white px-4.5 py-4">
-            <span
-              aria-hidden="true"
-              className={`flex size-8.5 shrink-0 items-center justify-center rounded-full font-extrabold ${tone === "mustard" ? "bg-brand-mustard text-brand-navy" : "bg-brand-navy text-white"}`}
-            >
-              {i + 1}
-            </span>
-            <span className="text-base leading-snug text-brand-navy">
-              <strong>{lead}</strong> {rest}
-            </span>
-          </li>
-        ))}
-      </ol>
-    </div>
   );
 }
 

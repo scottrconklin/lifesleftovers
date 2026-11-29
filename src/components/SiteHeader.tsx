@@ -37,6 +37,12 @@ export function SiteHeader() {
           />
         </form>
         <div className="ml-auto flex items-center gap-2.5">
+          <Link
+            href="/how-it-works"
+            className="hidden min-h-11 items-center px-2 text-[15px] font-semibold text-brand-navy lg:inline-flex"
+          >
+            How it works
+          </Link>
           <Suspense fallback={<LocationPillSkeleton />}>
             <LocationPill />
           </Suspense>

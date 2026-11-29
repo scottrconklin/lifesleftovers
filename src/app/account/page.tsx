@@ -154,6 +154,22 @@ async function AccountDetails() {
         </Link>
       </section>
 
+      <section className="flex flex-col gap-2">
+        <h2 className="font-display text-lg font-bold">Help</h2>
+        <Link
+          href="/how-it-works"
+          className="self-start font-semibold text-brand-navy underline underline-offset-4"
+        >
+          How it works
+        </Link>
+        <Link
+          href="/banned-items"
+          className="self-start font-semibold text-brand-navy underline underline-offset-4"
+        >
+          What you can&apos;t sell
+        </Link>
+      </section>
+
       <section className="flex flex-col gap-3 border-t border-brand-line pt-6">
         <form action={signOut}>
           <Button type="submit" variant="outline" className="bg-white">
