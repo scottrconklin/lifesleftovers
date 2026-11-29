@@ -47,6 +47,7 @@ import { photoView, type PhotoKind, type PhotoView } from "@/server/listings/vie
 import { verifyTurnstile } from "@/server/turnstile";
 import { allow, RATE_LIMITED_MESSAGE } from "@/server/rate-limit";
 import { track } from "@/server/analytics";
+import { listingHref } from "@/server/listings/share-links";
 
 type Failure = { ok: false; message: string };
 const fail = (message: string): Failure => ({ ok: false, message });
@@ -406,7 +407,7 @@ export async function postListing(previous: PostState, formData: FormData): Prom
   await recordDevice(viewer.id);
   if (firstPost) await trackListingPosted(listing.id, listing.sellerId);
   redirect(
-    `/listings/${listing.id}${firstPost ? "?posted=1" : relisting ? "?relisted=1" : "?saved=1"}`,
+    `${await listingHref(listing.id)}${firstPost ? "?posted=1" : relisting ? "?relisted=1" : "?saved=1"}`,
   );
 }
 
@@ -419,7 +420,7 @@ export async function cancelListing(formData: FormData): Promise<void> {
     await updateListing(listing.id, { status: "cancelled", cancelledAt: new Date() });
     await cancelOpenAuction(listing.id);
   }
-  redirect(`/listings/${listing.id}`);
+  redirect(`${await listingHref(listing.id)}`);
 }
 
 export type NoteState = { status: "idle" | "saved"; message?: string };
@@ -486,7 +487,7 @@ export async function relistNow(formData: FormData): Promise<void> {
   });
   const schedule = listing.metroId ? await metroSchedule(listing.metroId) : undefined;
   const nights = schedule ? closingNightOptions(schedule) : null;
-  if (!permissions.relist || !nights?.[0]) redirect(`/listings/${listing.id}`);
+  if (!permissions.relist || !nights?.[0]) redirect(`${await listingHref(listing.id)}`);
   const free = formData.get("free") === "1";
   await updateListing(listing.id, {
     status: "live",
@@ -499,7 +500,7 @@ export async function relistNow(formData: FormData): Promise<void> {
       : {}),
   });
   await syncAuctionForListing(listing.id);
-  redirect(`/listings/${listing.id}?relisted=1`);
+  redirect(`${await listingHref(listing.id)}?relisted=1`);
 }
 
 /** The prompt's "End it": the listing stays ended (relist anytime) and the question goes away. */
@@ -508,7 +509,7 @@ export async function endListing(formData: FormData): Promise<void> {
   const listing = await findOwnListing(String(formData.get("listingId") ?? ""), viewer.id);
   if (!listing) redirect("/account/listings");
   if (listing.status === "ended") await updateListing(listing.id, { needsDecision: false });
-  redirect(`/listings/${listing.id}`);
+  redirect(`${await listingHref(listing.id)}`);
 }
 
 /** A member's home zip (to start an admin's listing for them in the right place). */
@@ -530,7 +531,7 @@ export async function approveListingForMe(formData: FormData): Promise<void> {
     await syncAuctionForListing(listingId);
     await trackListingPosted(listingId, viewer.id);
   }
-  redirect(`/listings/${listingId}${row ? "?posted=1" : ""}`);
+  redirect(`${await listingHref(listingId)}${row ? "?posted=1" : ""}`);
 }
 
 /** The seller turns it down: the listing is cancelled. */

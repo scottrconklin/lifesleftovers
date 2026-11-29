@@ -1,7 +1,7 @@
 import { ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { pickWeirdAction, removeListingAction } from "@/app/admin/actions";
@@ -53,6 +53,7 @@ import { metroSchedule } from "@/server/listings/metro-schedule";
 import { questionsForListing } from "@/server/listings/questions";
 import { REPORT_REASONS } from "@/server/listings/reports";
 import { shareFacts } from "@/server/listings/share";
+import { resolveListingRoute } from "@/server/listings/share-links";
 import {
   bidCountFor,
   findOwnListing,
@@ -70,8 +71,8 @@ import { defaultCard } from "@/server/payments/cards";
  */
 export async function generateMetadata({ params }: PageProps<"/listings/[id]">): Promise<Metadata> {
   await connection(); // the price and the clock change: never prerendered
-  const { id } = await params;
-  const facts = await shareFacts(id);
+  const route = await resolveListingRoute((await params).id);
+  const facts = route ? await shareFacts(route.id) : null;
   if (!facts) return { title: "Listing", robots: { index: false } };
   const description = [
     `${facts.price} · ${facts.bids}`,
@@ -85,8 +86,8 @@ export async function generateMetadata({ params }: PageProps<"/listings/[id]">):
   return {
     title: facts.title,
     description,
-    alternates: { canonical: `/listings/${id}` },
-    openGraph: { title: facts.title, description, type: "website", url: `/listings/${id}` },
+    alternates: { canonical: route!.path },
+    openGraph: { title: facts.title, description, type: "website", url: route!.path },
     twitter: { card: "summary_large_image", title: facts.title, description },
   };
 }
@@ -105,6 +106,18 @@ export default function ItemPage({ params, searchParams }: PageProps<"/listings/
   );
 }
 
+/** The page's search params back as "?a=1&b=2" (or ""), for redirects. */
+function queryString(query: Record<string, string | string[] | undefined>): string {
+  const out = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    for (const v of Array.isArray(value) ? value : value === undefined ? [] : [value]) {
+      out.append(key, v);
+    }
+  }
+  const s = out.toString();
+  return s ? `?${s}` : "";
+}
+
 const STATUS_TEXT: Record<string, string> = {
   draft: "Draft: not posted yet",
   awaiting_approval: "Listed for you by Life's Leftovers: waiting for your OK",
@@ -117,7 +130,14 @@ const STATUS_TEXT: Record<string, string> = {
 };
 
 async function Item({ params, searchParams }: PageProps<"/listings/[id]">) {
-  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const [{ id: param }, query] = await Promise.all([params, searchParams]);
+  const route = await resolveListingRoute(param);
+  if (!route) notFound();
+  // Old id links and renamed titles land on the current friendly address.
+  if (`/listings/${decodeURIComponent(param)}` !== route.path) {
+    permanentRedirect(`${route.path}${queryString(query)}`);
+  }
+  const id = route.id;
   const viewer = await getViewer();
   const own = viewer ? await findOwnListing(id, viewer.id) : undefined;
   const pub = own ? undefined : await findPublicListing(id);
@@ -173,7 +193,7 @@ async function Item({ params, searchParams }: PageProps<"/listings/[id]">) {
       ])
     : [false, null, null, true];
 
-  const back = `/listings/${id}`;
+  const back = route.path;
   const bidViewer = !viewer
     ? ({ kind: "signed-out", href: withNext("/sign-in", back) } as const)
     : !viewer.phoneVerified

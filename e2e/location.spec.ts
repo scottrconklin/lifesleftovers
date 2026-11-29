@@ -48,7 +48,9 @@ test.describe("choosing where to browse", () => {
     await expect(slider).toHaveAttribute("min", "5");
     await expect(slider).toHaveAttribute("max", "50");
     // Retry until the page has hydrated and the slider reacts.
+    // Each try moves it off 30 first: setting the same value again fires no change event.
     await expect(async () => {
+      await slider.fill("25");
       await slider.fill("30");
       await expect(page.getByText("Within 30 mi")).toBeVisible({ timeout: 1000 });
     }).toPass();

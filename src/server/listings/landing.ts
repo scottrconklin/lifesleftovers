@@ -14,6 +14,7 @@ export type StripListing = Omit<NearbyListing, "miles"> & { miles: number | null
 
 type Row = {
   id: string;
+  short_code: string | null;
   title: string;
   category: string | null;
   start_price_cents: number;
@@ -32,7 +33,7 @@ type Row = {
 };
 
 const SELECT = `
-  select l.id, l.title, l.category, l.start_price_cents, l.is_free, l.is_lot, l.lot_item_count,
+  select l.id, l.short_code, l.title, l.category, l.start_price_cents, l.is_free, l.is_lot, l.lot_item_count,
     l.second_chance, l.closing_night_date::text as closing_night_date, ar.name as area_name,
     (select p.storage_key from public.listing_photos p
       where p.listing_id = l.id and p.kind = 'photo' order by p.position limit 1) as cover_key,
@@ -47,6 +48,7 @@ const SELECT = `
 function toStrip(r: Row): StripListing {
   return {
     id: r.id,
+    shortCode: r.short_code,
     title: r.title,
     category: r.category,
     startPriceCents: r.start_price_cents,

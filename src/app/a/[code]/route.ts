@@ -9,7 +9,7 @@ import { listingForShortCode } from "@/server/listings/share-links";
  */
 export async function GET(request: NextRequest, ctx: RouteContext<"/a/[code]">) {
   const { code } = await ctx.params;
-  const listingId = await listingForShortCode(code);
+  const path = await listingForShortCode(code);
   const query = request.nextUrl.search;
-  return redirectToPath(listingId ? `/listings/${listingId}${query}` : `/browse${query}`);
+  return redirectToPath(`${path ?? "/browse"}${query}`);
 }

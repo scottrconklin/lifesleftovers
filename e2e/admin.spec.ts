@@ -172,7 +172,7 @@ test("short share links redirect to the listing, keep UTM tags and remember wher
     (sql) => sql`update public.listings set short_code = ${code} where id = ${auction.listingId}`,
   );
   await page.goto(`/a/${code.toLowerCase()}?utm_source=nextdoor&utm_medium=post`);
-  await expect(page).toHaveURL(new RegExp(`/listings/${auction.listingId}\\?utm_source=nextdoor`));
+  await expect(page).toHaveURL(new RegExp(`/listings/${code}(-[a-z0-9-]+)?\\?utm_source=nextdoor`));
   const cookie = (await context.cookies()).find((c) => c.name === "ll_utm");
   expect(decodeURIComponent(cookie?.value ?? "")).toContain('"source":"nextdoor"');
 

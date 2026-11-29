@@ -1,6 +1,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { getSql } from "@/db/client";
+import { listingPath, parseListingParam } from "@/lib/listing-path";
 import { normalizeShortCode, shortCodeFrom } from "@/lib/short-code";
 
 /**
@@ -31,13 +32,42 @@ export async function shortCodeFor(listingId: string): Promise<string | null> {
   return null;
 }
 
-/** Where a short code points (public listings only), or null. */
+/** Where a short code points (public listings only): the item's friendly address, or null. */
 export async function listingForShortCode(input: string): Promise<string | null> {
   const code = normalizeShortCode(input);
   if (!code) return null;
-  const [row] = await getSql()<{ id: string }[]>`
-    select l.id from public.listings l
+  const [row] = await getSql()<{ id: string; short_code: string; title: string | null }[]>`
+    select l.id, l.short_code, l.title from public.listings l
     join public.metros m on m.id = l.metro_id and m.status = 'open'
     where l.short_code = ${code} and l.status in ('live', 'sold', 'ended')`;
-  return row?.id ?? null;
+  return row ? listingPath({ id: row.id, shortCode: row.short_code, title: row.title }) : null;
+}
+
+/** A listing's friendly address by id (falls back to the id address). */
+export async function listingHref(listingId: string): Promise<string> {
+  return (await resolveListingRoute(listingId))?.path ?? `/listings/${listingId}`;
+}
+
+export type ListingRoute = { id: string; path: string };
+
+/**
+ * What an item address (`/listings/<this>`) points to: a listing id or a short code with words,
+ * and the listing's current friendly address. Null when nothing matches; who may see the listing
+ * is still the item page's call.
+ */
+export async function resolveListingRoute(param: string): Promise<ListingRoute | null> {
+  const parsed = parseListingParam(param);
+  if (!parsed) return null;
+  const sql = getSql();
+  const [row] =
+    parsed.kind === "id"
+      ? await sql<{ id: string; short_code: string | null; title: string | null }[]>`
+          select id, short_code, title from public.listings where id = ${parsed.id}`
+      : await sql<{ id: string; short_code: string | null; title: string | null }[]>`
+          select id, short_code, title from public.listings where short_code = ${parsed.code}`;
+  if (!row) return null;
+  return {
+    id: row.id,
+    path: listingPath({ id: row.id, shortCode: row.short_code, title: row.title }),
+  };
 }

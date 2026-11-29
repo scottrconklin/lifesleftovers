@@ -7,6 +7,7 @@ import { localDate, formatShortDate } from "@/lib/time";
 import { cardBadges, isNiceFind } from "@/lib/wall";
 import { listingPhotoUrl } from "@/server/images/photo-urls";
 import type { NearbyListing } from "@/server/listings/repo";
+import { listingPath } from "@/lib/listing-path";
 
 /** A wall listing; `miles` is null when the visitor hasn't shared a location (landing page). */
 export type CardListing = Omit<NearbyListing, "miles"> & { miles: number | null };
@@ -51,7 +52,7 @@ export function ListingCard({
   return (
     <li>
       <Link
-        href={`/listings/${listing.id}`}
+        href={listingPath(listing)}
         className="flex h-full flex-col overflow-hidden rounded-xl bg-white text-left text-brand-navy shadow-[0_1px_2px_rgba(27,56,91,0.08)]"
       >
         <span className="relative block">

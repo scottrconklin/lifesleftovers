@@ -141,6 +141,13 @@
       "when": 1795888744771,
       "tag": "0019_rate_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1795975907119,
+      "tag": "0020_listing_short_codes",
+      "breakpoints": true
     }
   ]
 }

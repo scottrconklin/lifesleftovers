@@ -16,6 +16,7 @@ import {
   Steps,
 } from "@/components/how/HowItWorksParts";
 import { NeighborhoodIllustration } from "./NeighborhoodIllustration";
+import { listingPath } from "@/lib/listing-path";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -182,7 +183,7 @@ async function WeirdOfTheWeek() {
           </h2>
           <blockquote className="mt-2 text-lg text-brand-navy">“{pick.whyItsHere}”</blockquote>
           <Link
-            href={`/listings/${pick.id}`}
+            href={listingPath(pick)}
             className="mt-4 inline-flex h-11 items-center rounded-xl border-[1.5px] border-brand-navy px-4.5 font-bold text-brand-navy"
           >
             See the auction

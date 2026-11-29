@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { squareForShare } from "@/server/images/process";
 import { getObject } from "@/server/images/storage";
 import { shareFacts } from "@/server/listings/share";
+import { resolveListingRoute } from "@/server/listings/share-links";
 
 export const alt = "A Life's Leftovers auction";
 export const size = { width: 1200, height: 630 };
@@ -19,8 +20,8 @@ const MUSTARD = "#F5B82E";
  */
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   await connection();
-  const { id } = await params;
-  const facts = await shareFacts(id);
+  const route = await resolveListingRoute((await params).id);
+  const facts = route ? await shareFacts(route.id) : null;
   // Embedded rather than linked: the renderer won't fetch private network addresses (local
   // storage), and this way the photo is the same processed one the listing shows.
   const photo = facts?.coverKey

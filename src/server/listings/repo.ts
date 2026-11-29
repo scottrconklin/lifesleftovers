@@ -225,6 +225,8 @@ export async function findPublicListing(listingId: string) {
 
 export type NearbyListing = {
   id: string;
+  /** For the friendly item address (listingPath). */
+  shortCode: string | null;
   title: string;
   category: string | null;
   startPriceCents: number;
@@ -255,6 +257,7 @@ export async function nearbyLiveListings(
   const rows = await getSql()<
     Array<{
       id: string;
+      short_code: string | null;
       title: string;
       category: string | null;
       start_price_cents: number;
@@ -272,9 +275,9 @@ export async function nearbyLiveListings(
       time_zone: string;
     }>
   >`
-    select l.id, l.title, l.category, l.start_price_cents, l.is_free, l.is_lot, l.lot_item_count,
-      l.second_chance, l.closing_night_date::text as closing_night_date, a.name as area_name,
-      extensions.st_distance(z.location, o.location) / ${METERS_PER_MILE}::float8 as miles,
+    select l.id, l.short_code, l.title, l.category, l.start_price_cents, l.is_free, l.is_lot,
+      l.lot_item_count, l.second_chance, l.closing_night_date::text as closing_night_date,
+      a.name as area_name, extensions.st_distance(z.location, o.location) / ${METERS_PER_MILE}::float8 as miles,
       (select p.storage_key from public.listing_photos p
         where p.listing_id = l.id order by p.position limit 1) as cover_key,
       au.current_price_cents, au.bid_count, au.ends_at, m.time_zone
@@ -289,6 +292,7 @@ export async function nearbyLiveListings(
     order by miles, l.posted_at desc`;
   return rows.map((r) => ({
     id: r.id,
+    shortCode: r.short_code,
     title: r.title,
     category: r.category,
     startPriceCents: r.start_price_cents,

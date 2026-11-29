@@ -4,7 +4,7 @@ import { closeDb, getSql } from "@/db/client";
 import { getOrCreateProfile } from "@/server/accounts/profiles";
 import { signupSources } from "@/server/admin/members";
 import { cleanUpMembers, houstonId, member } from "../../../test/db-fixtures";
-import { listingForShortCode, shortCodeFor } from "./share-links";
+import { listingForShortCode, resolveListingRoute, shortCodeFor } from "./share-links";
 
 // Integration: needs `pnpm db:start && pnpm db:migrate && pnpm db:seed`.
 const DOMAIN = "@share.db-test.local";
@@ -30,19 +30,31 @@ describe("share links (database)", () => {
     await closeDb();
   });
 
-  it("makes one short code per listing and resolves it, typed loosely, for public listings only", async () => {
+  it("gives every listing a short code and resolves it, typed loosely, for public listings only", async () => {
     const seller = await member(DOMAIN);
     const id = await listing(seller);
     const code = await shortCodeFor(id);
     expect(code).toMatch(/^[0-9A-HJKMNP-TV-Z]{5}$/);
     expect(await shortCodeFor(id)).toBe(code); // the same one every time
-    expect(await listingForShortCode(code!.toLowerCase())).toBe(id);
+    expect(await listingForShortCode(code!.toLowerCase())).toBe(`/listings/${code}-share-test`);
     expect(await listingForShortCode("ZZZZ")).toBeNull();
 
     const draft = await listing(seller, "cancelled");
     const draftCode = await shortCodeFor(draft);
     expect(await listingForShortCode(draftCode!)).toBeNull();
     expect(await shortCodeFor(randomUUID())).toBeNull();
+  });
+
+  it("resolves item addresses by id or by code, with any words, to the current friendly one", async () => {
+    const seller = await member(DOMAIN);
+    const id = await listing(seller);
+    const code = (await shortCodeFor(id))!;
+    const route = { id, path: `/listings/${code}-share-test` };
+    expect(await resolveListingRoute(id)).toEqual(route);
+    expect(await resolveListingRoute(`${code}-share-test`)).toEqual(route);
+    expect(await resolveListingRoute(`${code.toLowerCase()}-an-old-title`)).toEqual(route);
+    expect(await resolveListingRoute(randomUUID())).toBeNull();
+    expect(await resolveListingRoute("not-a-listing")).toBeNull();
   });
 
   it("saves where a new member came from, once", async () => {

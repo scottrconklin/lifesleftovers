@@ -39,7 +39,7 @@ test.describe("selling", () => {
     await page.getByLabel("Why it's here").fill("Grandpa's toolbox. He'd want it used.");
     await page.getByLabel("Pickup zip").fill("77494");
     await postIt(page);
-    await expect(page).toHaveURL(/\/listings\/[0-9a-f-]{36}\?posted=1$/);
+    await expect(page).toHaveURL(/\/listings\/[0-9A-Z]{5}-[a-z0-9-]+\?posted=1$/);
     await expect(page.getByText("Posted! It's live now.")).toBeVisible();
     await expect(page.getByTestId("current-bid")).toHaveText("$1");
 
