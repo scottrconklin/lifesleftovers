@@ -95,7 +95,7 @@ Listing photos: the phone prepares them (`src/lib/client/prepare-photo.ts`), the
 
 - Tokens only: `brand-navy #1B385B`, `brand-cream #F4EBDD`, `brand-tomato #D94B35`, `brand-mustard #F5B82E`, `brand-avocado #477A59`, white cards. Primary buttons use the darker tomato `#C43E2A` with white text.
 - Fonts: Manrope (display), DM Sans (body), via `next/font/google`.
-- No italics anywhere. No slanted or rotated elements (the logo's three rays are the only exception). Quiet UI: photos and "Why it's here" stories carry the personality.
+- No italics anywhere. No slanted or rotated elements (the logo's three rays are the only exception; illustrations may draw pitched roofs and curving streets). Quiet UI: photos and "Why it's here" stories carry the personality.
 - Mobile first. Bottom tab bar on phones with a raised Sell button in the center; a top bar with a "Sell an item" button on desktop.
 - Countdown formats, badges (max two per card), price transparency on the bid sheet, and states (skeleton loading, empty, error, outbid, won, unsold) are specified in SPEC "Design additions for V1". Follow them exactly.
 - Accessibility: real buttons, links and labeled inputs; 44 px tap targets; text contrast at least 4.5:1; never color alone; respect reduced motion.

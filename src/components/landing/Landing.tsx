@@ -54,33 +54,35 @@ const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(220px
 export function Landing() {
   return (
     <main className="flex flex-1 flex-col">
-      <section className="mx-auto flex w-full max-w-304 flex-wrap items-center gap-8 px-4 pt-8 pb-4 md:gap-12 md:px-8 md:pt-10">
-        <div className="min-w-0 flex-[1_1_420px]">
-          <h1 className="font-display text-[38px] leading-[1.04] font-extrabold tracking-tight text-brand-navy md:text-[56px]">
-            Life&apos;s leftovers, auctioned locally.
-          </h1>
-          <p className="mt-4 text-lg text-brand-navy md:text-[22px]">
-            Too good to toss. Not worth shipping.
-          </p>
-          <p className="mt-2 text-[15px] text-brand-ink-muted md:text-[17px]">
-            Auctions start at $1, end every Sunday night, and get picked up nearby. Free to sell.
-          </p>
-          <div className="mt-7 flex flex-wrap gap-3">
-            <Link
-              href="/sell"
-              className="inline-flex h-14 items-center justify-center rounded-xl bg-brand-tomato-strong px-7 text-lg font-bold text-white hover:bg-brand-tomato-deep"
-            >
-              Sell something
-            </Link>
-            <Link
-              href="/browse"
-              className="inline-flex h-14 items-center justify-center rounded-xl bg-brand-navy px-7 text-lg font-bold text-white hover:bg-brand-navy/90"
-            >
-              See what&apos;s ending near you
-            </Link>
+      <section className="relative isolate w-full overflow-hidden">
+        <NeighborhoodIllustration className="absolute inset-x-0 bottom-0 -z-10 h-45 w-full md:h-80" />
+        <div className="mx-auto w-full max-w-304 px-4 pt-8 pb-36 md:px-8 md:pt-12 md:pb-60">
+          <div className="max-w-160">
+            <h1 className="font-display text-[38px] leading-[1.04] font-extrabold tracking-tight text-brand-navy md:text-[56px]">
+              Life&apos;s leftovers, auctioned locally.
+            </h1>
+            <p className="mt-4 text-lg text-brand-navy md:text-[22px]">
+              Too good to toss. Not worth shipping.
+            </p>
+            <p className="mt-2 text-[15px] text-brand-ink-muted md:text-[17px]">
+              Auctions start at $1, end every Sunday night, and get picked up nearby. Free to sell.
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link
+                href="/sell"
+                className="inline-flex h-14 items-center justify-center rounded-xl bg-brand-tomato-strong px-7 text-lg font-bold text-white hover:bg-brand-tomato-deep"
+              >
+                Sell something
+              </Link>
+              <Link
+                href="/browse"
+                className="inline-flex h-14 items-center justify-center rounded-xl bg-brand-navy px-7 text-lg font-bold text-white hover:bg-brand-navy/90"
+              >
+                See what&apos;s ending near you
+              </Link>
+            </div>
           </div>
         </div>
-        <NeighborhoodIllustration className="h-auto w-full min-w-0 flex-[1_1_420px] md:max-h-95" />
       </section>
 
       <section aria-labelledby="ending" className="mx-auto w-full max-w-304 px-4 pt-10 md:px-8">

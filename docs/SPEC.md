@@ -36,6 +36,7 @@ These are settled. Change them only on purpose, and add a new row when you do.
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Nov 28, 2026 | The landing hero's picture became a full-width backdrop behind the headline: a retro suburban street (pitched roofs, round trees, a mailbox, a box of leftovers on the lawn, downtown on the horizon) in pale brand tints with soft navy outlines. The "no slanted elements" rule now says illustrations may draw real-world shapes like pitched roofs | The owner's review (Nov 28): the stepped flat roofs read like building blocks; the rule was meant for the interface, not drawings |
 | Nov 28, 2026 | Launch metrics live in two places. The admin area's **Launch metrics** tab computes them per Closing Night straight from the database (listings, sold, sell-through over ended auctions, bidders per item, winning bids, money collected, sellers and repeat sellers), so they work locally and cost nothing. In production the server also sends four PostHog events (`listing_posted`, `bid_placed`, `auction_closed`, `order_paid`) carrying only ids, counts and amounts, with no person profiles, for the PostHog launch dashboard | Server events count even when a browser blocks trackers, and nothing personal leaves the site. The database page is the source of truth if the two ever disagree |
 | Nov 28, 2026 | Payout rules reviewed with the app complete and kept: payouts every 2 weeks (a weekly run pays each seller at most every 14 days), a $15 minimum (smaller balances roll over), a 3-day settle wait before a sale's money is paid out, and payment protection releasing 72 hours after the agreed pickup time | The owner's review (Nov 28): Stripe charges per payout and per active seller a month, so fewer, larger payouts keep costs down |
 | Nov 28, 2026 | The load test (`pnpm test:load`, local only, about 20 seconds) runs a full 120-item Closing Night and a 160-item overflow night on 2031 dates, 400 bidders placing 1,600 bids 50 at a time, then closes every auction twice concurrently and charges every order twice. It checks one slot per item (overflow shares minutes, two at most), consistent leaders and prices, one order per auction and one payment per order. First run: about 2 s to join, 10 s for bids, 2.5 s to close, 1.5 s to charge | The spec's 150-item night with room to spare; racing closers stand in for the timer and the sweep |
@@ -235,7 +236,7 @@ Locked Nov 13, 2026 from Scott's brand spec and design board. The written spec b
 **Rules:**
 
 - **No italics** anywhere: UI, wordmark or badges.
-- **No slanted or angled elements:** dividers, cards, badges and stickers sit square on the grid. The logo's three spark rays are the one exception.
+- **No slanted or angled elements:** dividers, cards, badges and stickers sit square on the grid. The logo's three spark rays are the one exception. Illustrations may draw real-world shapes (a pitched roof, a curving street); nothing in the interface tilts.
 - **Quiet UI:** no loud promo banners or clutter. Item photos and "Why it's here" backstories carry the personality.
 
 ### Colors
