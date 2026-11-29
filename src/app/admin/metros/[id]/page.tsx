@@ -38,6 +38,8 @@ async function Metro({ params }: Pick<PageProps<"/admin/metros/[id]">, "params">
             : "."}
         </p>
         <MetroForm
+          // A fresh form when the saved values change (see the Sell review page's key).
+          key={JSON.stringify(metro)}
           values={{
             id: metro.id,
             name: metro.name,

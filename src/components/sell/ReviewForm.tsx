@@ -89,8 +89,11 @@ export function ReviewForm({
   turnstileSiteKey,
   canRemovePhotos,
   pickupWindowsHint,
+  fastClock = false,
 }: {
   listingId: string;
+  /** Dev fast clock: say that the chosen night is ignored (never true in production). */
+  fastClock?: boolean;
   mode: "post" | "edit" | "relist";
   canRemovePhotos: boolean;
   /** Says where preselected windows came from ("Same times as your last listing…"). */
@@ -552,6 +555,13 @@ export function ReviewForm({
         </div>
       </div>
       {err("pickupZip")}
+      {fastClock && closingNights ? (
+        <p className="rounded-xl bg-brand-mustard/30 px-3 py-2 text-sm text-brand-navy">
+          <strong>Test clock is on</strong> (FAST_CLOCK=1): this auction ends a few minutes after
+          you save, whatever night you pick. Set FAST_CLOCK=0 in .env.local and restart to use real
+          dates.
+        </p>
+      ) : null}
 
       <div>
         <Label htmlFor="pickupAddress" className={fieldLabel}>

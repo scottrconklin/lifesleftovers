@@ -234,6 +234,9 @@ test.describe("selling", () => {
     await page.goto("/sell?start=1");
     await addPhotos(page, "photo", 1);
     await continueToReview(page);
+    // Change the suggested category: coming back to the form by a link must show what was saved,
+    // not what the form first opened with.
+    await page.getByLabel("Category").selectOption({ label: "Crafts & Hobbies" });
     await page.getByLabel("Pickup zip").fill("77494");
     await postIt(page);
     await expect(page.getByText("Posted! It's live now.")).toBeVisible();
@@ -241,10 +244,13 @@ test.describe("selling", () => {
 
     await page.getByRole("link", { name: "Edit listing" }).click();
     await expect(page.getByRole("heading", { name: "Edit your listing" })).toBeVisible();
+    await expect(page.getByLabel("Category")).toHaveValue("crafts-hobbies");
+    await expect(page.getByLabel("Condition")).toHaveValue("good");
     await page.getByLabel("Title").fill("Red toolbox with tray");
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page.getByText("Changes saved.")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Red toolbox with tray" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Details" })).toContainText("lift-out tray");
 
     const visitor = await browser.newPage();
     await visitor.goto(listingUrl);

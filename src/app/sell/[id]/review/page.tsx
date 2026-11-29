@@ -6,6 +6,7 @@ import { ReviewForm, type ReviewValues } from "@/components/sell/ReviewForm";
 import { SellHeader } from "@/components/sell/SellHeader";
 import { marketplaceConfig } from "@/config/marketplace";
 import { editPermissions } from "@/lib/listing-rules";
+import { fastClockOn } from "@/server/auctions/schedule";
 import { requireStep } from "@/server/auth/session";
 import { findZip } from "@/server/geo/places";
 import { closingNightOptions, metroSchedule } from "@/server/listings/metro-schedule";
@@ -101,6 +102,10 @@ async function Review({ params, searchParams }: PageProps<"/sell/[id]/review">) 
         closeHref={mode === "post" ? "/account/listings" : `/listings/${id}`}
       />
       <ReviewForm
+        // Next keeps a visited page's client state around, so coming back to this form by a link
+        // would show the old dropdown choices (a select ignores a changed defaultValue). A key
+        // from the saved values starts a fresh form whenever they differ from last time.
+        key={JSON.stringify([mode, values])}
         listingId={id}
         mode={mode}
         values={values}
@@ -119,6 +124,7 @@ async function Review({ params, searchParams }: PageProps<"/sell/[id]/review">) 
         turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || null}
         canRemovePhotos={permissions.editEverything}
         pickupWindowsHint={windowsHint}
+        fastClock={fastClockOn()}
       />
     </>
   );
