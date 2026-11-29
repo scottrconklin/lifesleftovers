@@ -110,159 +110,188 @@ const SKYLINE: Array<[number, number, number]> = [
 export function NeighborhoodIllustration({ className }: { className?: string }) {
   return (
     <svg
-      viewBox="0 0 1600 360"
+      viewBox="0 0 1600 480"
       preserveAspectRatio="xMidYMax slice"
       className={className}
       aria-hidden="true"
       focusable="false"
     >
-      <circle cx={1330} cy={112} r={44} fill="#F5B82E" fillOpacity={0.3} />
-      <Cloud x={230} y={96} s={1} />
-      <Cloud x={980} y={56} s={0.8} />
-      <Cloud x={1420} y={82} s={1.1} />
+      {/* High sky: only on the right (and far left), clear of the headline and buttons. */}
+      <Cloud x={80} y={110} s={0.5} />
+      <Cloud x={1010} y={70} s={0.7} />
+      <Cloud x={1270} y={40} s={0.9} />
+      <Cloud x={1530} y={120} s={0.6} />
 
-      <g fill="#E9DFCE">
-        {SKYLINE.map(([x, w, h]) => (
-          <rect key={x} x={x} y={GROUND - h} width={w} height={h} rx={2} />
-        ))}
-        <rect x={1053} y={GROUND - 172} width={4} height={24} />
-      </g>
+      <g transform="translate(0 120)">
+        <circle cx={1330} cy={112} r={44} fill="#F5B82E" fillOpacity={0.3} />
+        <Cloud x={980} y={56} s={0.8} />
+        <Cloud x={1112} y={104} s={0.6} />
+        <Cloud x={1420} y={82} s={1.1} />
 
-      {/* Lawn, sidewalk and a gently curving street. */}
-      <rect x={0} y={GROUND - 6} width={1600} height={80} fill="#DDE5D2" />
-      <path
-        d="M0 318 C300 304 520 336 800 330 S1300 314 1600 324"
-        fill="none"
-        stroke="#EEE6D8"
-        strokeWidth={12}
-      />
-      <path
-        d="M0 326 C300 312 520 344 800 338 S1300 322 1600 332 L1600 360 L0 360 Z"
-        fill="#E5DDCF"
-      />
-      <path
-        d="M0 343 C300 329 520 361 800 355 S1300 339 1600 349"
-        fill="none"
-        stroke="#FFFFFF"
-        strokeWidth={3}
-        strokeDasharray="18 24"
-        strokeLinecap="round"
-      />
-
-      <g stroke={INK} strokeOpacity={0.28} strokeWidth={2.5} strokeLinejoin="round">
-        <House
-          x={30}
-          w={150}
-          h={92}
-          roofH={46}
-          body={TINT.mustard}
-          roof={ROOF.tomato}
-          door={ROOF.navy}
-          doorAt={0.42}
-        />
-        <Tree x={196} r={24} h={52} />
-        <House
-          x={222}
-          w={120}
-          h={110}
-          roofH={54}
-          body={TINT.navy}
-          roof={ROOF.navy}
-          door={ROOF.tomato}
-          chimney
-        />
-        <Lamp x={360} />
-        <House
-          x={392}
-          w={176}
-          h={86}
-          roofH={40}
-          body={TINT.white}
-          roof={ROOF.avocado}
-          door={ROOF.mustard}
-          doorAt={0.3}
-          garage
-        />
-        <Tree x={590} r={26} h={58} />
-        <House
-          x={616}
-          w={134}
-          h={104}
-          roofH={52}
-          body={TINT.tomato}
-          roof={ROOF.navy}
-          door={ROOF.avocado}
-          chimney
-        />
-
-        {/* A picket fence and the mailbox, with its flag up. */}
-        <g fill={TINT.white}>
-          <rect x={604} y={300} width={170} height={5} rx={2} />
-          {Array.from({ length: 12 }, (_, i) => (
-            <rect key={i} x={608 + i * 14} y={292} width={7} height={20} rx={3.5} />
+        <g fill="#E9DFCE">
+          {SKYLINE.map(([x, w, h]) => (
+            <rect key={x} x={x} y={GROUND - h} width={w} height={h} rx={2} />
           ))}
+          <rect x={1053} y={GROUND - 172} width={4} height={24} />
         </g>
-        <rect x={800} y={278} width={6} height={38} rx={2} fill="#D6C2A2" />
-        <rect x={784} y={262} width={38} height={20} rx={10} fill={TINT.navy} />
-        <rect x={822} y={250} width={4} height={20} rx={1} fill="#E58C77" />
-        <rect x={822} y={250} width={13} height={8} rx={1} fill="#E58C77" />
 
-        <House
-          x={868}
-          w={150}
-          h={96}
-          roofH={48}
-          body={TINT.avocado}
-          roof={ROOF.tomato}
-          door={ROOF.navy}
-          doorAt={0.35}
+        {/* Lawn, sidewalk and a gently curving street. */}
+        <rect x={0} y={GROUND - 6} width={1600} height={80} fill="#DDE5D2" />
+        <path
+          d="M0 318 C300 304 520 336 800 330 S1300 314 1600 324"
+          fill="none"
+          stroke="#EEE6D8"
+          strokeWidth={12}
         />
-        {/* A box of leftovers on the lawn, a lamp poking out. */}
-        <path d="M974 266 L992 266 L996 280 L970 280 Z" fill={TINT.mustard} />
-        <rect x={981} y={280} width={4} height={12} fill="#D6C2A2" />
-        <rect x={958} y={288} width={50} height={26} rx={3} fill="#EBD5B0" />
-        <rect x={958} y={288} width={50} height={7} rx={2} fill="#E2C89D" />
-
-        <Tree x={1042} r={22} h={50} />
-        <House
-          x={1068}
-          w={126}
-          h={112}
-          roofH={56}
-          body={TINT.mustard}
-          roof={ROOF.navy}
-          door={ROOF.tomato}
+        <path
+          d="M0 326 C300 312 520 344 800 338 S1300 322 1600 332 L1600 360 L0 360 Z"
+          fill="#E5DDCF"
         />
-        <Tree x={1222} r={25} h={56} />
-        <House
-          x={1250}
-          w={166}
-          h={88}
-          roofH={42}
-          body={TINT.navy}
-          roof={ROOF.avocado}
-          door={ROOF.mustard}
-          doorAt={0.28}
-          garage
-        />
-        <Lamp x={1436} />
-        <House
-          x={1462}
-          w={132}
-          h={100}
-          roofH={50}
-          body={TINT.tomato}
-          roof={ROOF.mustard}
-          door={ROOF.avocado}
-          chimney
+        <path
+          d="M0 343 C300 329 520 361 800 355 S1300 339 1600 349"
+          fill="none"
+          stroke="#FFFFFF"
+          strokeWidth={3}
+          strokeDasharray="18 24"
+          strokeLinecap="round"
         />
 
-        {/* Shrubs along the house fronts. */}
-        <g fill="#C2D3B6">
-          <ellipse cx={58} cy={292} rx={18} ry={10} />
-          <ellipse cx={530} cy={292} rx={16} ry={9} />
-          <ellipse cx={1150} cy={292} rx={18} ry={10} />
-          <ellipse cx={1560} cy={292} rx={16} ry={9} />
+        <g stroke={INK} strokeOpacity={0.28} strokeWidth={2.5} strokeLinejoin="round">
+          <House
+            x={30}
+            w={150}
+            h={92}
+            roofH={46}
+            body={TINT.mustard}
+            roof={ROOF.tomato}
+            door={ROOF.navy}
+            doorAt={0.42}
+          />
+          <Tree x={196} r={24} h={52} />
+          <House
+            x={222}
+            w={120}
+            h={110}
+            roofH={54}
+            body={TINT.navy}
+            roof={ROOF.navy}
+            door={ROOF.tomato}
+            chimney
+          />
+          <Lamp x={360} />
+          <House
+            x={392}
+            w={176}
+            h={86}
+            roofH={40}
+            body={TINT.white}
+            roof={ROOF.avocado}
+            door={ROOF.mustard}
+            doorAt={0.3}
+            garage
+          />
+          <Tree x={590} r={26} h={58} />
+          <House
+            x={616}
+            w={134}
+            h={104}
+            roofH={52}
+            body={TINT.tomato}
+            roof={ROOF.navy}
+            door={ROOF.avocado}
+            chimney
+          />
+
+          {/* A picket fence and the mailbox, with its flag up. */}
+          <g fill={TINT.white}>
+            <rect x={604} y={300} width={170} height={5} rx={2} />
+            {Array.from({ length: 12 }, (_, i) => (
+              <rect key={i} x={608 + i * 14} y={292} width={7} height={20} rx={3.5} />
+            ))}
+          </g>
+          <rect x={800} y={278} width={6} height={38} rx={2} fill="#D6C2A2" />
+          <rect x={784} y={262} width={38} height={20} rx={10} fill={TINT.navy} />
+          <rect x={822} y={250} width={4} height={20} rx={1} fill="#E58C77" />
+          <rect x={822} y={250} width={13} height={8} rx={1} fill="#E58C77" />
+
+          <House
+            x={868}
+            w={150}
+            h={96}
+            roofH={48}
+            body={TINT.avocado}
+            roof={ROOF.tomato}
+            door={ROOF.navy}
+            doorAt={0.35}
+          />
+          {/* A box of leftovers on the lawn, a lamp poking out. */}
+          <path d="M974 266 L992 266 L996 280 L970 280 Z" fill={TINT.mustard} />
+          <rect x={981} y={280} width={4} height={12} fill="#D6C2A2" />
+          <rect x={958} y={288} width={50} height={26} rx={3} fill="#EBD5B0" />
+          <rect x={958} y={288} width={50} height={7} rx={2} fill="#E2C89D" />
+
+          <Tree x={1042} r={22} h={50} />
+          <House
+            x={1068}
+            w={126}
+            h={112}
+            roofH={56}
+            body={TINT.mustard}
+            roof={ROOF.navy}
+            door={ROOF.tomato}
+          />
+          <Tree x={1222} r={25} h={56} />
+          <House
+            x={1250}
+            w={166}
+            h={88}
+            roofH={42}
+            body={TINT.navy}
+            roof={ROOF.avocado}
+            door={ROOF.mustard}
+            doorAt={0.28}
+            garage
+          />
+          <Lamp x={1436} />
+          <House
+            x={1462}
+            w={132}
+            h={100}
+            roofH={50}
+            body={TINT.tomato}
+            roof={ROOF.mustard}
+            door={ROOF.avocado}
+            chimney
+          />
+
+          {/* Shrubs along the house fronts. */}
+          <g fill="#C2D3B6">
+            <ellipse cx={58} cy={292} rx={18} ry={10} />
+            <ellipse cx={404} cy={292} rx={14} ry={8} />
+            <ellipse cx={1150} cy={292} rx={18} ry={10} />
+            <ellipse cx={1560} cy={292} rx={16} ry={9} />
+          </g>
+
+          {/* A garage sale sign on the lawn, in front of the garage. */}
+          <rect x={478} y={292} width={5} height={26} rx={2} fill="#D6C2A2" />
+          <rect x={530} y={292} width={5} height={26} rx={2} fill="#D6C2A2" />
+          <rect x={468} y={258} width={78} height={38} rx={4} fill="#FFFFFF" />
+          <g
+            fill="#C43E2A"
+            stroke="none"
+            fontFamily="var(--font-display), sans-serif"
+            fontSize={13}
+            fontWeight={800}
+            letterSpacing={1}
+            textAnchor="middle"
+          >
+            <text x={507} y={274}>
+              GARAGE
+            </text>
+            <text x={507} y={290}>
+              SALE
+            </text>
+          </g>
         </g>
       </g>
     </svg>
