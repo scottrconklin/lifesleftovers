@@ -32,8 +32,10 @@ async function Metro({ params }: Pick<PageProps<"/admin/metros/[id]">, "params">
     <>
       <AdminSection title={metro.name}>
         <p className="text-sm text-brand-ink-muted">
-          {metro.liveListings} live listings · {metro.waiting} waiting · {metro.zipCount} zips.
-          Opening it starts auctions for listings saved while it waited.
+          {metro.liveListings} live listings · {metro.zipCount} zips
+          {metro.createdAutomatically
+            ? ". Made automatically for the first member here; rename it or add areas anytime."
+            : "."}
         </p>
         <MetroForm
           values={{

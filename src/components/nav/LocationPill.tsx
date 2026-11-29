@@ -5,7 +5,7 @@ import { getViewerLocation } from "@/server/geo/viewer-location";
 export async function LocationPill() {
   const location = await getViewerLocation();
   if (!location) return <LocationMenu label="Set your location" current={null} />;
-  const name = location.place.area?.name ?? location.zip;
+  const name = location.place.area?.name ?? location.place.placeName ?? location.zip;
   return (
     <LocationMenu
       label={`${name} · ${location.radiusMiles} mi`}

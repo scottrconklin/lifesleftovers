@@ -6,7 +6,7 @@ import { ListingCard, ListingCardSkeleton } from "@/components/listings/ListingC
 import { LocationPicker } from "@/components/location/LocationPicker";
 import { RadiusNotice } from "@/components/location/RadiusNotice";
 import { RadiusSlider } from "@/components/location/RadiusSlider";
-import { NotOpenScreen } from "@/components/not-open/NotOpenScreen";
+import { ElsewhereStrip } from "@/components/landing/ElsewhereStrip";
 import { chooseRadius, radiusNotice } from "@/lib/radius";
 import { localParts } from "@/lib/time";
 import {
@@ -19,10 +19,9 @@ import {
   type WallQuery,
 } from "@/lib/wall";
 import { nextClosingNight } from "@/server/auctions/closing-night-view";
-import { getViewer } from "@/server/auth/session";
-import { waitlistCount } from "@/server/geo/places";
-import { getViewerLocation, type ViewerLocation } from "@/server/geo/viewer-location";
-import { liveListingCount, nearbyLiveListings } from "@/server/listings/repo";
+import { getViewerLocation } from "@/server/geo/viewer-location";
+import { liveStrip } from "@/server/listings/landing";
+import { nearbyLiveListings } from "@/server/listings/repo";
 import { WallBanner } from "./WallBanner";
 import { WallFilterPanel, WallSortSelect } from "./WallControls";
 
@@ -85,11 +84,13 @@ async function WallContent({
       </section>
     );
   }
+  // Every real zip has a metro (findZip makes one for a zip outside them all).
   const metro = location.place.metro;
-  if (!metro || metro.status !== "open") return <NotOpenHere location={location} />;
+  if (!metro) return <LocationPicker title="Where are you browsing from?" />;
+  const placeName = location.place.area?.name ?? location.place.placeName ?? location.zip;
 
   const [nearby, night] = await Promise.all([
-    nearbyLiveListings(location.zip, metro.id),
+    nearbyLiveListings(location.zip),
     nextClosingNight(metro.id),
   ]);
   const matching = nearby.filter((l) => matchesWall(l, query));
@@ -118,7 +119,7 @@ async function WallContent({
           night={night}
           timeZone={metro.timeZone}
           auctionCount={nearby.filter((l) => l.miles <= choice.radiusMiles).length}
-          areaName={location.place.area?.name ?? null}
+          areaName={location.place.area?.name ?? location.place.placeName}
           now={now}
         />
       ) : null}
@@ -202,13 +203,18 @@ async function WallContent({
               after more listings go up.
             </EmptyState>
           ) : (
-            <EmptyState
-              title="Nothing near you yet"
-              action={{ href: "/sell", label: "Sell something" }}
-            >
-              No auctions within {choice.radiusMiles} miles right now. Be the first: listing is
-              free.
-            </EmptyState>
+            <>
+              <EmptyState
+                title={`Nothing for sale near ${placeName} yet`}
+                action={{ href: "/sell", label: "Sell something" }}
+              >
+                No auctions within {choice.radiusMiles} miles right now. Be the first: listing is
+                free, and it goes live right away.
+              </EmptyState>
+              <Suspense fallback={null}>
+                <LiveElsewhere />
+              </Suspense>
+            </>
           )}
         </div>
       </div>
@@ -216,21 +222,15 @@ async function WallContent({
   );
 }
 
-async function NotOpenHere({ location }: { location: ViewerLocation }) {
-  const metro = location.place.metro;
-  const [viewer, waiting, listingCount] = await Promise.all([
-    getViewer(),
-    metro ? waitlistCount(metro.id) : Promise.resolve(0),
-    metro ? liveListingCount(metro.id) : Promise.resolve(0),
-  ]);
+/** Under "Nothing for sale near you yet": real auctions from elsewhere, labeled as elsewhere. */
+async function LiveElsewhere() {
+  const { listings } = await liveStrip(null);
   return (
-    <NotOpenScreen
-      metro={metro}
-      zip={location.zip}
-      waitingCount={waiting}
-      listingCount={listingCount}
-      signedIn={Boolean(viewer)}
-      turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || null}
-    />
+    <div className="pt-4">
+      <ElsewhereStrip
+        listings={listings.slice(0, 4)}
+        note="Not near you, but this is what it looks like. Yours could be the first one here."
+      />
+    </div>
   );
 }

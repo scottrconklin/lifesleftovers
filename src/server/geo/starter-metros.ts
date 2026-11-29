@@ -23,7 +23,7 @@ export type StarterMetro = {
   slug: string;
   name: string;
   shortName: string;
-  /** Status when first created. Houston starts "seeding" (not public) until launch. */
+  /** Always "open" now (no waitlists); kept so the loader states it. */
   status: MetroStatus;
   center: { lat: number; lng: number };
   serviceRadiusMiles: number;
@@ -35,7 +35,7 @@ export const STARTER_METROS: StarterMetro[] = [
     slug: "houston",
     name: "Greater Houston",
     shortName: "Houston",
-    status: "seeding",
+    status: "open",
     center: { lat: 29.7604, lng: -95.3698 }, // downtown
     // Reaches The Woodlands, Conroe, Katy, Fulshear, Baytown and League City; not Galveston.
     serviceRadiusMiles: 40,
@@ -74,7 +74,7 @@ export const STARTER_METROS: StarterMetro[] = [
     slug: "austin",
     name: "Austin",
     shortName: "Austin",
-    status: "waitlist",
+    status: "open",
     center: { lat: 30.2672, lng: -97.7431 },
     serviceRadiusMiles: 30,
     areas: [],
@@ -83,7 +83,7 @@ export const STARTER_METROS: StarterMetro[] = [
     slug: "san-antonio",
     name: "San Antonio",
     shortName: "San Antonio",
-    status: "waitlist",
+    status: "open",
     center: { lat: 29.4241, lng: -98.4936 },
     serviceRadiusMiles: 30,
     areas: [],
@@ -92,7 +92,7 @@ export const STARTER_METROS: StarterMetro[] = [
     slug: "dallas-fort-worth",
     name: "Dallas–Fort Worth",
     shortName: "Dallas–Fort Worth",
-    status: "waitlist",
+    status: "open",
     center: { lat: 32.7767, lng: -96.797 }, // downtown Dallas
     serviceRadiusMiles: 45, // reaches Fort Worth (~31 mi) and the suburbs around both
     areas: [],

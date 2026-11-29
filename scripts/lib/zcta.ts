@@ -39,3 +39,18 @@ function isValidCentroid(r: ZipCentroid): boolean {
     Math.abs(r.lng) <= 180
   );
 }
+
+export type ZipPlace = { zip: string; place: string | null; state: string | null; tz: string };
+
+/** Parse the committed "zip,place,state,tz" CSV (scripts/data/build-zip-places.ts). */
+export function parseZipPlacesCsv(text: string): ZipPlace[] {
+  return text
+    .split(/\r?\n/)
+    .slice(1)
+    .filter((l) => l.trim() !== "")
+    .map((line) => {
+      const [zip = "", place = "", state = "", tz = ""] = line.split(",");
+      return { zip, place: place || null, state: state || null, tz };
+    })
+    .filter((r) => /^\d{5}$/.test(r.zip) && r.tz.includes("/"));
+}

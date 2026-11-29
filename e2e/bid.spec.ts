@@ -120,7 +120,7 @@ test("sellers can't bid on their own items, even from another account on the sam
 }) => {
   // A member lists something in Houston: their own item shows no bid bar.
   await signInVerifiedSeller(page);
-  await page.goto("/sell");
+  await page.goto("/sell?start=1");
   await addPhotos(page, "photo", 1);
   await continueToReview(page);
   await page.getByLabel("Pickup zip").fill("77494");

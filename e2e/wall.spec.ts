@@ -31,7 +31,11 @@ test.describe("landing page and home", () => {
       "href",
       "/browse",
     );
-    const strip = page.getByRole("list", { name: "Auctions ending soon" }).getByRole("listitem");
+    // No zip yet: real auctions, labeled with where they are, and a nudge to set a location.
+    await expect(page.getByRole("heading", { name: "What's for sale near you?" })).toBeVisible();
+    const strip = page
+      .getByRole("region", { name: /^Live in .+ right now$/ })
+      .getByRole("listitem");
     await expect(strip.first()).toBeVisible();
     expect(await strip.count()).toBeLessThanOrEqual(8);
     await expect(strip.first()).toContainText(/\d+ bids?/);

@@ -36,6 +36,8 @@ These are settled. Change them only on purpose, and add a new row when you do.
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Nov 29, 2026 | **Sell** opens with a short welcome for anyone who hasn't listed before, signed in or not: the three steps, what you'll need (an email with no password, a one-time phone check, payout details only after the first sale) and a made-up example listing marked EXAMPLE with a dashed border. "Start selling" continues to sign-in, the phone check and photos; people who have listed before go straight to photos. There are no sample listings in anyone's area: an example that looked like a real local auction would mislead buyers | The owner's review: getting a first seller started needs to feel like a few easy steps (the Biddie friction), and an example is easier to copy than instructions |
+| Nov 29, 2026 | **No waitlists: anyone, anywhere in the US, can browse and sell right away.** Every metro is open (the old Austin, San Antonio and Dallas–Fort Worth waitlists included); the waitlist screen, signups, Founding Host form and city pages are gone. The first time a zip outside every metro is used, the site makes a metro centered on it (25-mile reach, named for its town, in its own time zone, default Closing Night) with no admin step. Town names come from GeoNames (CC BY 4.0) and time zones from tz-lookup, loaded by `pnpm db:geo`. Search is by distance across metros. With nothing nearby the wall and home page say so and show real auctions from elsewhere, labeled with where they are | The owner's review: a waitlist makes people wait, and the marketplace has to be kick-started by sellers wherever they are. Closing Night stays Sunday evening in each place's own time zone for now; whether sellers should pick their own end day is the next round's question |
 | Nov 29, 2026 | The location pill opens a sheet on the same page (a panel under the pill on a computer, a sheet from the bottom on a phone) with the distance slider and a new zip or "Use my location"; `/location` stays as a plain-page fallback. A search without a zip asks "Where should we look for “…”?" and runs once a zip is in | The owner's review: going to another page to set a location felt like being sent away |
 | Nov 29, 2026 | Item pages have friendly addresses: `/listings/7K3Q9-kitchenaid-stand-mixer-white`. Every listing gets its 5-character short code when it's created (a database trigger; existing listings were backfilled), the code makes the address unique and the words are only for people. Old `/listings/<id>` links, and old words after a rename, redirect to the current address | The owner's review: a 36-character id in the address bar looked broken and couldn't be read out loud. Reusing the share-link code keeps one code per item |
 | Nov 29, 2026 | One **How it works** page (`/how-it-works`) explains buying, selling, Closing Night, payment protection, costs and safety, opening with a short "why we built this" in place of a separate About page. It's linked from the desktop header (wide screens), the footer, the landing page's steps and Account → Help. The landing footer now appears on it too | The owner's review: the footer's "How it works" only jumped within the signed-out home page, so members had no way to find it |
@@ -398,20 +400,11 @@ People want to join something already running. They should never have to build t
 
 **Our rules:**
 
-1. **We define the geography.** Metros and areas are set up by you in an admin screen (name, center, zip codes, Closing Night time). Users only share a zip code or their location, once.
-2. **A metro opens only when it's stocked.** Houston opens because you seed it. Any new metro stays in "waitlist" status until it has about 50 live listings.
-3. **Browsing always finds something.** If fewer than 12 auctions fall inside the buyer's radius, widen it automatically and say so ("Showing 23 auctions within 30 miles"). Never show zero.
+1. **Users never set up geography.** Starter metros and their areas come from us (admin screen: name, center, reach, Closing Night time). Anywhere else, the site makes a metro by itself the first time someone browses or sells from a zip outside every metro, named for its town ("Los Angeles, CA"), in its own time zone, covering the zips around it. Users only share a zip code or their location, once.
+2. **No waitlists, no approvals (Decisions log, Nov 29, 2026).** Every metro is open from the start. Anyone anywhere in the US can list today, and the listing goes live right away, with or without buyers yet. Kick-starting a place is the sellers' job, and nothing stands in their way.
+3. **Browsing always finds something.** If fewer than 12 auctions fall inside the buyer's radius, widen it automatically and say so ("Showing 23 auctions within 30 miles"). Search is by distance, whichever metro an item is in.
 4. **No invite codes or private groups.** Everyone nearby is in automatically.
-
-**Someone outside an open metro sees, instead of an empty screen:**
-
-- The live Houston wall as a "see how it works" preview, clearly labeled.
-- Their city's progress: "Austin: 37 neighbors waiting, 21 of 50 listings to open."
-- **List anyway:** their listings are saved and go live on their city's first Closing Night.
-- **Open your city:** apply to be a Founding Host (see Promotion and growth).
-- A one-tap "Tell me when it opens" email or push signup.
-
-**Metro statuses in the admin:** Waitlist (collecting signups and saved listings) → Seeding (Founding Host listing; not public) → Open (Closing Nights run).
+5. **Never pretend something is local.** With nothing nearby, say so plainly ("Nothing for sale near Los Angeles yet"), invite them to be the first seller, and show real auctions from elsewhere under a heading that says where they are ("Live in Houston right now"), with no distances on them. Visitors who haven't shared a zip see the same labeled auctions and a "Set your location" prompt.
 
 ## Seeding inventory: more is better
 
@@ -812,7 +805,7 @@ Growth comes from a full wall on day one, easy-to-share auction links, and a wee
 - Downsizing, moving and estate-cleanout circles
 - Community boards at coffee shops and hardware stores: a flyer with a QR code
 
-**Founding Hosts for new cities.** Friends and family elsewhere apply to open their city. A city opens once its host commits 50 listings. Hosts get a free Garage Pass for life and a Founding Host badge. A waitlist shows which cities want it next.
+**First sellers in new places.** There's nothing to apply for: anyone can start selling in their town today, and the site sets the place up on its own. Friends and family elsewhere are the obvious first sellers; the admin Metros list shows which places were made automatically and how many live listings each has.
 
 **Share links that sell themselves.** Every auction gets a short link on your own domain (for example `yourdomain.com/a/7K3Q`). Pasted into Facebook, a text or Nextdoor, it shows the photo, current bid and "Ends Sun 7:42 pm." One tap shares it from the listing.
 

@@ -1,8 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signInWithEmailLink, uniqueEmail } from "./helpers/accounts";
+import { signInWithEmailLink } from "./helpers/accounts";
 
-// Milestone 2: metros, areas and location. Needs the local stack with `pnpm db:seed`
-// (geography loaded, Houston open, fake waitlist signups).
+// Metros, areas and location. Needs the local stack with `pnpm db:seed` (geography loaded).
 
 /** The location pill in the top bar ("Katy · 15 mi"); it opens the location sheet. */
 function pill(page: Page, text: string | RegExp) {
@@ -15,15 +14,6 @@ async function browseFromZip(page: Page, zip: string) {
   await page.goto("/browse");
   await page.getByLabel("Zip code").fill(zip);
   await page.getByRole("button", { name: "Show auctions" }).click();
-}
-
-function neighborsWaiting(page: Page) {
-  return page.getByRole("heading", { name: /neighbors? waiting|first neighbor/ });
-}
-
-async function waitingCount(page: Page): Promise<number> {
-  const text = (await neighborsWaiting(page).textContent()) ?? "";
-  return Number(/(\d+)/.exec(text)?.[1] ?? 0);
 }
 
 test.describe("choosing where to browse", () => {
@@ -118,71 +108,52 @@ test.describe("choosing where to browse", () => {
   });
 });
 
-test.describe("cities that aren't open", () => {
-  test("shows the waitlist screen with the neighbor count and listing progress", async ({
+test.describe("anywhere in the US (no waitlists)", () => {
+  test("a zip far from every city gets a place of its own and an honest, useful wall", async ({
     page,
   }) => {
-    await browseFromZip(page, "78701");
-    await expect(page.getByRole("heading", { name: "Austin isn't open yet" })).toBeVisible();
-    await expect(neighborsWaiting(page)).toBeVisible();
-    expect(await waitingCount(page)).toBeGreaterThanOrEqual(37); // seeded
-    await expect(page.getByRole("progressbar", { name: "Listings to open Austin" })).toBeVisible();
-    await expect(page.getByText("of 50")).toBeVisible();
-    await expect(page.getByRole("link", { name: "List anyway" })).toHaveAttribute("href", "/sell");
-  });
-
-  test("signs up for 'Tell me when it opens' and the count goes up", async ({ page }) => {
-    await browseFromZip(page, "78701");
-    const before = await waitingCount(page);
-    await page.getByRole("button", { name: "Tell me when it opens" }).click();
-    await page.getByLabel("Email").fill(uniqueEmail());
-    await expect(page.getByTestId("captcha-token")).not.toHaveValue("", { timeout: 15_000 });
-    await page.getByRole("button", { name: "Notify me" }).click();
+    await browseFromZip(page, "59801"); // Missoula, Montana
+    await expect(pill(page, "Missoula · 15 mi")).toBeVisible();
     await expect(
-      page.getByText("You're on the list. We'll email you when Austin opens."),
+      page.getByRole("heading", { name: "Nothing for sale near Missoula yet" }),
     ).toBeVisible();
-    await expect.poll(() => waitingCount(page)).toBeGreaterThan(before);
+    await expect(page.getByRole("link", { name: "Sell something" }).first()).toHaveAttribute(
+      "href",
+      "/sell",
+    );
+    // Real auctions from elsewhere, labeled as elsewhere, with no distance on them.
+    const elsewhere = page.getByRole("region", { name: /^Live in .+ right now$/ });
+    await expect(elsewhere).toBeVisible();
+    await expect(elsewhere.getByRole("listitem").first()).not.toContainText(/\d+ mi · /);
+    await expect(page.getByText(/isn't open yet|waitlist/i)).toHaveCount(0);
   });
 
-  test("takes Founding Host interest", async ({ page }) => {
-    await browseFromZip(page, "78205"); // San Antonio
-    await expect(page.getByRole("heading", { name: "San Antonio isn't open yet" })).toBeVisible();
-    await page.getByRole("button", { name: "Open your city: become a Founding Host" }).click();
-    await page.getByLabel("Email").fill(uniqueEmail());
-    await expect(page.getByTestId("captcha-token")).not.toHaveValue("", { timeout: 15_000 });
-    await page.getByRole("button", { name: "I'd like to host" }).click();
+  test("cities that used to have a waitlist are simply open", async ({ page }) => {
+    await browseFromZip(page, "78701"); // Austin
+    await expect(pill(page, "Austin · 15 mi")).toBeVisible();
+    await expect(page.getByText(/isn't open yet/)).toHaveCount(0);
+  });
+
+  test("the home page asks for a zip first, then is honest about what's near", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "What's for sale near you?" })).toBeVisible();
+    await expect(page.getByRole("region", { name: /^Live in .+ right now$/ })).toBeVisible();
+    await page.getByRole("main").getByRole("button", { name: "Set your location" }).click();
+    const sheet = page.getByRole("dialog", { name: "Your location" });
+    await sheet.getByLabel("Zip code").fill("59801");
+    await sheet.getByRole("button", { name: "Show auctions" }).click();
+    await expect(sheet).toBeHidden();
     await expect(
-      page.getByText("Thanks! We'll be in touch about opening San Antonio."),
+      page.getByRole("heading", { name: "Nothing for sale near Missoula yet" }),
     ).toBeVisible();
-  });
 
-  test("signed-in members join with one tap", async ({ page }) => {
-    await signInWithEmailLink(page);
-    await browseFromZip(page, "75201"); // Dallas
-    await expect(
-      page.getByRole("heading", { name: "Dallas–Fort Worth isn't open yet" }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Tell me when it opens" }).click();
-    await expect(
-      page.getByText("You're on the list. We'll email you when Dallas–Fort Worth opens."),
-    ).toBeVisible();
-  });
-
-  test("places outside every metro get a waitlist too", async ({ page }) => {
-    await browseFromZip(page, "10001"); // New York
-    await expect(page.getByRole("heading", { name: "We're not in your area yet" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "List anyway" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Tell me when it opens" })).toBeVisible();
-  });
-
-  test("each city has a shareable page; open cities go to the wall", async ({ page }) => {
-    await page.goto("/cities/austin");
-    await expect(page.getByRole("heading", { name: "Austin isn't open yet" })).toBeVisible();
-    await page.goto("/cities/houston");
-    await expect(page).toHaveURL(/\/$/); // Home: the landing page, signed out
-    // Streamed pages can't change their status after the shell is sent, so check what shows.
-    await page.goto("/cities/atlantis");
-    await expect(page.getByText("This page could not be found.")).toBeVisible();
+    await page
+      .getByRole("banner")
+      .getByRole("button", { name: /Browsing near/ })
+      .click();
+    await sheet.getByLabel("Zip code").fill("77494");
+    await sheet.getByRole("button", { name: "Show auctions" }).click();
+    await expect(page.getByRole("heading", { name: /^Ending \w+ near you$/ })).toBeVisible();
   });
 });
 

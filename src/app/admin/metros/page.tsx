@@ -10,8 +10,6 @@ import { DEFAULT_SCHEDULE } from "@/server/geo/starter-metros";
 
 export const metadata: Metadata = { title: "Metros · Admin", robots: { index: false } };
 
-const STATUS = { waitlist: "Waitlist", seeding: "Seeding", open: "Open" } as const;
-
 /** Every metro at a glance, and a form to add one. */
 export default function AdminMetrosPage() {
   return (
@@ -40,8 +38,8 @@ async function Metros() {
                   {m.name}
                 </Link>
                 <p className="text-sm text-brand-ink-muted">
-                  {STATUS[m.status]} · {m.liveListings} live listings (opens at {m.listingsToOpen})
-                  · {m.waiting} waiting · {m.zipCount} zips
+                  {m.liveListings} live listings · {m.zipCount} zips
+                  {m.createdAutomatically ? " · made automatically" : ""}
                 </p>
               </div>
             </li>
@@ -54,7 +52,7 @@ async function Metros() {
             id: null,
             name: "",
             shortName: "",
-            status: "waitlist",
+            status: "open",
             centerZip: "",
             serviceRadiusMiles: 40,
             timeZone: DEFAULT_SCHEDULE.timeZone,

@@ -129,8 +129,13 @@ export const marketplaceConfig = {
   },
 
   metros: {
-    /** A waitlist metro opens once it has about this many live listings. */
+    /** Unused since every metro is open (Decisions log, Nov 29, 2026); kept for the column. */
     listingsToOpen: 50,
+    /**
+     * The first zip used outside every metro gets a metro of its own, centered there, covering
+     * zips this close that have no metro yet ("Los Angeles, CA").
+     */
+    automaticServiceRadiusMiles: 25,
   },
 
   listings: {

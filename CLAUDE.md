@@ -86,7 +86,7 @@ Listing photos: the phone prepares them (`src/lib/client/prepare-photo.ts`), the
 - Never log card data, full addresses, phone numbers or auth tokens.
 
 **Product rules that are easy to get wrong**
-- Users never create neighborhoods or geography. Metros and areas are admin-defined. No empty screens: auto-widen the radius when results are few; cities that aren't open show the waitlist screen.
+- Users never create neighborhoods or geography. Starter metros and areas are admin-defined; anywhere else the site makes a metro by itself from the zip data (`findZip` in `src/server/geo/places.ts`). No waitlists: every metro is open and anyone can list anywhere. No empty screens: auto-widen the radius when results are few; with nothing nearby, say so, invite them to sell, and show auctions from elsewhere labeled with where they are (never as local).
 - Browsing needs no account. Phone check and card come at the first bid; phone check at the first listing; payout setup after the first sale.
 - Unsold auctions relist (per the seller's choice); they are never extended past the soft close.
 - Lots: one auction, one winner, no splitting. Free items: highest bid wins if anyone bids, otherwise a random draw among "I want it" taps.
@@ -114,4 +114,4 @@ Listing photos: the phone prepares them (`src/lib/client/prepare-photo.ts`), the
 
 ## Out of scope for V1 (don't build unless asked)
 
-Shipping, Buy It Now, native apps, dark mode, seller subscriptions and boosts, multiple metros beyond the waitlist flow, the seller "pickup day" option (V1.1), and any code from the owner's existing company.
+Shipping, Buy It Now, native apps, dark mode, seller subscriptions and boosts, hand-run launches of new metros (they open themselves), the seller "pickup day" option (V1.1), and any code from the owner's existing company.

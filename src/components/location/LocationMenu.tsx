@@ -17,9 +17,12 @@ export type CurrentLocation = { name: string; detail: string; radiusMiles: numbe
 export function LocationMenu({
   label,
   current,
+  variant = "pill",
 }: {
   label: string;
   current: CurrentLocation | null;
+  /** "pill" in the top bar; "button" for a big call to action in a page. */
+  variant?: "pill" | "button";
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   // The sheet's contents exist only while it's open (one zip field on the page at a time).
@@ -35,11 +38,21 @@ export function LocationMenu({
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        aria-label={current ? `Browsing near ${label}. Change location` : "Set your location"}
-        className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-brand-navy bg-white px-3.5 text-sm font-bold text-brand-navy"
+        aria-label={
+          variant === "button"
+            ? undefined
+            : current
+              ? `Browsing near ${label}. Change location`
+              : "Set your location"
+        }
+        className={
+          variant === "button"
+            ? "inline-flex h-12 shrink-0 items-center gap-2 rounded-xl bg-brand-navy px-5 text-base font-bold text-white hover:bg-brand-navy/90"
+            : "inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-brand-navy bg-white px-3.5 text-sm font-bold text-brand-navy"
+        }
       >
         <MapPin aria-hidden="true" className="size-4" />
-        <span className="max-w-36 truncate">{label}</span>
+        <span className={variant === "button" ? undefined : "max-w-36 truncate"}>{label}</span>
       </button>
       <dialog
         ref={dialog}

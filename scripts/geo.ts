@@ -1,6 +1,6 @@
 /**
  * `pnpm db:geo` — load geography reference data into any environment (local, beta, production):
- * every US zip centroid, the starter metros and areas that don't exist yet, and the zip → metro
+ * every US zip centroid with its town and time zone, the starter metros and areas that don't exist yet, and the zip → metro
  * → area mapping. Idempotent, and never changes a metro that already exists (the admin owns it).
  *
  * Uses DATABASE_URL (from .env.local locally; from the environment elsewhere).
@@ -8,10 +8,15 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import postgres from "postgres";
-import { assignZipsToMetros, ensureStarterMetros, loadZipCentroids } from "@/server/geo/load";
+import {
+  assignZipsToMetros,
+  ensureStarterMetros,
+  loadZipCentroids,
+  loadZipPlaces,
+} from "@/server/geo/load";
 import { STARTER_METROS } from "@/server/geo/starter-metros";
 import { loadLocalEnv } from "./lib/local-db";
-import { parseCentroidCsv } from "./lib/zcta";
+import { parseCentroidCsv, parseZipPlacesCsv } from "./lib/zcta";
 
 export async function loadGeography(sql: postgres.Sql): Promise<void> {
   const rows = parseCentroidCsv(
@@ -19,6 +24,11 @@ export async function loadGeography(sql: postgres.Sql): Promise<void> {
   );
   const changed = await loadZipCentroids(sql, rows);
   console.info(`Zip centroids: ${rows.length} in file, ${changed} inserted or updated.`);
+  const places = parseZipPlacesCsv(
+    gunzipSync(readFileSync("data/geo/zip-places.csv.gz")).toString("utf8"),
+  );
+  const named = await loadZipPlaces(sql, places);
+  console.info(`Zip towns and time zones: ${places.length} in file, ${named} updated.`);
 
   const created = await ensureStarterMetros(sql, STARTER_METROS);
   console.info(

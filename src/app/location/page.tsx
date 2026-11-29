@@ -34,7 +34,8 @@ async function Location() {
             <MapPin aria-hidden="true" className="mt-1 size-5 shrink-0 text-brand-tomato-strong" />
             <div>
               <h1 id="browsing-heading" className="font-display text-xl font-bold text-brand-navy">
-                Browsing near {location.place.area?.name ?? location.zip}
+                Browsing near{" "}
+                {location.place.area?.name ?? location.place.placeName ?? location.zip}
               </h1>
               <p className="text-sm text-brand-ink-muted">
                 {location.place.metro ? `${location.place.metro.name} · ` : ""}

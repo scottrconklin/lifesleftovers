@@ -21,7 +21,7 @@ test.describe("browsing and gates", () => {
   test("account pages and selling ask for sign-in, then come back", async ({ page }) => {
     await page.goto("/account");
     await expect(page).toHaveURL(/\/sign-in\?next=%2Faccount$/);
-    await page.goto("/sell");
+    await page.goto("/sell?start=1");
     await expect(page).toHaveURL(/\/sign-in\?next=%2Fsell$/);
   });
 });
@@ -114,7 +114,7 @@ test.describe("phone check", () => {
     await signInWithEmailLink(page);
     const phone = uniquePhone();
 
-    await page.goto("/sell");
+    await page.goto("/sell?start=1");
     await expect(page).toHaveURL(/\/verify-phone\?next=%2Fsell$/);
 
     await page.getByLabel("Mobile number").fill(phone.typed);

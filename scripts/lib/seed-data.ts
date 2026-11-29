@@ -45,10 +45,3 @@ export const SEED_USERS: SeedUser[] = PEOPLE.map(([displayName, homeZip], i) => 
     phone: `+1713555${String(100 + i + 1).padStart(4, "0")}`,
   };
 });
-
-/** Fake "Tell me when it opens" signups, so waitlist screens have numbers to show locally. */
-export const SEED_WAITLIST: Array<{ metroSlug: string; count: number }> = [
-  { metroSlug: "austin", count: 37 },
-  { metroSlug: "san-antonio", count: 12 },
-  { metroSlug: "dallas-fort-worth", count: 5 },
-];

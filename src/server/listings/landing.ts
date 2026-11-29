@@ -7,10 +7,21 @@ import { nearbyLiveListings, type NearbyListing } from "./repo";
 
 /**
  * The landing page's real auctions (SPEC "Landing page"): the live strip and Weird of the Week.
- * Visitors who haven't shared a zip see the soonest-ending auctions in the first open metro.
+ * The strip is honest about place: near you when there's something near you, otherwise clearly
+ * labeled as somewhere else.
  */
 
-export type StripListing = Omit<NearbyListing, "miles"> & { miles: number | null };
+export type StripListing = Omit<NearbyListing, "miles"> & {
+  miles: number | null;
+  /** "Houston": where it is, for headings like "Live in Houston right now". */
+  metroShortName: string;
+};
+
+/**
+ * near: auctions near the visitor's zip. elsewhere: they shared a zip with nothing near it yet,
+ * so these are from other places. everywhere: no zip yet.
+ */
+export type StripScope = "near" | "elsewhere" | "everywhere";
 
 type Row = {
   id: string;
@@ -29,12 +40,14 @@ type Row = {
   bid_count: number;
   ends_at: Date;
   time_zone: string;
+  metro_short_name: string;
   why_its_here?: string | null;
 };
 
 const SELECT = `
   select l.id, l.short_code, l.title, l.category, l.start_price_cents, l.is_free, l.is_lot, l.lot_item_count,
-    l.second_chance, l.closing_night_date::text as closing_night_date, ar.name as area_name,
+    l.second_chance, l.closing_night_date::text as closing_night_date,
+    coalesce(ar.name, z.place_name) as area_name, m.short_name as metro_short_name,
     (select p.storage_key from public.listing_photos p
       where p.listing_id = l.id and p.kind = 'photo' order by p.position limit 1) as cover_key,
     au.current_price_cents, au.bid_count, au.ends_at, m.time_zone, l.why_its_here
@@ -64,21 +77,31 @@ function toStrip(r: Row): StripListing {
     bidCount: r.bid_count,
     endsAt: r.ends_at,
     timeZone: r.time_zone,
+    metroShortName: r.metro_short_name,
   };
 }
 
-/** Up to 8 soonest-ending auctions near the visitor (or anywhere open), and how many there are. */
+/**
+ * Up to 8 soonest-ending auctions near the visitor, or else from anywhere (with the scope saying
+ * which), and how many there are.
+ */
 export async function liveStrip(
   location: ViewerLocation | null,
-): Promise<{ listings: StripListing[]; total: number }> {
+): Promise<{ listings: StripListing[]; total: number; scope: StripScope }> {
   const limit = marketplaceConfig.wall.liveStripCount;
-  const metro = location?.place.metro;
-  if (location && metro?.status === "open") {
-    const nearby = (await nearbyLiveListings(location.zip, metro.id)).filter(
+  if (location) {
+    const nearby = (await nearbyLiveListings(location.zip)).filter(
       (l) => l.miles <= location.radiusMiles && l.endsAt,
     );
     if (nearby.length > 0) {
-      return { listings: sortWall(nearby, "ending").slice(0, limit), total: nearby.length };
+      const metroName = location.place.metro?.shortName ?? "";
+      return {
+        listings: sortWall(nearby, "ending")
+          .slice(0, limit)
+          .map((l) => ({ ...l, metroShortName: metroName })),
+        total: nearby.length,
+        scope: "near",
+      };
     }
   }
   const sql = getSql();
@@ -90,7 +113,11 @@ export async function liveStrip(
       join public.auctions au on au.listing_id = l.id and au.status = 'open'
       where l.status = 'live'`,
   ]);
-  return { listings: rows.map(toStrip), total: count?.n ?? 0 };
+  return {
+    listings: rows.map(toStrip),
+    total: count?.n ?? 0,
+    scope: location ? "elsewhere" : "everywhere",
+  };
 }
 
 export type WeirdPick = StripListing & { whyItsHere: string };

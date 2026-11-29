@@ -26,6 +26,21 @@ export async function loadZipCentroids(
   return result.count;
 }
 
+/** Each zip's town, state and time zone (for automatic metros and card labels). */
+export async function loadZipPlaces(
+  sql: Sql,
+  rows: Array<{ zip: string; place: string | null; state: string | null; tz: string }>,
+): Promise<number> {
+  const result = await sql`
+    update public.zip_codes z set place_name = t.place, state = t.state, time_zone = t.tz
+    from unnest(${rows.map((r) => r.zip)}::text[], ${rows.map((r) => r.place)}::text[],
+      ${rows.map((r) => r.state)}::text[], ${rows.map((r) => r.tz)}::text[])
+      as t(zip, place, state, tz)
+    where z.zip = t.zip and (z.place_name is distinct from t.place
+      or z.state is distinct from t.state or z.time_zone is distinct from t.tz)`;
+  return result.count;
+}
+
 /**
  * Create starter metros (and their areas) that don't exist yet. Existing metros are never
  * changed: once created, the admin owns them. Returns the slugs created.

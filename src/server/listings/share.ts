@@ -53,7 +53,7 @@ export async function shareFacts(listingId: string, now = new Date()): Promise<S
           relists: listing.unsoldAction !== "end",
         }).text
       : null,
-    area: place?.area?.name ?? place?.metro?.shortName ?? null,
+    area: place?.area?.name ?? place?.placeName ?? place?.metro?.shortName ?? null,
     coverKey: cover?.storageKey ?? null,
     whyItsHere: listing.whyItsHere,
   };

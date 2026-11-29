@@ -4,7 +4,7 @@
  *
  * Grows with each milestone (SPEC "Make auctions testable"):
  *   M1  20 fake users with verified phones (sign in as seller01@seed.lifesleftovers.test …)
- *   M2  zip centroids, metros and areas (via db:geo), Houston open, fake waitlist signups
+ *   M2  zip centroids, towns, metros and areas (via db:geo)
  *   M3  200 live listings with placeholder photos, including lots and free items
  *   M4  an open auction for each, with seeded bidding on about 40%
  *   M5  the upcoming Closing Night, each auction in its own one-minute slot (slots past the
@@ -21,7 +21,7 @@ import { assertLocalDatabaseUrl, loadLocalEnv } from "./lib/local-db";
 import { applyBid, type AuctionState } from "@/lib/bidding";
 import { upcomingClosingNights } from "@/lib/closing-night";
 import { nightOn, slotEndsAt } from "@/lib/closing-schedule";
-import { SEED_EMAIL_DOMAIN, SEED_USERS, SEED_WAITLIST } from "./lib/seed-data";
+import { SEED_USERS } from "./lib/seed-data";
 import {
   CATALOG,
   PHOTO_COLORS,
@@ -47,9 +47,9 @@ type SeedStep = {
 
 const steps: SeedStep[] = [
   {
-    name: "Houston open (locally; it starts as 'seeding' everywhere else)",
+    name: "every metro open (no waitlists)",
     async run(tx) {
-      await tx`update public.metros set status = 'open' where slug = 'houston'`;
+      await tx`update public.metros set status = 'open' where status <> 'open'`;
     },
   },
   {
@@ -242,23 +242,6 @@ const steps: SeedStep[] = [
             high_bidder_id = ${state.highBidderId}, high_max_cents = ${state.highMaxCents},
             bid_count = ${state.bidCount}
           where id = ${auctionId}`;
-      }
-    },
-  },
-  {
-    name: "fake waitlist signups",
-    fake: true,
-    async run(tx) {
-      for (const { metroSlug, count } of SEED_WAITLIST) {
-        const emails = Array.from(
-          { length: count },
-          (_, i) => `waitlist-${metroSlug}-${i + 1}${SEED_EMAIL_DOMAIN}`,
-        );
-        await tx`
-          insert into public.waitlist_signups (metro_id, email)
-          select m.id, e from public.metros m, unnest(${emails}::text[]) as e
-          where m.slug = ${metroSlug}
-          on conflict do nothing`;
       }
     },
   },

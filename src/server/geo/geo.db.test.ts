@@ -8,19 +8,23 @@ import {
   milesBetweenZips,
   milesFromZip,
   nearestZip,
-  waitlistCount,
   zipExists,
 } from "./places";
 import { STARTER_METROS } from "./starter-metros";
-import { joinWaitlist } from "./waitlist";
 
-// Integration: needs `pnpm db:start && pnpm db:migrate && pnpm db:seed` (seed loads geography
-// and opens Houston locally).
-const TEST_EMAIL_DOMAIN = "@geo.db-test.local";
+// Integration: needs `pnpm db:start && pnpm db:migrate && pnpm db:seed` (seed loads geography).
+
+/** Automatic metros with nothing in them (made again the next time someone needs one). */
+async function removeEmptyAutomaticMetros() {
+  await getSql()`
+    delete from public.metros m where m.created_automatically
+      and not exists (select 1 from public.listings l where l.metro_id = m.id)
+      and not exists (select 1 from public.auctions a where a.metro_id = m.id)`;
+}
 
 describe("geography", () => {
   afterAll(async () => {
-    await getSql()`delete from public.waitlist_signups where email like ${"%" + TEST_EMAIL_DOMAIN}`;
+    await removeEmptyAutomaticMetros();
     await closeDb();
   });
 
@@ -46,7 +50,7 @@ describe("geography", () => {
         closing_slot_seconds, extensions.st_y(center::extensions.geometry) as lat
       from public.metros where slug = 'houston'`;
     expect(houston).toMatchObject({
-      status: "open", // opened by the local seed
+      status: "open",
       time_zone: "America/Chicago",
       closing_weekday: 0,
       closing_starts_at: "19:00:00",
@@ -54,7 +58,7 @@ describe("geography", () => {
       closing_slot_seconds: 60,
     });
     expect(houston?.lat).toBeCloseTo(29.76, 2);
-    expect((await findMetroBySlug("austin"))?.status).toBe("waitlist");
+    expect((await findMetroBySlug("austin"))?.status).toBe("open"); // no waitlists
   });
 
   it("maps Houston zips to the starter areas", async () => {
@@ -88,16 +92,52 @@ describe("geography", () => {
     expect(n).toBe(17);
   });
 
-  it("knows waitlist metros and places outside every metro", async () => {
+  it("maps starter metros, and knows every zip's town and time zone", async () => {
     expect((await findZip("78701"))?.metro?.slug).toBe("austin");
     expect((await findZip("78701"))?.area).toBeNull();
     expect((await findZip("75201"))?.metro?.slug).toBe("dallas-fort-worth");
     expect((await findZip("76102"))?.metro?.slug).toBe("dallas-fort-worth"); // Fort Worth
-    const galveston = await findZip("77550");
-    expect(galveston?.zip).toBe("77550");
-    expect(galveston?.metro).toBeNull();
+    expect((await findZip("77494"))?.placeName).toBe("Katy");
+    const [la] = await getSql()<{ place_name: string; state: string; time_zone: string }[]>`
+      select place_name, state, time_zone from public.zip_codes where zip = '90002'`;
+    expect(la).toEqual({
+      place_name: "Los Angeles",
+      state: "CA",
+      time_zone: "America/Los_Angeles",
+    });
     expect(await findZip("00000")).toBeNull();
     expect(await findZip("abcde")).toBeNull();
+  });
+
+  it("makes an open metro for a zip outside every metro, once, covering its neighbors", async () => {
+    await removeEmptyAutomaticMetros();
+    // Galveston is beyond Greater Houston's service radius.
+    const [before] = await getSql()<{ metro_id: string | null }[]>`
+      select metro_id from public.zip_codes where zip = '77550'`;
+    expect(before?.metro_id).toBeNull();
+
+    const [a, b] = await Promise.all([findZip("77550"), findZip("77554")]);
+    expect(a?.metro).toMatchObject({
+      slug: "galveston-tx",
+      name: "Galveston, TX",
+      shortName: "Galveston",
+      status: "open",
+      timeZone: "America/Chicago",
+    });
+    expect(a?.placeName).toBe("Galveston");
+    expect(b?.metro?.id).toBe(a?.metro?.id); // the neighbor joined the same one
+    const [made] = await getSql()<{ n: number; auto: boolean }[]>`
+      select count(*)::int as n, bool_and(created_automatically) as auto
+      from public.metros where slug like 'galveston-tx%'`;
+    expect(made).toEqual({ n: 1, auto: true });
+
+    // Somewhere far away gets its own metro, in its own time zone.
+    expect((await findZip("90002"))?.metro).toMatchObject({
+      name: "Los Angeles, CA",
+      timeZone: "America/Los_Angeles",
+    });
+    // Starter metros are untouched.
+    expect((await findZip("77494"))?.metro?.slug).toBe("houston");
   });
 
   it("measures zip-to-zip distance with PostGIS", async () => {
@@ -125,44 +165,6 @@ describe("geography", () => {
     expect(choice.radiusMiles).toBe(50);
     expect(choice.count).toBe(zips.length);
     expect(await milesFromZip("77494", ["77494", "75201"])).toEqual([0]); // Dallas is beyond 50 mi
-  });
-
-  it("counts waitlist signups once per email and remembers host interest", async () => {
-    const austin = (await findMetroBySlug("austin"))!;
-    const before = await waitlistCount(austin.id);
-    const email = `Neighbor${TEST_EMAIL_DOMAIN}`;
-    await joinWaitlist({
-      metroId: austin.id,
-      zip: "78701",
-      email,
-      userId: null,
-      wantsToHost: false,
-    });
-    await joinWaitlist({
-      metroId: austin.id,
-      zip: "78701",
-      email: email.toLowerCase(),
-      userId: null,
-      wantsToHost: true,
-    });
-    await joinWaitlist({
-      metroId: austin.id,
-      zip: "78701",
-      email,
-      userId: null,
-      wantsToHost: false,
-    });
-    expect(await waitlistCount(austin.id)).toBe(before + 1);
-    const [row] = await getSql()<{ wants_to_host: boolean }[]>`
-      select wants_to_host from public.waitlist_signups where email = ${email.toLowerCase()}`;
-    expect(row?.wants_to_host).toBe(true);
-
-    await joinWaitlist({ metroId: null, zip: "77550", email, userId: null, wantsToHost: false });
-    await joinWaitlist({ metroId: null, zip: "77550", email, userId: null, wantsToHost: false });
-    const [outside] = await getSql()<{ n: number }[]>`
-      select count(*)::int as n from public.waitlist_signups
-      where metro_id is null and zip = '77550' and email = ${email.toLowerCase()}`;
-    expect(outside?.n).toBe(1);
   });
 
   it("re-running the loader never changes existing metros", async () => {

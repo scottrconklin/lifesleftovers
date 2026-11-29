@@ -27,7 +27,7 @@ export type AdminMetro = {
   closingEndsAt: string;
   listingsToOpen: number;
   liveListings: number;
-  waiting: number;
+  createdAutomatically: boolean;
   zipCount: number;
 };
 
@@ -47,7 +47,7 @@ const SELECT_METRO = `
       limit 1) as center_zip,
     (select count(*)::int from public.listings l where l.metro_id = m.id and l.status = 'live')
       as live_listings,
-    (select count(*)::int from public.waitlist_signups w where w.metro_id = m.id) as waiting,
+    m.created_automatically,
     (select count(*)::int from public.zip_codes z where z.metro_id = m.id) as zip_count
   from public.metros m`;
 
@@ -65,7 +65,7 @@ type MetroRow = {
   listings_to_open: number;
   center_zip: string | null;
   live_listings: number;
-  waiting: number;
+  created_automatically: boolean;
   zip_count: number;
 };
 
@@ -83,7 +83,7 @@ const toMetro = (r: MetroRow): AdminMetro => ({
   closingEndsAt: r.closing_ends_at,
   listingsToOpen: r.listings_to_open,
   liveListings: r.live_listings,
-  waiting: r.waiting,
+  createdAutomatically: r.created_automatically,
   zipCount: r.zip_count,
 });
 

@@ -2,6 +2,7 @@ import { Check } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ListingCard, ListingCardSkeleton } from "@/components/listings/ListingCard";
+import { LocationMenu } from "@/components/location/LocationMenu";
 import { localParts } from "@/lib/time";
 import { getViewerLocation } from "@/server/geo/viewer-location";
 import { listingPhotoUrl } from "@/server/images/photo-urls";
@@ -15,6 +16,7 @@ import {
   SiteFooter,
   Steps,
 } from "@/components/how/HowItWorksParts";
+import { ElsewhereStrip } from "./ElsewhereStrip";
 import { NeighborhoodIllustration } from "./NeighborhoodIllustration";
 import { listingPath } from "@/lib/listing-path";
 
@@ -128,35 +130,79 @@ function StripSkeleton() {
 }
 
 /** "Ending Sunday near you": real auctions with ticking countdowns. */
+/**
+ * Honest about place: auctions near you when there are some; with no zip yet, real auctions
+ * labeled with where they are and a nudge to set a location; with a zip and nothing near it,
+ * "nothing near you yet" and a reason to be the first.
+ */
 async function LiveStrip() {
   const location = await getViewerLocation();
-  const { listings, total } = await liveStrip(location);
-  if (listings.length === 0) return null;
-  const first = listings[0]!;
-  const day = first.endsAt ? WEEKDAYS[localParts(first.endsAt, first.timeZone).weekday] : "soon";
+  const { listings, total, scope } = await liveStrip(location);
   const now = new Date();
+
+  if (scope === "near") {
+    const first = listings[0]!;
+    const day = first.endsAt ? WEEKDAYS[localParts(first.endsAt, first.timeZone).weekday] : "soon";
+    return (
+      <>
+        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
+          <h2
+            id="ending"
+            className="font-display text-2xl font-extrabold text-brand-navy md:text-[28px]"
+          >
+            Ending {day} near you
+          </h2>
+          <Link
+            href="/browse"
+            className="text-base font-bold text-brand-navy underline-offset-2 hover:underline"
+          >
+            See all {total} auctions
+          </Link>
+        </div>
+        <ul className={GRID} aria-label="Auctions ending soon">
+          {listings.map((l) => (
+            <ListingCard key={l.id} listing={l} now={now} />
+          ))}
+        </ul>
+      </>
+    );
+  }
+
+  const placeName = location
+    ? (location.place.area?.name ?? location.place.placeName ?? location.zip)
+    : null;
   return (
-    <>
-      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
-        <h2
-          id="ending"
-          className="font-display text-2xl font-extrabold text-brand-navy md:text-[28px]"
-        >
-          Ending {day} {location ? "near you" : "around town"}
-        </h2>
-        <Link
-          href="/browse"
-          className="text-base font-bold text-brand-navy underline-offset-2 hover:underline"
-        >
-          See all {total} auctions
-        </Link>
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white p-5 md:p-6">
+        <div className="min-w-0 flex-[1_1_320px]">
+          <h2
+            id="ending"
+            className="font-display text-2xl font-extrabold text-brand-navy md:text-[28px]"
+          >
+            {placeName ? `Nothing for sale near ${placeName} yet` : "What's for sale near you?"}
+          </h2>
+          <p className="mt-1.5 text-[16px] text-brand-ink-muted">
+            {placeName
+              ? "Be the first: listing is free, and it goes live right away. Your neighbors will find it."
+              : "Tell us your zip code and we'll show auctions you can pick up nearby."}
+          </p>
+        </div>
+        {placeName ? (
+          <Link
+            href="/sell"
+            className="inline-flex h-12 items-center justify-center rounded-xl bg-brand-tomato-strong px-5 text-base font-bold text-white hover:bg-brand-tomato-deep"
+          >
+            Sell something
+          </Link>
+        ) : (
+          <LocationMenu label="Set your location" current={null} variant="button" />
+        )}
       </div>
-      <ul className={GRID} aria-label="Auctions ending soon">
-        {listings.map((l) => (
-          <ListingCard key={l.id} listing={l} now={now} />
-        ))}
-      </ul>
-    </>
+      <ElsewhereStrip
+        listings={listings}
+        note={placeName ? "Not near you, but this is what it looks like." : undefined}
+      />
+    </div>
   );
 }
 

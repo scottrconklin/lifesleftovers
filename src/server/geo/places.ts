@@ -2,7 +2,9 @@ import "server-only";
 import { marketplaceConfig } from "@/config/marketplace";
 import { getSql } from "@/db/client";
 import { METERS_PER_MILE } from "@/db/geography";
+import { titleSlug } from "@/lib/listing-path";
 import type { MetroStatus } from "@/db/schema";
+import { DEFAULT_SCHEDULE } from "./starter-metros";
 
 /**
  * Location lookups. Everything is zip-centroid based: nobody's real position is stored or shown.
@@ -20,12 +22,15 @@ export type MetroSummary = {
 
 export type ZipPlace = {
   zip: string;
+  /** The zip's town ("Los Angeles"), for labels where no area is set up. */
+  placeName: string | null;
   metro: MetroSummary | null;
   area: { id: string; slug: string; name: string } | null;
 };
 
 type PlaceRow = {
   zip: string;
+  place_name: string | null;
   metro_id: string | null;
   metro_slug: string | null;
   metro_name: string | null;
@@ -41,6 +46,7 @@ type PlaceRow = {
 function toPlace(row: PlaceRow): ZipPlace {
   return {
     zip: row.zip,
+    placeName: row.place_name,
     metro: row.metro_id
       ? {
           id: row.metro_id,
@@ -57,22 +63,71 @@ function toPlace(row: PlaceRow): ZipPlace {
 }
 
 /** Columns for a zip joined to its metro (m) and area (a). A constant: no user input. */
-const placeColumns = `z.zip, m.id as metro_id, m.slug as metro_slug, m.name as metro_name,
+const placeColumns = `z.zip, z.place_name, m.id as metro_id, m.slug as metro_slug, m.name as metro_name,
   m.short_name as metro_short_name, m.status as metro_status, m.time_zone as metro_time_zone,
   m.listings_to_open as metro_listings_to_open,
   a.id as area_id, a.slug as area_slug, a.name as area_name`;
 
-/** A US zip with its metro and area, or null if it isn't a real zip (ZCTA). */
+/**
+ * A US zip with its metro and area, or null if it isn't a real zip (ZCTA). A zip outside every
+ * metro gets one made for it first, so anywhere can browse and sell (no waitlists).
+ */
 export async function findZip(zip: string): Promise<ZipPlace | null> {
   if (!/^\d{5}$/.test(zip)) return null;
   const sql = getSql();
-  const [row] = await sql<PlaceRow[]>`
+  const lookup = () => sql<PlaceRow[]>`
     select ${sql.unsafe(placeColumns)}
     from public.zip_codes z
     left join public.metros m on m.id = z.metro_id
     left join public.areas a on a.id = z.area_id
     where z.zip = ${zip}`;
-  return row ? toPlace(row) : null;
+  const [row] = await lookup();
+  if (!row) return null;
+  if (row.metro_id) return toPlace(row);
+  await ensureMetroForZip(zip);
+  const [made] = await lookup();
+  return made ? toPlace(made) : null;
+}
+
+/**
+ * Give a zip outside every metro a metro of its own: named for its town ("Los Angeles, CA"),
+ * centered on it, in its own time zone, open, with the default Closing Night, and covering the
+ * metro-less zips nearby. Serialized, so two first visits from neighboring zips make one metro.
+ */
+export async function ensureMetroForZip(zip: string): Promise<void> {
+  const radius = marketplaceConfig.metros.automaticServiceRadiusMiles;
+  await getSql().begin(async (tx) => {
+    await tx`select pg_advisory_xact_lock(hashtext('automatic-metro'))`;
+    const [z] = await tx<
+      {
+        metro_id: string | null;
+        place_name: string | null;
+        state: string | null;
+        time_zone: string | null;
+      }[]
+    >`select metro_id, place_name, state, time_zone from public.zip_codes where zip = ${zip}`;
+    if (!z || z.metro_id) return;
+    const shortName = z.place_name ?? zip;
+    const name = z.place_name && z.state ? `${z.place_name}, ${z.state}` : `Around ${zip}`;
+    const base = titleSlug(name) || `zip-${zip}`;
+    const [taken] = await tx<{ taken: boolean }[]>`
+      select exists(select 1 from public.metros where slug = ${base}) as taken`;
+    const [metro] = await tx<{ id: string }[]>`
+      insert into public.metros (slug, name, short_name, status, center, service_radius_miles,
+        time_zone, closing_weekday, closing_starts_at, closing_ends_at, closing_slot_seconds,
+        listings_to_open, created_automatically)
+      select ${taken?.taken ? `${base}-${zip}` : base}, ${name}, ${shortName}, 'open', z.location,
+        ${radius}, ${z.time_zone ?? DEFAULT_SCHEDULE.timeZone}, ${DEFAULT_SCHEDULE.closingWeekday},
+        ${DEFAULT_SCHEDULE.closingStartsAt}, ${DEFAULT_SCHEDULE.closingEndsAt},
+        ${DEFAULT_SCHEDULE.closingSlotSeconds}, 0, true
+      from public.zip_codes z where z.zip = ${zip}
+      returning id`;
+    await tx`
+      update public.zip_codes z set metro_id = ${metro!.id}
+      from public.metros m
+      where m.id = ${metro!.id} and z.metro_id is null
+        and extensions.st_dwithin(z.location, m.center, ${radius * METERS_PER_MILE}::float8)`;
+  });
 }
 
 export async function zipExists(zip: string): Promise<boolean> {
@@ -160,8 +215,3 @@ export async function findMetroBySlug(slug: string): Promise<MetroSummary | null
 }
 
 /** "37 neighbors waiting". */
-export async function waitlistCount(metroId: string): Promise<number> {
-  const [row] = await getSql()<{ n: number }[]>`
-    select count(*)::int as n from public.waitlist_signups where metro_id = ${metroId}`;
-  return row?.n ?? 0;
-}

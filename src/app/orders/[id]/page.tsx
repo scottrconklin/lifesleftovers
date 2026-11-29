@@ -83,7 +83,7 @@ async function Order({ params, searchParams }: PageProps<"/orders/[id]">) {
   const order = await orderForViewer(id, viewer.id);
   if (!order) notFound();
   const place = order.pickupZip ? await findZip(order.pickupZip) : null;
-  const area = place?.area?.name ?? place?.metro?.shortName ?? null;
+  const area = place?.area?.name ?? place?.placeName ?? place?.metro?.shortName ?? null;
   const done = doneMessage(typeof query.done === "string" ? query.done : undefined, order.role);
   // The exact address: the paying buyer only (null for the seller and everyone else).
   const address = order.role === "buyer" ? await pickupAddressForBuyer(order.id, viewer.id) : null;

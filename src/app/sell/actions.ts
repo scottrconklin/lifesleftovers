@@ -297,7 +297,8 @@ export async function postListing(previous: PostState, formData: FormData): Prom
   const place = await findZip(form.pickupZip);
   if (!place) return fieldError("pickupZip", "We don't recognize that zip code.");
   if (!place.metro) {
-    return fieldError("pickupZip", "We're not in that area yet. Listings work in our cities only.");
+    // findZip makes a metro for any real zip, so this means something went wrong just now.
+    return fieldError("pickupZip", "We couldn't place that zip code. Try again in a moment.");
   }
 
   const photos = await listPhotos(listing.id);

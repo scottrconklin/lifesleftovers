@@ -17,12 +17,17 @@ import { geographyPoint } from "../geography";
 import { users } from "./users";
 
 /**
- * Geography is admin-defined (SPEC "Cold start"): metros are the launch unit, areas are friendly
- * labels, and every US zip maps to at most one metro and area. Users only ever share a zip.
+ * Geography comes from data, never from users (SPEC "Cold start"): metros are the launch unit
+ * (starter ones set up by us, the rest made automatically the first time someone browses or sells
+ * from a zip outside every metro), areas are friendly labels, and every US zip maps to at most
+ * one metro and area. Users only ever share a zip.
  * RLS is on with no policies everywhere: only the server reads these tables.
  */
 
-/** Waitlist (collecting signups) → Seeding (Founding Host listing; not public) → Open. */
+/**
+ * Every metro is open (Decisions log, Nov 29, 2026: no waitlists). "waitlist" and "seeding" are
+ * left in the type from before, unused.
+ */
 export const metroStatus = pgEnum("metro_status", ["waitlist", "seeding", "open"]);
 export type MetroStatus = (typeof metroStatus.enumValues)[number];
 
@@ -35,7 +40,7 @@ export const metros = pgTable(
     name: text().notNull(),
     /** "Houston", used in copy: "Houston isn't open yet". */
     shortName: text().notNull(),
-    status: metroStatus().notNull().default("waitlist"),
+    status: metroStatus().notNull().default("open"),
     center: geographyPoint().notNull(),
     /** Zips whose centroid is within this distance of the center belong to the metro. */
     serviceRadiusMiles: integer().notNull(),
@@ -47,8 +52,10 @@ export const metros = pgTable(
     closingEndsAt: time().notNull(),
     /** One item closes per slot ("one item a minute"). */
     closingSlotSeconds: integer().notNull(),
-    /** A waitlist metro opens at about this many live listings. */
+    /** Unused since every metro is open (kept from the waitlist days). */
     listingsToOpen: integer().notNull(),
+    /** Made by the site for the first zip used outside every metro, not set up by us. */
+    createdAutomatically: boolean().notNull().default(false),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true })
       .notNull()
@@ -87,12 +94,21 @@ export const areas = pgTable(
   (t) => [uniqueIndex("areas_metro_slug").on(t.metroId, t.slug)],
 ).enableRLS();
 
-/** US Census ZCTA centroids (data/geo), plus which metro and area each belongs to. */
+/**
+ * US Census ZCTA centroids (data/geo), their town and time zone (GeoNames and tz-lookup, via
+ * data/geo/zip-places.csv.gz), plus which metro and area each belongs to.
+ */
 export const zipCodes = pgTable(
   "zip_codes",
   {
     zip: text().primaryKey(),
     location: geographyPoint().notNull(),
+    /** "Los Angeles": names automatic metros and labels cards where no area is set up. */
+    placeName: text(),
+    /** Two-letter state code, "CA". */
+    state: text(),
+    /** IANA zone at the centroid, for automatic metros' Closing Nights. */
+    timeZone: text(),
     metroId: uuid().references(() => metros.id, { onDelete: "set null" }),
     areaId: uuid().references(() => areas.id, { onDelete: "set null" }),
   },

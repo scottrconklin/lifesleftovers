@@ -202,7 +202,7 @@ async function Item({ params, searchParams }: PageProps<"/listings/[id]">) {
 
   const location2 = [
     miles !== null ? formatMiles(miles) : null,
-    place?.area?.name ?? place?.metro?.shortName,
+    place?.area?.name ?? place?.placeName ?? place?.metro?.shortName,
     listing.condition ? conditionLabel(listing.condition) : null,
   ]
     .filter(Boolean)

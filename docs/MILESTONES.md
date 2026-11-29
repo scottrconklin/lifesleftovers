@@ -41,7 +41,7 @@ Spec: "Location: metros, radius and areas", "Cold start: never an empty room"
 - [x] Zip-code centroid table (US Census ZCTA) loaded; Houston zips mapped to the starter areas.
 - [x] PostGIS distance queries; distance rounded to the mile from the zip centroid.
 - [x] Default radius 15 mi, slider 5–50; auto-widen when fewer than 12 results, with a visible message. (Logic and message tested against real distances; the widened message gets its on-screen test once M3 seeds listings.)
-- [x] A user outside an open metro sees the "city not open yet" screen (mockup: `NotOpen.dc.html`) with waitlist count and signup.
+- [x] A user outside an open metro sees the "city not open yet" screen (mockup: `NotOpen.dc.html`) with waitlist count and signup. *(Replaced Nov 29, 2026: no waitlists; every zip can browse and sell. See the Decisions log.)*
 
 ## M3 — Listings and images
 

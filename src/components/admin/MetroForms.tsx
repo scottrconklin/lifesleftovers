@@ -24,7 +24,7 @@ export type MetroValues = {
   listingsToOpen: number;
 };
 
-/** A metro's settings: names, status, center and reach, and its Closing Night. */
+/** A metro's settings: names, center and reach, and its Closing Night. */
 export function MetroForm({ values }: { values: MetroValues }) {
   const [state, action] = useActionState<AdminFormState, FormData>(saveMetroAction, null);
   return (
@@ -48,14 +48,8 @@ export function MetroForm({ values }: { values: MetroValues }) {
           className={input}
         />
       </label>
-      <label className={label}>
-        Status
-        <select name="status" defaultValue={values.status} className={input}>
-          <option value="waitlist">Waitlist: collecting signups</option>
-          <option value="seeding">Seeding: hosts listing, not public</option>
-          <option value="open">Open: Closing Nights run</option>
-        </select>
-      </label>
+      {/* Every metro is open (no waitlists, Decisions log Nov 29, 2026). */}
+      <input type="hidden" name="status" value="open" />
       <label className={label}>
         Center zip
         <input
@@ -111,16 +105,7 @@ export function MetroForm({ values }: { values: MetroValues }) {
           />
         </label>
       </div>
-      <label className={label}>
-        Opens at about this many live listings
-        <input
-          name="listingsToOpen"
-          type="number"
-          min={0}
-          defaultValue={values.listingsToOpen}
-          className={input}
-        />
-      </label>
+      <input type="hidden" name="listingsToOpen" value={values.listingsToOpen} />
       <div className="flex flex-col gap-2 sm:col-span-2">
         {state ? (
           <FormMessage tone={state.ok ? "success" : "error"}>{state.message}</FormMessage>

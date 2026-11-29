@@ -194,13 +194,6 @@ async function coverKeys(listingIds: string[]): Promise<Map<string, string>> {
   return new Map(rows.map((r) => [r.listingId, r.key]));
 }
 
-/** Live listings in a metro: "21 of 50 listings to open" on the waitlist screen. */
-export async function liveListingCount(metroId: string): Promise<number> {
-  const [row] = await getSql()<{ n: number }[]>`
-    select count(*)::int as n from public.listings where metro_id = ${metroId} and status = 'live'`;
-  return row?.n ?? 0;
-}
-
 /**
  * A listing anyone may see: live, sold or ended, in an open metro (closed auctions keep their page
  * so a shared link still says how it went). Owners see their own through findOwnListing.
@@ -246,12 +239,11 @@ export type NearbyListing = {
 };
 
 /**
- * Live listings in the viewer's (open) metro within the slider's maximum, nearest first, with
- * zip-centroid distances. The radius to show is chosen from these by chooseRadius().
+ * Live listings within the slider's maximum of a zip, nearest first, with zip-centroid
+ * distances, whichever metro they're in (a town near a metro's edge sees both sides). The radius to show is chosen from these by chooseRadius().
  */
 export async function nearbyLiveListings(
   originZip: string,
-  metroId: string,
   maxMiles: number = marketplaceConfig.radius.maxMiles,
 ): Promise<NearbyListing[]> {
   const rows = await getSql()<
@@ -277,7 +269,7 @@ export async function nearbyLiveListings(
   >`
     select l.id, l.short_code, l.title, l.category, l.start_price_cents, l.is_free, l.is_lot,
       l.lot_item_count, l.second_chance, l.closing_night_date::text as closing_night_date,
-      a.name as area_name, extensions.st_distance(z.location, o.location) / ${METERS_PER_MILE}::float8 as miles,
+      coalesce(a.name, z.place_name) as area_name, extensions.st_distance(z.location, o.location) / ${METERS_PER_MILE}::float8 as miles,
       (select p.storage_key from public.listing_photos p
         where p.listing_id = l.id order by p.position limit 1) as cover_key,
       au.current_price_cents, au.bid_count, au.ends_at, m.time_zone
@@ -287,7 +279,7 @@ export async function nearbyLiveListings(
     join public.zip_codes z on z.zip = l.pickup_zip
     left join public.areas a on a.id = z.area_id
     join public.zip_codes o on o.zip = ${originZip}
-    where l.status = 'live' and l.metro_id = ${metroId}
+    where l.status = 'live'
       and extensions.st_dwithin(z.location, o.location, ${maxMiles * METERS_PER_MILE}::float8)
     order by miles, l.posted_at desc`;
   return rows.map((r) => ({
