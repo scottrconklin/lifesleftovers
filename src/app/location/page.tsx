@@ -10,7 +10,7 @@ import { getViewerLocation } from "@/server/geo/viewer-location";
 
 export const metadata: Metadata = { title: "Your location" };
 
-/** Where you browse from (the location pill opens this): how far you'll drive, or a new zip. */
+/** Where you browse from, as a page (the location pill opens a sheet; this is the fallback). */
 export default function LocationPage() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 py-8">

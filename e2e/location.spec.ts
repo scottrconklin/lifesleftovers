@@ -4,9 +4,9 @@ import { signInWithEmailLink, uniqueEmail } from "./helpers/accounts";
 // Milestone 2: metros, areas and location. Needs the local stack with `pnpm db:seed`
 // (geography loaded, Houston open, fake waitlist signups).
 
-/** The location pill in the top bar ("Katy · 15 mi"). */
+/** The location pill in the top bar ("Katy · 15 mi"); it opens the location sheet. */
 function pill(page: Page, text: string | RegExp) {
-  return page.getByRole("link", {
+  return page.getByRole("button", {
     name: typeof text === "string" ? new RegExp(`Browsing near ${text}`) : text,
   });
 }
@@ -34,10 +34,11 @@ test.describe("choosing where to browse", () => {
     await expect(pill(page, "Katy · 15 mi")).toBeVisible();
     await expect(page.getByRole("list", { name: "Auctions near you" })).toBeVisible();
     await pill(page, "Katy").click();
-    await expect(page.getByRole("heading", { name: "Browsing near Katy" })).toBeVisible();
-    await expect(page.getByText("Greater Houston · 77494")).toBeVisible();
-    await expect(page.getByText("Within 15 mi").filter({ visible: true })).toBeVisible();
-    await expect(page.getByLabel("Distance").filter({ visible: true })).toHaveValue("15");
+    const sheet = page.getByRole("dialog", { name: "Your location" });
+    await expect(sheet.getByRole("heading", { name: "Browsing near Katy" })).toBeVisible();
+    await expect(sheet.getByText("Greater Houston · 77494")).toBeVisible();
+    await expect(sheet.getByText("Within 15 mi")).toBeVisible();
+    await expect(sheet.getByLabel("Distance")).toHaveValue("15");
   });
 
   test("the distance slider runs 5–50 miles and remembers the choice", async ({ page }) => {
@@ -86,16 +87,34 @@ test.describe("choosing where to browse", () => {
     await context.close();
   });
 
-  test("the location pill opens the location page, where a new zip takes over", async ({
+  test("the location pill opens a sheet on the same page, where a new zip takes over", async ({
     page,
   }) => {
     await browseFromZip(page, "77494");
     await pill(page, "Katy").click();
-    await expect(page).toHaveURL(/\/location$/);
-    await page.getByLabel("Zip code").fill("77008");
-    await page.getByRole("button", { name: "Show auctions" }).click();
-    await expect(page.getByRole("heading", { name: "Browsing near Heights" })).toBeVisible();
+    const sheet = page.getByRole("dialog", { name: "Your location" });
+    await expect(sheet.getByRole("heading", { name: "Browsing near Katy" })).toBeVisible();
+    await expect(page).toHaveURL(/\/browse$/);
+    await sheet.getByLabel("Zip code").fill("77008");
+    await sheet.getByRole("button", { name: "Show auctions" }).click();
+    await expect(sheet).toBeHidden();
     await expect(pill(page, "Heights")).toBeVisible();
+    // Escape closes it too.
+    await pill(page, "Heights").click();
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+  });
+
+  test("a search without a zip asks where to look, then runs", async ({ page }) => {
+    await page.goto("/browse?q=toolbox");
+    await expect(
+      page.getByRole("heading", { name: "Where should we look for “toolbox”?" }),
+    ).toBeVisible();
+    await page.getByLabel("Zip code").fill("77494");
+    await page.getByRole("button", { name: "Show auctions" }).click();
+    await expect(pill(page, "Katy")).toBeVisible();
+    await expect(page).toHaveURL(/q=toolbox/);
   });
 });
 

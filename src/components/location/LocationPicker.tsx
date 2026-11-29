@@ -1,7 +1,7 @@
 "use client";
 
 import { LocateFixed } from "lucide-react";
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useEffect, useId, useState, useTransition } from "react";
 import {
   setLocationFromCoords,
   setLocationFromZip,
@@ -15,15 +15,30 @@ import { Label } from "@/components/ui/label";
 
 /**
  * "Where are you?" Users share a zip or their location, once (SPEC "Cold start"). The browser's
- * coordinates go to the server only to find the nearest zip; they aren't kept.
+ * coordinates go to the server only to find the nearest zip; they aren't kept. `bare` drops the
+ * card frame (inside the location sheet); `onSaved` runs once a new zip is in place.
  */
-export function LocationPicker() {
+export function LocationPicker({
+  title = "Where are you browsing from?",
+  bare = false,
+  onSaved,
+}: {
+  title?: string;
+  bare?: boolean;
+  onSaved?: () => void;
+}) {
   const [zipState, submitZip] = useActionState<LocationState, FormData>(setLocationFromZip, {
     status: "idle",
   });
   const [geoError, setGeoError] = useState<string | null>(null);
   const [locating, startLocating] = useTransition();
   const error = geoError ?? (zipState.status === "error" ? zipState.message : null);
+  // Unique per picker: the location sheet and a page can both show one.
+  const id = useId();
+
+  useEffect(() => {
+    if (zipState.status === "saved") onSaved?.();
+  }, [zipState, onSaved]);
 
   function useMyLocation() {
     setGeoError(null);
@@ -39,6 +54,7 @@ export function LocationPicker() {
             position.coords.longitude,
           );
           if (result.status === "error") setGeoError(result.message);
+          else onSaved?.();
         });
       },
       (err) => {
@@ -54,20 +70,24 @@ export function LocationPicker() {
 
   return (
     <section
-      aria-labelledby="location-heading"
-      className="w-full max-w-md rounded-2xl border border-brand-line bg-white p-6 text-left"
+      aria-labelledby={`${id}-heading`}
+      className={
+        bare
+          ? "w-full text-left"
+          : "w-full max-w-md rounded-2xl border border-brand-line bg-white p-6 text-left"
+      }
     >
-      <h2 id="location-heading" className="font-display text-xl font-bold text-brand-navy">
-        Where are you browsing from?
+      <h2 id={`${id}-heading`} className="font-display text-xl font-bold text-brand-navy">
+        {title}
       </h2>
       <p className="mt-1 text-brand-ink-muted">
         We&apos;ll show auctions you can pick up nearby. Just your zip code, nothing more exact.
       </p>
       <form action={submitZip} className="mt-5 flex flex-col gap-2" noValidate>
-        <Label htmlFor="browse-zip">Zip code</Label>
+        <Label htmlFor={`${id}-zip`}>Zip code</Label>
         <div className="flex gap-2">
           <Input
-            id="browse-zip"
+            id={`${id}-zip`}
             name="zip"
             inputMode="numeric"
             autoComplete="postal-code"
@@ -75,7 +95,7 @@ export function LocationPicker() {
             placeholder="77494"
             className="max-w-36"
             aria-invalid={error ? true : undefined}
-            aria-describedby={error ? "location-error" : undefined}
+            aria-describedby={error ? `${id}-error` : undefined}
           />
           <SubmitButton pendingLabel="Finding…">Show auctions</SubmitButton>
         </div>
@@ -91,7 +111,7 @@ export function LocationPicker() {
         {locating ? "Finding your zip…" : "Use my location"}
       </Button>
       {error ? (
-        <FormMessage tone="error" id="location-error" className="mt-2">
+        <FormMessage tone="error" id={`${id}-error`} className="mt-2">
           {error}
         </FormMessage>
       ) : null}

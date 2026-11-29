@@ -74,9 +74,14 @@ async function WallContent({
   const query: WallQuery = parseWallQuery(await searchParams);
   const location = await getViewerLocation();
   if (!location) {
+    // Everything here depends on distance, so a search waits for a zip (and then runs).
     return (
-      <section className="mx-auto flex w-full max-w-md flex-col gap-4 rounded-2xl border border-brand-line bg-white p-6">
-        <LocationPicker />
+      <section className="mx-auto flex w-full max-w-md flex-col gap-4">
+        <LocationPicker
+          title={
+            query.q ? `Where should we look for “${query.q}”?` : "Where are you browsing from?"
+          }
+        />
       </section>
     );
   }

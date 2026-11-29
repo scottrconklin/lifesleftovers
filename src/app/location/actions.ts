@@ -7,7 +7,8 @@ import { getViewer } from "@/server/auth/session";
 import { findZip, nearestZip } from "@/server/geo/places";
 import { getViewerLocation, saveViewerLocation } from "@/server/geo/viewer-location";
 
-export type LocationState = { status: "idle" } | { status: "error"; message: string };
+export type LocationState =
+  { status: "idle" } | { status: "saved"; zip: string } | { status: "error"; message: string };
 
 /** Signed-in members without a home zip get this one saved, so they only share it once. */
 async function rememberAsHomeZip(zip: string) {
@@ -28,7 +29,7 @@ export async function setLocationFromZip(
   await saveViewerLocation({ zip, radiusMiles: current?.radiusMiles ?? clampRadius(undefined) });
   await rememberAsHomeZip(zip);
   refresh();
-  return { status: "idle" };
+  return { status: "saved", zip };
 }
 
 /**
@@ -50,7 +51,7 @@ export async function setLocationFromCoords(lat: number, lng: number): Promise<L
   });
   await rememberAsHomeZip(place.zip);
   refresh();
-  return { status: "idle" };
+  return { status: "saved", zip: place.zip };
 }
 
 export async function setRadius(formData: FormData): Promise<void> {
