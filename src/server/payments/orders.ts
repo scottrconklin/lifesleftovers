@@ -11,6 +11,7 @@ import { gatewayFrom, type Deps } from "./deps";
 import type { ChargeOutcome } from "./gateway";
 import { notifyPaid } from "@/server/notify/events";
 import { transferOrder } from "./payouts";
+import { track } from "@/server/analytics";
 
 /**
  * The life of a sale after Closing Night (SPEC "Winning and pickup", "Payments and
@@ -177,6 +178,7 @@ export async function applyChargeOutcome(
     if (!paid) return { kind: "skipped", status: await statusOf(orderId) };
     await scheduleOrderCheck(orderId, release);
     await notifyPaid(orderId);
+    await trackPaid(orderId);
     return { kind: "paid" };
   }
 
@@ -617,4 +619,15 @@ export async function ordersPastDeadline(now = new Date(), limit = 200): Promise
          and pickup_starts_at is null and refund_requested_at is null)
     order by updated_at limit ${limit}`;
   return rows.map((r) => r.id);
+}
+
+/** For the launch dashboard: a sale's money came in. */
+async function trackPaid(orderId: string): Promise<void> {
+  const [o] = await getSql()<{ buyer_id: string | null; total_cents: number }[]>`
+    select buyer_id, total_cents from public.orders where id = ${orderId}`;
+  if (!o) return;
+  await track(o.buyer_id ?? "system", {
+    event: "order_paid",
+    properties: { orderId, totalCents: o.total_cents },
+  });
 }

@@ -34,6 +34,9 @@ test("the admin area is hidden from members and open to admins", async ({ page }
     .getByRole("link", { name: "Metros" })
     .click();
   await expect(page.getByRole("link", { name: "Greater Houston" })).toBeVisible();
+  await page.goto("/admin/metrics");
+  await expect(page.getByRole("columnheader", { name: "Sell-through" })).toBeVisible();
+  await expect(page.getByTestId("metrics-row").first()).toBeVisible(); // the seed's nights
 });
 
 test("a reported listing lands in the queue and an admin removes it", async ({ page, browser }) => {

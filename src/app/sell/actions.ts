@@ -46,6 +46,7 @@ import {
 import { photoView, type PhotoKind, type PhotoView } from "@/server/listings/views";
 import { verifyTurnstile } from "@/server/turnstile";
 import { allow, RATE_LIMITED_MESSAGE } from "@/server/rate-limit";
+import { track } from "@/server/analytics";
 
 type Failure = { ok: false; message: string };
 const fail = (message: string): Failure => ({ ok: false, message });
@@ -403,6 +404,7 @@ export async function postListing(previous: PostState, formData: FormData): Prom
   await syncAuctionForListing(listing.id);
   if (moderation.verdict === "flagged") await cancelOpenAuction(listing.id);
   await recordDevice(viewer.id);
+  if (firstPost) await trackListingPosted(listing.id, listing.sellerId);
   redirect(
     `/listings/${listing.id}${firstPost ? "?posted=1" : relisting ? "?relisted=1" : "?saved=1"}`,
   );
@@ -524,7 +526,10 @@ export async function approveListingForMe(formData: FormData): Promise<void> {
     update public.listings set status = 'live', updated_at = now()
     where id = ${listingId} and seller_id = ${viewer.id} and status = 'awaiting_approval'
     returning id`;
-  if (row) await syncAuctionForListing(listingId);
+  if (row) {
+    await syncAuctionForListing(listingId);
+    await trackListingPosted(listingId, viewer.id);
+  }
   redirect(`/listings/${listingId}${row ? "?posted=1" : ""}`);
 }
 
@@ -536,4 +541,25 @@ export async function declineListingForMe(formData: FormData): Promise<void> {
     update public.listings set status = 'cancelled', cancelled_at = now(), updated_at = now()
     where id = ${listingId} and seller_id = ${viewer.id} and status = 'awaiting_approval'`;
   redirect("/account/listings");
+}
+
+/** For the launch dashboard: a listing went up (and whether it's the seller's first). */
+async function trackListingPosted(listingId: string, sellerId: string): Promise<void> {
+  const [row] = await getSql()<
+    { closing_night_date: string | null; is_free: boolean; is_lot: boolean; earlier: number }[]
+  >`
+    select l.closing_night_date::text as closing_night_date, l.is_free, l.is_lot,
+      (select count(*)::int from public.listings p
+        where p.seller_id = ${sellerId} and p.id <> l.id and p.posted_at < l.posted_at) as earlier
+    from public.listings l where l.id = ${listingId}`;
+  if (!row) return;
+  await track(sellerId, {
+    event: "listing_posted",
+    properties: {
+      closingNightDate: row.closing_night_date,
+      isFree: row.is_free,
+      isLot: row.is_lot,
+      firstListing: row.earlier === 0,
+    },
+  });
 }

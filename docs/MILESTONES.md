@@ -149,5 +149,5 @@ Spec: "90-day launch plan", "Setup costs and budget", "Trust, safety and legal"
 - [ ] Stripe live mode; Vercel Pro; production keys only in Vercel.
 - [ ] DNS back to "DNS only"; beta lock removed.
 - [ ] The owner's garage items listed for the first public Closing Night (no minimum count).
-- [ ] Favicon, LL monogram app icons, social share template, email header exported.
+- [x] Favicon, LL monogram app icons, social share template, email header exported.
 - [ ] Launch-week metrics dashboard in PostHog: listings per Closing Night, sell-through, bidders per item, repeat sellers.

@@ -15,6 +15,7 @@ import { notifyOutbid } from "@/server/notify/events";
 import { broadcastAuctionUpdate } from "@/server/realtime/broadcast";
 import { verifyTurnstile } from "@/server/turnstile";
 import { allow, RATE_LIMITED_MESSAGE } from "@/server/rate-limit";
+import { track } from "@/server/analytics";
 
 const MAX_BID_DOLLARS = 100_000;
 
@@ -115,6 +116,10 @@ export async function placeBidAction(input: {
     bidCount: result.bidCount,
     endsAt: result.endsAt.toISOString(),
     extended: result.extended,
+  });
+  await track(viewer.id, {
+    event: "bid_placed",
+    properties: { auctionId: input.auctionId, leading: result.leading },
   });
   if (result.outbidUserId) {
     await notifyOutbid({

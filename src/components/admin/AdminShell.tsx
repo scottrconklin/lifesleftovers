@@ -6,6 +6,7 @@ const TABS = [
   { href: "/admin/members", label: "Members" },
   { href: "/admin/metros", label: "Metros" },
   { href: "/admin/list-for", label: "List for a seller" },
+  { href: "/admin/metrics", label: "Launch metrics" },
 ] as const;
 
 /** The admin area's frame: a plain heading and tabs. Desktop-first, but works on a phone. */

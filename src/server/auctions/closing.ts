@@ -13,6 +13,7 @@ import {
   nightForRelist,
   scheduleClosing,
 } from "./schedule";
+import { track } from "@/server/analytics";
 
 /**
  * Closing an auction (SPEC "The fun mechanics", "When nothing sells"). One transaction that locks
@@ -176,6 +177,7 @@ export async function closeAuction(auctionId: string, now = new Date()): Promise
       priceCents: result.kind === "sold" ? result.priceCents : 0,
     });
   }
+  if (result.kind === "sold" || result.kind === "unsold") await trackClosed(auctionId);
   if (result.kind === "unsold" && result.relist) {
     await scheduleClosing(result.relist.auctionId, result.relist.endsAt);
   }
@@ -201,4 +203,28 @@ export async function overdueAuctionIds(now = new Date(), limit = 200): Promise<
     where status = 'open' and ends_at <= ${now}
     order by ends_at limit ${limit}`;
   return rows.map((r) => r.id);
+}
+
+/** For the launch dashboard: how an auction ended, with how many bids and bidders. */
+async function trackClosed(auctionId: string): Promise<void> {
+  const [a] = await getSql()<
+    { night: string; status: string; bid_count: number; price: number; bidders: number }[]
+  >`
+    select a.closing_night_date::text as night, a.status, a.bid_count,
+      a.current_price_cents as price,
+      (select count(distinct b.bidder_id)::int from public.bids b where b.auction_id = a.id)
+        as bidders
+    from public.auctions a where a.id = ${auctionId}`;
+  if (!a) return;
+  await track("system", {
+    event: "auction_closed",
+    properties: {
+      auctionId,
+      closingNightDate: a.night,
+      outcome: a.status === "sold" ? "sold" : "unsold",
+      bids: a.bid_count,
+      bidders: a.bidders,
+      priceCents: a.status === "sold" ? a.price : 0,
+    },
+  });
 }
