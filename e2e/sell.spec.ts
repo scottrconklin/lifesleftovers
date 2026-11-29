@@ -15,12 +15,37 @@ test.describe("selling", () => {
   // Each test signs up, verifies a phone and uploads photos.
   test.describe.configure({ timeout: 90_000 });
 
+  test("first-time sellers get a short welcome with a labeled example; returning ones skip it", async ({
+    page,
+  }) => {
+    await page.goto("/sell");
+    await expect(page.getByRole("heading", { name: "Sell it in about two minutes" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "What you'll need" })).toBeVisible();
+    const example = page.getByRole("figure").filter({ hasText: "EXAMPLE" });
+    await expect(example).toContainText("A made-up example");
+    await page.getByRole("link", { name: "Start selling" }).click();
+    await expect(page).toHaveURL(/\/sign-in\?next=%2Fsell%3Fstart%3D1/);
+
+    await signInVerifiedSeller(page);
+    await page.goto("/sell");
+    await page.getByRole("link", { name: "Start selling" }).click();
+    await expect(page.getByRole("heading", { name: "Add photos" })).toBeVisible();
+    await addPhotos(page, "photo", 1);
+    await continueToReview(page);
+    await page.getByLabel("Pickup zip").fill("77494");
+    await postIt(page);
+    await expect(page.getByText("Posted! It's live now.")).toBeVisible();
+    // Now a seller: straight to photos.
+    await page.goto("/sell");
+    await expect(page.getByRole("heading", { name: "Add photos" })).toBeVisible();
+  });
+
   test("photos first, then the AI-filled review, then live; photo metadata is stripped", async ({
     page,
     request,
   }) => {
     await signInVerifiedSeller(page);
-    await page.goto("/sell");
+    await page.goto("/sell?start=1");
     await expect(page.getByRole("heading", { name: "Add photos" })).toBeVisible();
     await expect(page.getByText("Step 1 of 2")).toBeVisible();
     await expect(page.getByRole("button", { name: "Next: details" })).toBeDisabled();
@@ -53,7 +78,7 @@ test.describe("selling", () => {
 
   test("a photo the page lost mid-upload finishes when the page comes back", async ({ page }) => {
     await signInVerifiedSeller(page);
-    await page.goto("/sell");
+    await page.goto("/sell?start=1");
     await expect(page.getByTestId("photo-input-photo")).toBeEnabled();
     // What the phone holds if Android closed Chrome mid-upload: a prepared photo, no draft yet.
     const { buffer } = await phonePhoto();
@@ -88,7 +113,7 @@ test.describe("selling", () => {
 
   test("'Why it's here' is optional and has one-tap starters", async ({ page }) => {
     await signInVerifiedSeller(page);
-    await page.goto("/sell");
+    await page.goto("/sell?start=1");
     await addPhotos(page, "photo", 1);
     await continueToReview(page);
     await expect(page.getByLabel("What buyers should know")).toBeVisible();
@@ -100,7 +125,7 @@ test.describe("selling", () => {
     page,
   }) => {
     await signInVerifiedSeller(page);
-    await page.goto("/sell");
+    await page.goto("/sell?start=1");
     await addPhotos(page, "photo", 1);
     await continueToReview(page);
     await expect(
@@ -115,7 +140,7 @@ test.describe("selling", () => {
     await postIt(page);
     await expect(page.getByText("Posted! It's live now.")).toBeVisible();
 
-    await page.goto("/sell");
+    await page.goto("/sell?start=1");
     await addPhotos(page, "photo", 1);
     await continueToReview(page);
     await expect(page.getByText("Same times as your last listing. Tap to change.")).toBeVisible();
@@ -125,7 +150,7 @@ test.describe("selling", () => {
 
   test("a validation error keeps what the seller typed", async ({ page }) => {
     await signInVerifiedSeller(page);
-    await page.goto("/sell");
+    await page.goto("/sell?start=1");
     await addPhotos(page, "photo", 1);
     await continueToReview(page);
     await page.getByLabel("Title").fill("");
@@ -140,7 +165,7 @@ test.describe("selling", () => {
     page,
   }) => {
     await signInVerifiedSeller(page);
-    await page.goto("/sell");
+    await page.goto("/sell?start=1");
     await addPhotos(page, "photo", 3);
     await continueToReview(page);
     // The (fake) AI saw several things and suggested a lot.
@@ -162,7 +187,7 @@ test.describe("selling", () => {
     page,
   }) => {
     await signInVerifiedSeller(page);
-    await page.goto("/sell");
+    await page.goto("/sell?start=1");
     await addPhotos(page, "photo", 1);
     await continueToReview(page);
     await page.getByLabel("Pickup zip").fill("77494");
@@ -189,7 +214,7 @@ test.describe("selling", () => {
 
   test("moderation sends flagged listings to review instead of live", async ({ page }) => {
     await signInVerifiedSeller(page);
-    await page.goto("/sell");
+    await page.goto("/sell?start=1");
     await addPhotos(page, "photo", 1);
     await continueToReview(page);
     await page.getByLabel("Title").fill("Replica Rolex watch");
@@ -206,7 +231,7 @@ test.describe("selling", () => {
     browser,
   }) => {
     await signInVerifiedSeller(page);
-    await page.goto("/sell");
+    await page.goto("/sell?start=1");
     await addPhotos(page, "photo", 1);
     await continueToReview(page);
     await page.getByLabel("Pickup zip").fill("77494");
@@ -234,18 +259,14 @@ test.describe("selling", () => {
     await visitor.close();
   });
 
-  test("in a city that isn't open, a listing waits for its first Closing Night", async ({
-    page,
-  }) => {
+  test("anywhere in the US, a listing goes live right away", async ({ page }) => {
     await signInVerifiedSeller(page);
-    await page.goto("/sell");
+    await page.goto("/sell?start=1");
     await addPhotos(page, "photo", 1);
     await continueToReview(page);
-    await page.getByLabel("Pickup zip").fill("78701"); // Austin
+    await page.getByLabel("Pickup zip").fill("97201"); // Portland, Oregon: no city set up there
     await postIt(page);
-    await expect(
-      page.getByText("Saved! It goes live on Austin's first Closing Night."),
-    ).toBeVisible();
+    await expect(page.getByText("Posted! It's live now.")).toBeVisible();
   });
 });
 
