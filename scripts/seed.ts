@@ -11,6 +11,9 @@
  *       120th share minutes); re-running after a night has closed starts the auctions fresh
  *   M7  a made-up, encrypted street address on each listing (needs ADDRESS_ENCRYPTION_KEY,
  *       which `pnpm db:start` puts in .env.local)
+ *
+ * `pnpm db:seed --empty` loads only the geography (no fake members, listings or auctions), for
+ * walking through the site the way the very first member will see it.
  */
 import postgres from "postgres";
 import { loadGeography } from "./geo";
@@ -35,7 +38,12 @@ import { addressKeyFrom, encryptWithKey } from "@/server/privacy/address-cipher"
 /** Made-up streets for seed pickup addresses (encrypted like real ones). */
 const SEED_STREETS = ["Elm St", "Live Oak Dr", "Bayou Ln", "Pecan Ct", "Magnolia Ave", "Cedar Way"];
 
-type SeedStep = { name: string; run: (tx: postgres.TransactionSql) => Promise<void> };
+/** `fake` steps make made-up members and listings; `--empty` skips them. */
+type SeedStep = {
+  name: string;
+  fake?: boolean;
+  run: (tx: postgres.TransactionSql) => Promise<void>;
+};
 
 const steps: SeedStep[] = [
   {
@@ -46,6 +54,7 @@ const steps: SeedStep[] = [
   },
   {
     name: `${SEED_USERS.length} fake users with verified phones`,
+    fake: true,
     async run(tx) {
       for (const u of SEED_USERS) {
         // The rows Supabase Auth itself would write for a confirmed email user. Token columns
@@ -79,6 +88,7 @@ const steps: SeedStep[] = [
   },
   {
     name: `${SEED_LISTING_COUNT} live listings with photos (next Closing Night)`,
+    fake: true,
     async run(tx) {
       const [houston] = await tx<
         { id: string; time_zone: string; closing_weekday: number; closing_starts_at: string }[]
@@ -145,6 +155,7 @@ const steps: SeedStep[] = [
   },
   {
     name: "a Closing Night with an open auction per listing, bidding on about 40% of them",
+    fake: true,
     async run(tx) {
       const [houston] = await tx<
         {
@@ -236,6 +247,7 @@ const steps: SeedStep[] = [
   },
   {
     name: "fake waitlist signups",
+    fake: true,
     async run(tx) {
       for (const { metroSlug, count } of SEED_WAITLIST) {
         const emails = Array.from(
@@ -267,11 +279,13 @@ async function main() {
 
     console.log("Loading geography…");
     await loadGeography(sql);
+    const empty = process.argv.includes("--empty");
     for (const step of steps) {
+      if (empty && step.fake) continue;
       console.log(`Seeding ${step.name}…`);
       await sql.begin((tx) => step.run(tx));
     }
-    console.log("Seed complete.");
+    console.log(empty ? "Seed complete (empty: geography only)." : "Seed complete.");
   } finally {
     await sql.end();
   }

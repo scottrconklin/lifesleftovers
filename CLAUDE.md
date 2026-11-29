@@ -38,7 +38,7 @@ pnpm db:generate    # generate a Drizzle migration from schema changes (src/db/s
 pnpm db:migrate     # apply Drizzle migrations
 pnpm db:geo         # load zip centroids + starter metros/areas and map zips (safe in any environment; never overwrites a metro)
 pnpm db:seed        # Houston areas, fake users, ~200 listings, a Closing Night (grows per milestone; local only)
-pnpm db:reset       # wipe and reseed local data (local only)
+pnpm db:reset       # wipe and reseed local data (local only); --empty keeps only the geography (a day-one walkthrough)
 pnpm admin:grant you@example.com   # make a member an admin (--revoke to undo); uses DATABASE_URL
 pnpm db:backup      # dump the database to the private backup bucket (nightly in production via GitHub Actions)
 pnpm db:restore-check  # restore the newest backup into a throwaway local database and count rows

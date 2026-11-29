@@ -61,7 +61,7 @@ pnpm stripe:listen # in another terminal, when working on payments
 
 **Signing in locally:** go to http://localhost:3100/sign-in, enter any email, and open the sign-in email in Mailpit (http://localhost:54324). The phone check accepts the code `000000` and sends no text (`ALLOW_DEV_OTP=1`, refused on the production deployment).
 
-`pnpm db:stop` stops the stack and keeps its data; `pnpm db:reset` wipes the local database and reseeds it.
+`pnpm db:stop` stops the stack and keeps its data; `pnpm db:reset` wipes the local database and reseeds it; `pnpm db:reset --empty` leaves out the fake members and listings, so you can walk through the site as its very first member.
 
 ### Local URLs
 

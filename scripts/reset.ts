@@ -1,5 +1,6 @@
 /**
- * `pnpm db:reset` — wipe the LOCAL database and reseed it.
+ * `pnpm db:reset` — wipe the LOCAL database and reseed it. `pnpm db:reset --empty` reseeds only
+ * the geography: no fake members or listings, the way the site looks on day one.
  *
  * `supabase db reset` (without --linked) only ever targets the local stack. It recreates the
  * database with Supabase's own schemas and grants intact; Drizzle migrations and the seed run after.
@@ -23,5 +24,8 @@ assertLocalDatabaseUrl(process.env.DATABASE_URL);
 
 run("pnpm exec supabase db reset --yes");
 run("pnpm db:migrate");
-run("pnpm db:seed");
-console.log("\nLocal database reset and reseeded.");
+const empty = process.argv.includes("--empty");
+run(empty ? "pnpm db:seed --empty" : "pnpm db:seed");
+console.log(
+  empty ? "\nLocal database reset (empty: no fake data)." : "\nLocal database reset and reseeded.",
+);
