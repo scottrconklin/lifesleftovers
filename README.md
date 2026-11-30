@@ -132,3 +132,4 @@ GitHub Actions runs the same checks on every push (`.github/workflows/ci.yml`).
 - **Emails don't arrive:** they never leave your machine locally; look in Mailpit at http://localhost:54324.
 - **`DATABASE_URL is not set`:** run `pnpm db:start` (it creates `.env.local`), or copy `.env.example` to `.env.local`.
 - **`supabase start` says `auth.external.google.enabled ... is not true or false`:** `supabase/.env` is missing; `pnpm db:start` recreates it from `supabase/.env.example`.
+- **Pages reload over and over in the dev server** (the terminal repeats `Compiled in …ms` and the same GET): the dev cache is out of step. Stop the app, delete the `.next/dev` folder, and start again. It's rebuilt on the first page load (slow once, then normal).
