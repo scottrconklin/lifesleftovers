@@ -51,6 +51,20 @@ test("the item page follows the mockup, and bidding asks for an account first", 
   await expect(page.getByRole("link", { name: "Sign in to bid" })).toBeVisible();
 });
 
+test("signing in from the bid sheet leaves the sign-in page usable", async ({ page }) => {
+  const auction = await freshAuction();
+  await page.goto(auction.url);
+  await openSheet(page);
+  await page.getByRole("link", { name: "Sign in to bid" }).click();
+  await expect(page).toHaveURL(/\/sign-in\?/);
+
+  // The item page stays mounted (hidden), so a sheet left open would still block this page.
+  const email = page.getByLabel("Email");
+  await email.click({ timeout: 10_000 });
+  await page.keyboard.type("bidder@example.com");
+  await expect(email).toHaveValue("bidder@example.com");
+});
+
 test("first bid: save a card, see the full total, then lead", async ({ page }) => {
   const auction = await freshAuction();
   await signInVerifiedSeller(page);

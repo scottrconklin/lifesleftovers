@@ -61,6 +61,9 @@ export function BidSheet({
     if (!el) return;
     if (open && !el.open) el.showModal();
     if (!open && el.open) el.close();
+    // Leaving the page only hides it (Cache Components keeps it mounted), and a modal dialog
+    // that's hidden but still open blocks every click and keystroke on the next page.
+    return () => el.close();
   }, [open]);
 
   const shown = Math.max(amount, minDollars);

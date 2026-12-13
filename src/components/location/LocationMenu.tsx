@@ -29,7 +29,11 @@ export function LocationMenu({
   const [open, setOpen] = useState(false);
   const close = useCallback(() => dialog.current?.close(), []);
   useEffect(() => {
-    if (open && !dialog.current?.open) dialog.current?.showModal();
+    const el = dialog.current;
+    if (open && !el?.open) el?.showModal();
+    // Close on leaving the page: it stays mounted but hidden, and an open modal would block
+    // the next page (see BidSheet).
+    return () => el?.close();
   }, [open]);
 
   return (
