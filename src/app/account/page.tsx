@@ -129,6 +129,12 @@ async function AccountDetails() {
       <section className="flex flex-col gap-2">
         <h2 className="font-display text-lg font-bold">Buying and selling</h2>
         <Link
+          href="/account/bids"
+          className="self-start font-semibold text-brand-navy underline underline-offset-4"
+        >
+          Your bids
+        </Link>
+        <Link
           href="/account/orders"
           className="self-start font-semibold text-brand-navy underline underline-offset-4"
         >

@@ -11,7 +11,7 @@ import { toggleWatch } from "@/server/auctions/watch";
 import { currentDeviceHash, recordDevice } from "@/server/auth/device";
 import { getViewer } from "@/server/auth/session";
 import { cardVaultFromEnv, defaultCard, saveCard } from "@/server/payments/cards";
-import { notifyOutbid } from "@/server/notify/events";
+import { notifyFirstBid, notifyOutbid } from "@/server/notify/events";
 import { broadcastAuctionUpdate } from "@/server/realtime/broadcast";
 import { verifyTurnstile } from "@/server/turnstile";
 import { allow, RATE_LIMITED_MESSAGE } from "@/server/rate-limit";
@@ -121,6 +121,10 @@ export async function placeBidAction(input: {
     event: "bid_placed",
     properties: { auctionId: input.auctionId, leading: result.leading },
   });
+  // Raising your own max keeps the count at 1; the notice is deduplicated by auction.
+  if (result.bidCount === 1) {
+    await notifyFirstBid({ auctionId: input.auctionId, priceCents: result.currentPriceCents });
+  }
   if (result.outbidUserId) {
     await notifyOutbid({
       userId: result.outbidUserId,

@@ -97,6 +97,27 @@ export async function notifyOutbid(input: {
   });
 }
 
+/** The seller hears about the first bid on each auction, not every one after it. */
+export async function notifyFirstBid(input: {
+  auctionId: string;
+  priceCents: number;
+}): Promise<void> {
+  const [a] = await getSql()<{ listing_id: string; title: string | null; seller_id: string }[]>`
+    select l.id as listing_id, l.title, l.seller_id from public.auctions a
+    join public.listings l on l.id = a.listing_id where a.id = ${input.auctionId}`;
+  if (!a) return;
+  await notify({
+    userId: a.seller_id,
+    dedupeKey: `first-bid:${input.auctionId}`,
+    data: {
+      kind: "first_bid",
+      listingId: a.listing_id,
+      title: a.title ?? "item",
+      priceCents: input.priceCents,
+    },
+  });
+}
+
 /** A payout reached "paid": the seller hears it's on the way. */
 export async function notifyPayoutSent(payoutId: string): Promise<void> {
   const [p] = await getSql()<{ seller_id: string | null; amount_cents: number }[]>`

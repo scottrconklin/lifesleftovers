@@ -15,11 +15,13 @@ import {
 import { Avatar } from "@/components/Avatar";
 import { FormMessage } from "@/components/forms/FormMessage";
 import { SubmitButton } from "@/components/forms/SubmitButton";
+import { AddPhotos } from "@/components/item/AddPhotos";
 import { AuctionPanel } from "@/components/item/AuctionPanel";
 import { ClosedAuction } from "@/components/item/ClosedAuction";
 import { PhotoGallery } from "@/components/item/PhotoGallery";
 import { Questions } from "@/components/item/Questions";
 import { ReportListing } from "@/components/item/ReportListing";
+import { SellingSummary } from "@/components/item/SellingSummary";
 import { ShareButton } from "@/components/item/ShareButton";
 import { WantButton } from "@/components/item/WantButton";
 import { WatchButton } from "@/components/item/WatchButton";
@@ -36,12 +38,13 @@ import {
   pickupDayLabel,
   SIZE_HINTS,
 } from "@/lib/listing-options";
-import { editPermissions } from "@/lib/listing-rules";
+import { editPermissions, maxPhotos } from "@/lib/listing-rules";
 import { marketplaceConfig } from "@/config/marketplace";
 import { formatCents } from "@/lib/money";
 import { reputationLabel } from "@/lib/ratings";
 import { withNext } from "@/lib/next-path";
 import { localDate, weekdayName } from "@/lib/time";
+import { sellingSummary } from "@/server/auctions/mine";
 import { auctionForListing, bidStanding, hasEverBid } from "@/server/auctions/service";
 import { wantStatus } from "@/server/auctions/want";
 import { isWatching } from "@/server/auctions/watch";
@@ -49,6 +52,7 @@ import { getViewer } from "@/server/auth/session";
 import { findZip, milesBetweenZips } from "@/server/geo/places";
 import { getViewerLocation } from "@/server/geo/viewer-location";
 import { listingPhotoUrl } from "@/server/images/photo-urls";
+import { photoView } from "@/server/listings/views";
 import { metroSchedule } from "@/server/listings/metro-schedule";
 import { questionsForListing } from "@/server/listings/questions";
 import { REPORT_REASONS } from "@/server/listings/reports";
@@ -192,6 +196,11 @@ async function Item({ params, searchParams }: PageProps<"/listings/[id]">) {
         hasEverBid(viewer.id).then((any) => !any),
       ])
     : [false, null, null, true];
+
+  const selling =
+    auction && viewer && viewer.id === listing.sellerId
+      ? await sellingSummary(auction.id, viewer.id)
+      : null;
 
   const back = route.path;
   const bidViewer = !viewer
@@ -348,6 +357,15 @@ async function Item({ params, searchParams }: PageProps<"/listings/[id]">) {
           <h2 id="yours" className="text-sm font-bold text-brand-navy">
             Your listing · {STATUS_TEXT[listing.status]}
           </h2>
+          {selling && auction ? (
+            <SellingSummary
+              summary={selling}
+              currentPriceCents={auction.currentPriceCents}
+              bidCount={auction.bidCount}
+              unanswered={questions.waiting.length}
+              timeZone={timeZone}
+            />
+          ) : null}
           {listing.status === "awaiting_approval" && viewer?.id === listing.sellerId ? (
             <div className="flex flex-col gap-2" data-testid="approve-listing">
               <p className="text-[15px] text-brand-navy">
@@ -388,6 +406,9 @@ async function Item({ params, searchParams }: PageProps<"/listings/[id]">) {
           </div>
           {permissions.relist ? (
             <UnsoldChoices listingId={id} askedToDecide={listing.needsDecision} />
+          ) : null}
+          {permissions.addPhotos && !permissions.editEverything ? (
+            <AddPhotos listingId={id} photos={shown.map(photoView)} max={maxPhotos(listing)} />
           ) : null}
           {permissions.addNotes ? <SellerNoteForm listingId={id} /> : null}
           {proof.length > 0 ? (

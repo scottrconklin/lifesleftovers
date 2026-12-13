@@ -9,7 +9,7 @@ import {
   member,
   paidSale,
 } from "../../../test/db-fixtures";
-import { notifyOutbid } from "./events";
+import { notifyFirstBid, notifyOutbid } from "./events";
 import { deliverNotification, recentNotifications } from "./send";
 import { sendEndingSoon, sendPickupReminders } from "./sweeps";
 
@@ -134,7 +134,7 @@ describe("notifications (database)", () => {
     ]);
   });
 
-  it("sends 'ends in an hour' once, to bidders and watchers but not the seller", async () => {
+  it("sends 'ends in an hour' once: bidders and watchers, and the seller in their own words", async () => {
     const seller = await member(DOMAIN);
     const bidder = await member(DOMAIN);
     const watcher = await member(DOMAIN);
@@ -156,9 +156,17 @@ describe("notifications (database)", () => {
     await sendEndingSoon();
     const mine = queued().filter((q) => q.dedupeKey.startsWith(`ending:${auctionId}`));
     expect(mine.map((q) => q.userId).sort()).toEqual([bidder, watcher].sort());
+    expect(queued().filter((q) => q.dedupeKey === `selling-ending:${auctionId}`)).toMatchObject([
+      { userId: seller, data: { kind: "selling_ending_soon", bidCount: 1 } },
+    ]);
+    captured.events.length = 0;
+    await notifyFirstBid({ auctionId, priceCents: 100 });
+    expect(queued()).toMatchObject([
+      { userId: seller, dedupeKey: `first-bid:${auctionId}`, data: { kind: "first_bid" } },
+    ]);
     captured.events.length = 0;
     await sendEndingSoon();
-    expect(queued().filter((q) => q.dedupeKey.startsWith(`ending:${auctionId}`))).toEqual([]);
+    expect(queued().filter((q) => q.dedupeKey.includes(auctionId))).toEqual([]);
   });
 
   it("reminds both sides before the pickup time, once per time", async () => {

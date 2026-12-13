@@ -3,8 +3,10 @@ import { EmptyState } from "@/components/EmptyState";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CardSkeleton, PageCard } from "@/components/PageCard";
+import { countdown } from "@/lib/countdown";
 import { formatCents } from "@/lib/money";
 import { formatShortDate } from "@/lib/time";
+import { sellerAuctions, type ListingAuction } from "@/server/auctions/mine";
 import { requireViewer } from "@/server/auth/session";
 import { listingPhotoUrl } from "@/server/images/photo-urls";
 import { sellerListings, type SellerListing } from "@/server/listings/repo";
@@ -43,9 +45,29 @@ function statusLine(l: SellerListing): string {
   }
 }
 
+/** The price as it stands, with the bids and time left while an auction runs. */
+function detailLine(l: SellerListing, auction: ListingAuction | undefined): string {
+  const bids = auction?.bidCount ?? 0;
+  const price =
+    auction && bids > 0
+      ? formatCents(auction.currentPriceCents)
+      : l.isFree
+        ? "Free"
+        : formatCents(l.startPriceCents);
+  if (l.status !== "live" || l.metroStatus !== "open" || !auction?.open) {
+    return `${price} · ${statusLine(l)}`;
+  }
+  const count = bids === 0 ? "No bids yet" : `${bids} ${bids === 1 ? "bid" : "bids"}`;
+  const ends = countdown({ ...auction, now: new Date(), relists: false });
+  return `${price} · ${count} · ${ends.text}`;
+}
+
 async function MyListings() {
   const viewer = await requireViewer("/account/listings");
-  const listings = await sellerListings(viewer.id);
+  const [listings, auctions] = await Promise.all([
+    sellerListings(viewer.id),
+    sellerAuctions(viewer.id),
+  ]);
   if (listings.length === 0) {
     return (
       <EmptyState title="Nothing listed yet" action={{ href: "/sell", label: "Sell an item" }}>
@@ -76,7 +98,7 @@ async function MyListings() {
                 {l.title ?? "Untitled draft"}
               </span>
               <span className="block text-sm text-brand-ink-muted">
-                {l.isFree ? "Free" : formatCents(l.startPriceCents)} · {statusLine(l)}
+                {detailLine(l, auctions.get(l.id))}
               </span>
             </span>
           </Link>

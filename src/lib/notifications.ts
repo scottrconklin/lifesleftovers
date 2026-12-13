@@ -9,6 +9,8 @@ export const NOTIFICATION_KINDS = {
   outbid: { label: "Outbid", receipt: false },
   ending_soon: { label: "Ending in an hour (things you bid on or watch)", receipt: false },
   pickup_reminder: { label: "Pickup reminders", receipt: false },
+  first_bid: { label: "First bid on something you're selling", receipt: false },
+  selling_ending_soon: { label: "Ending in an hour (things you're selling)", receipt: false },
   won: { label: "You won", receipt: true },
   paid: { label: "Payment receipts", receipt: true },
   sold: { label: "You sold something", receipt: true },
@@ -19,6 +21,14 @@ export type NotificationKind = keyof typeof NOTIFICATION_KINDS;
 export type NotificationData =
   | { kind: "outbid"; listingId: string; title: string; priceCents: number }
   | { kind: "ending_soon"; listingId: string; title: string; priceCents: number; bidCount: number }
+  | { kind: "first_bid"; listingId: string; title: string; priceCents: number }
+  | {
+      kind: "selling_ending_soon";
+      listingId: string;
+      title: string;
+      priceCents: number;
+      bidCount: number;
+    }
   | { kind: "won"; orderId: string; title: string; totalCents: number; free: boolean }
   | { kind: "paid"; orderId: string; title: string; totalCents: number; cardLast4: string | null }
   | {
@@ -45,6 +55,21 @@ export function notificationMessage(data: NotificationData): NotificationMessage
       return {
         title: `${data.title} ends in an hour`,
         body: `It's at ${formatCents(data.priceCents)} with ${data.bidCount} ${data.bidCount === 1 ? "bid" : "bids"}.`,
+        url: `/listings/${data.listingId}`,
+      };
+    case "first_bid":
+      return {
+        title: `First bid on your ${data.title}!`,
+        body: `It's at ${formatCents(data.priceCents)}. We'll tell you again an hour before it ends.`,
+        url: `/listings/${data.listingId}`,
+      };
+    case "selling_ending_soon":
+      return {
+        title: `Your ${data.title} ends in an hour`,
+        body:
+          data.bidCount === 0
+            ? "No bids yet. A good time to share the link."
+            : `It's at ${formatCents(data.priceCents)} with ${data.bidCount} ${data.bidCount === 1 ? "bid" : "bids"}.`,
         url: `/listings/${data.listingId}`,
       };
     case "won":

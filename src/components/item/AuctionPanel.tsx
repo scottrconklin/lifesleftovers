@@ -65,7 +65,9 @@ export function AuctionPanel({
   const live = useLiveAuction(
     initial,
     () => {
-      if (viewer.kind === "member") {
+      // The seller's summary is rendered on the server: fetch it again.
+      if (isOwner) router.refresh();
+      else if (viewer.kind === "member") {
         refreshStanding(async () => setStanding(await myStanding(initial.auctionId)));
       }
     },

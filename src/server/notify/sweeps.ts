@@ -9,7 +9,7 @@ import { notify, type NotifyRequest } from "./send";
  * the moment it's claimed for sending, so overlapping sweeps can't send twice.
  */
 
-/** "Ends in an hour", to everyone who bid on or watches it (not the seller). */
+/** "Ends in an hour", to everyone who bid on or watches it, and to the seller in their words. */
 export async function sendEndingSoon(now = new Date()): Promise<number> {
   const sql = getSql();
   const until = new Date(now.getTime() + marketplaceConfig.notifications.endingSoonSeconds * 1000);
@@ -34,18 +34,22 @@ export async function sendEndingSoon(now = new Date()): Promise<number> {
       select bidder_id as user_id from public.bids where auction_id = ${a.id}
       union
       select user_id from public.watches where listing_id = ${a.listing_id}`;
+    const facts = {
+      listingId: a.listing_id,
+      priceCents: a.current_price_cents,
+      bidCount: a.bid_count,
+    };
+    requests.push({
+      userId: a.seller_id,
+      dedupeKey: `selling-ending:${a.id}`,
+      data: { kind: "selling_ending_soon", title: a.title ?? "item", ...facts },
+    });
     for (const p of people) {
       if (p.user_id === a.seller_id) continue;
       requests.push({
         userId: p.user_id,
         dedupeKey: `ending:${a.id}:${p.user_id}`,
-        data: {
-          kind: "ending_soon",
-          listingId: a.listing_id,
-          title: a.title ?? "An auction",
-          priceCents: a.current_price_cents,
-          bidCount: a.bid_count,
-        },
+        data: { kind: "ending_soon", title: a.title ?? "An auction", ...facts },
       });
     }
   }

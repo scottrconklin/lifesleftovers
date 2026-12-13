@@ -196,3 +196,40 @@ test("countdown: under an hour it ticks in tomato; a late bid shows 'Extended +2
   await bid(page, 5);
   await expect(page.getByText("Extended +2:00")).toBeVisible({ timeout: 10_000 });
 });
+
+test("the seller follows the bidding, and the bidder finds it under Your bids", async ({
+  browser,
+}) => {
+  const seller = await browser.newPage();
+  await signInVerifiedSeller(seller);
+  await seller.goto("/sell?start=1");
+  await addPhotos(seller, "photo", 1);
+  await continueToReview(seller);
+  await seller.getByLabel("Pickup zip").fill("77494");
+  await postIt(seller);
+  await expect(seller.getByText("Posted! It's live now.")).toBeVisible();
+  const listingUrl = seller.url().replace(/\?.*$/, "");
+
+  const buyer = await browser.newPage();
+  await signInVerifiedSeller(buyer);
+  await buyer.goto(listingUrl);
+  await bid(buyer, 10);
+
+  await buyer.goto("/account");
+  await buyer.getByRole("link", { name: "Your bids" }).click();
+  await expect(buyer.getByText("You're winning")).toBeVisible();
+  await expect(buyer.getByText("Current $1 · Your max $10")).toBeVisible();
+
+  await seller.goto(listingUrl);
+  const summary = seller.getByTestId("selling-summary");
+  await expect(summary.getByText("Bidder 1")).toBeVisible();
+  await expect(summary).not.toContainText("$10"); // never the bidder's max
+  await expect(seller.getByRole("link", { name: "Edit listing" })).toHaveCount(0);
+  await addPhotos(seller, "photo", 1);
+  await expect(seller.getByRole("img", { name: /photo 2 of 2/ })).toBeVisible();
+
+  await seller.goto("/account/listings");
+  await expect(seller.getByText(/\$1 · 1 bid · Ends /)).toBeVisible();
+  await seller.close();
+  await buyer.close();
+});
