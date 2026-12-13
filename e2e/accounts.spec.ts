@@ -22,7 +22,7 @@ test.describe("browsing and gates", () => {
     await page.goto("/account");
     await expect(page).toHaveURL(/\/sign-in\?next=%2Faccount$/);
     await page.goto("/sell?start=1");
-    await expect(page).toHaveURL(/\/sign-in\?next=%2Fsell$/);
+    await expect(page).toHaveURL(/\/sign-in\?next=%2Fsell%3Fstart%3D1$/);
   });
 });
 
@@ -115,7 +115,7 @@ test.describe("phone check", () => {
     const phone = uniquePhone();
 
     await page.goto("/sell?start=1");
-    await expect(page).toHaveURL(/\/verify-phone\?next=%2Fsell$/);
+    await expect(page).toHaveURL(/\/verify-phone\?next=%2Fsell%3Fstart%3D1$/);
 
     await page.getByLabel("Mobile number").fill(phone.typed);
     await page.getByRole("button", { name: "Text me a code" }).click();
@@ -127,7 +127,7 @@ test.describe("phone check", () => {
 
     await page.getByLabel("6-digit code").fill("000000"); // dev-only fixed code (ALLOW_DEV_OTP)
     await page.getByRole("button", { name: "Verify" }).click();
-    await expect(page).toHaveURL(/\/sell$/);
+    await expect(page).toHaveURL(/\/sell\?start=1$/);
     await expect(page.getByRole("heading", { name: "Add photos" })).toBeVisible();
 
     await page.goto("/account");
