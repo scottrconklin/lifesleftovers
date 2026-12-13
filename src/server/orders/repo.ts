@@ -50,6 +50,7 @@ export async function outcomeForAuction(
 
 export type OrderDetail = {
   id: string;
+  auctionId: string;
   role: "buyer" | "seller";
   kind: "sale" | "free_claim";
   status: OrderStatus;
@@ -131,6 +132,7 @@ export async function orderForViewer(
       transferred_at: Date | null;
       cancel_reason: string | null;
       listing_id: string;
+      auction_id: string;
       title: string | null;
       cover_key: string | null;
       seller_name: string | null;
@@ -147,7 +149,7 @@ export async function orderForViewer(
       o.payment_failure, o.payment_due_at, o.offer_expires_at, o.paid_at, o.release_after,
       o.picked_up_at, o.released_at, o.pickup_starts_at, o.pickup_ends_at,
       o.reschedule_by, o.missed_pickups, o.refund_requested_at, o.problem_note, o.refunded_at, o.transferred_at,
-      o.cancel_reason, o.listing_id, l.title,
+      o.cancel_reason, o.listing_id, o.auction_id, l.title,
       (select p.storage_key from public.listing_photos p
         where p.listing_id = l.id and p.kind = 'photo' order by p.position limit 1) as cover_key,
       s.display_name as seller_name, b.display_name as buyer_name, s.payouts_enabled_at, l.pickup_zip, l.pickup_windows,
@@ -166,6 +168,7 @@ export async function orderForViewer(
     order by created_at`;
   return {
     id: r.id,
+    auctionId: r.auction_id,
     role: r.buyer_id === viewerId ? "buyer" : "seller",
     kind: r.kind,
     status: r.status,

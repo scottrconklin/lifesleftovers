@@ -25,6 +25,7 @@ import { SellingSummary } from "@/components/item/SellingSummary";
 import { ShareButton } from "@/components/item/ShareButton";
 import { WantButton } from "@/components/item/WantButton";
 import { WatchButton } from "@/components/item/WatchButton";
+import { WithdrawForm } from "@/components/item/WithdrawForm";
 import { ListingBadges } from "@/components/listings/Badges";
 import { SellerNoteForm } from "@/components/listings/SellerNoteForm";
 import { CardSkeleton } from "@/components/PageCard";
@@ -43,6 +44,7 @@ import { marketplaceConfig } from "@/config/marketplace";
 import { formatCents } from "@/lib/money";
 import { reputationLabel } from "@/lib/ratings";
 import { withNext } from "@/lib/next-path";
+import { withdrawReasonLabel } from "@/lib/withdraw";
 import { localDate, weekdayName } from "@/lib/time";
 import { sellingSummary } from "@/server/auctions/mine";
 import { auctionForListing, bidStanding, hasEverBid } from "@/server/auctions/service";
@@ -65,6 +67,7 @@ import {
   listPhotos,
   sellerSummary,
 } from "@/server/listings/repo";
+import { withdrawalForAuction } from "@/server/listings/withdraw";
 import { reputationFor } from "@/server/orders/ratings";
 import { outcomeForAuction } from "@/server/orders/repo";
 import { defaultCard } from "@/server/payments/cards";
@@ -184,9 +187,10 @@ async function Item({ params, searchParams }: PageProps<"/listings/[id]">) {
   const relists =
     listing.unsoldAction !== "end" &&
     listing.unsoldRuns + 1 < marketplaceConfig.listings.unsoldRunsBeforePrompt;
-  const [outcome, want] = await Promise.all([
+  const [outcome, want, withdrawal] = await Promise.all([
     auction && !auctionOpen ? outcomeForAuction(auction.id, viewer?.id ?? null) : null,
     auction && auctionOpen && auction.isFree ? wantStatus(auction.id, viewer?.id ?? null) : null,
+    auction && !auctionOpen ? withdrawalForAuction(auction.id) : null,
   ]);
   const [watching, standing, card, firstBid] = viewer
     ? await Promise.all([
@@ -201,6 +205,13 @@ async function Item({ params, searchParams }: PageProps<"/listings/[id]">) {
     auction && viewer && viewer.id === listing.sellerId
       ? await sellingSummary(auction.id, viewer.id)
       : null;
+
+  // People are counting on it (a bid, or an "I want it" tap): leaving is a withdrawal.
+  const withdrawable =
+    listing.status === "live" &&
+    auction?.status === "open" &&
+    auction.endsAt > now &&
+    (auction.bidCount > 0 || (want?.count ?? 0) > 0);
 
   const back = route.path;
   const bidViewer = !viewer
@@ -255,6 +266,11 @@ async function Item({ params, searchParams }: PageProps<"/listings/[id]">) {
           Relisted! It&apos;s in the next Closing Night as a Second Chance.
         </FormMessage>
       ) : null}
+      {query.withdrawn ? (
+        <FormMessage tone="success" className="rounded-xl bg-white px-4 py-3 text-base">
+          Withdrawn. We&apos;re telling everyone who bid or was watching.
+        </FormMessage>
+      ) : null}
       {query.saved ? (
         <FormMessage tone="success" className="rounded-xl bg-white px-4 py-3 text-base">
           Changes saved.
@@ -289,7 +305,20 @@ async function Item({ params, searchParams }: PageProps<"/listings/[id]">) {
         {location2 ? <div className="mt-1 text-sm text-brand-ink-muted">{location2}</div> : null}
       </div>
 
-      {auction && !auctionOpen ? (
+      {withdrawal ? (
+        <div className="rounded-xl bg-white px-4 py-3.5" data-testid="withdrawn">
+          <div className="text-[13px] text-brand-ink-muted">Auction closed</div>
+          <div className="font-display text-[28px] leading-tight font-extrabold text-brand-navy">
+            Withdrawn by the seller
+          </div>
+          <div className="text-[13px] text-brand-ink-muted">
+            {withdrawReasonLabel(withdrawal.reason)}. Nobody is charged for it.
+          </div>
+          {withdrawal.note ? (
+            <p className="mt-1 text-[15px] text-brand-navy">{withdrawal.note}</p>
+          ) : null}
+        </div>
+      ) : auction && !auctionOpen ? (
         <ClosedAuction outcome={outcome} bidCount={auction.bidCount} isOwner={Boolean(own)} />
       ) : auction ? (
         <AuctionPanel
@@ -355,7 +384,8 @@ async function Item({ params, searchParams }: PageProps<"/listings/[id]">) {
       {own ? (
         <section aria-labelledby="yours" className="flex flex-col gap-3 rounded-xl bg-white p-4">
           <h2 id="yours" className="text-sm font-bold text-brand-navy">
-            Your listing · {STATUS_TEXT[listing.status]}
+            Your listing ·{" "}
+            {withdrawal && listing.status === "ended" ? "Withdrawn" : STATUS_TEXT[listing.status]}
           </h2>
           {selling && auction ? (
             <SellingSummary
@@ -395,7 +425,7 @@ async function Item({ params, searchParams }: PageProps<"/listings/[id]">) {
                 {listing.status === "draft" ? "Finish your listing" : "Edit listing"}
               </Link>
             ) : null}
-            {permissions.cancel ? (
+            {permissions.cancel && !withdrawable ? (
               <form action={cancelListing}>
                 <input type="hidden" name="listingId" value={id} />
                 <SubmitButton pendingLabel="Cancelling…" variant="outline" className="bg-white">
@@ -405,12 +435,17 @@ async function Item({ params, searchParams }: PageProps<"/listings/[id]">) {
             ) : null}
           </div>
           {permissions.relist ? (
-            <UnsoldChoices listingId={id} askedToDecide={listing.needsDecision} />
+            <UnsoldChoices
+              listingId={id}
+              askedToDecide={listing.needsDecision}
+              withdrawn={Boolean(withdrawal)}
+            />
           ) : null}
           {permissions.addPhotos && !permissions.editEverything ? (
             <AddPhotos listingId={id} photos={shown.map(photoView)} max={maxPhotos(listing)} />
           ) : null}
           {permissions.addNotes ? <SellerNoteForm listingId={id} /> : null}
+          {withdrawable && viewer?.id === listing.sellerId ? <WithdrawForm listingId={id} /> : null}
           {proof.length > 0 ? (
             <p className="text-sm text-brand-ink-muted">
               {proof.length} authenticity photo{proof.length > 1 ? "s" : ""} on file.
@@ -567,9 +602,11 @@ function AdminListingTools({ listingId, status }: { listingId: string; status: s
 function UnsoldChoices({
   listingId,
   askedToDecide,
+  withdrawn,
 }: {
   listingId: string;
   askedToDecide: boolean;
+  withdrawn: boolean;
 }) {
   const outline = buttonVariants({ variant: "outline", className: "bg-white" });
   return (
@@ -577,7 +614,9 @@ function UnsoldChoices({
       <p className="text-[15px] text-brand-navy">
         {askedToDecide
           ? "Two Closing Nights and no takers. What would you like to do?"
-          : "It didn't sell this time. Relisting is always free."}
+          : withdrawn
+            ? "You withdrew it. If it's available again, relist it for a later Closing Night."
+            : "It didn't sell this time. Relisting is always free."}
       </p>
       <div className="flex flex-wrap gap-2">
         {askedToDecide ? (

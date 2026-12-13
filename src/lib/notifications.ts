@@ -11,7 +11,9 @@ export const NOTIFICATION_KINDS = {
   pickup_reminder: { label: "Pickup reminders", receipt: false },
   first_bid: { label: "First bid on something you're selling", receipt: false },
   selling_ending_soon: { label: "Ending in an hour (things you're selling)", receipt: false },
+  withdrawn: { label: "A seller withdraws something you bid on or watch", receipt: false },
   won: { label: "You won", receipt: true },
+  sale_withdrawn: { label: "A seller withdraws something you bought", receipt: true },
   paid: { label: "Payment receipts", receipt: true },
   sold: { label: "You sold something", receipt: true },
   payout_sent: { label: "Payouts sent", receipt: true },
@@ -29,6 +31,8 @@ export type NotificationData =
       priceCents: number;
       bidCount: number;
     }
+  | { kind: "withdrawn"; listingId: string; title: string; reason: string }
+  | { kind: "sale_withdrawn"; orderId: string; title: string; reason: string; refundCents: number }
   | { kind: "won"; orderId: string; title: string; totalCents: number; free: boolean }
   | { kind: "paid"; orderId: string; title: string; totalCents: number; cardLast4: string | null }
   | {
@@ -71,6 +75,18 @@ export function notificationMessage(data: NotificationData): NotificationMessage
             ? "No bids yet. A good time to share the link."
             : `It's at ${formatCents(data.priceCents)} with ${data.bidCount} ${data.bidCount === 1 ? "bid" : "bids"}.`,
         url: `/listings/${data.listingId}`,
+      };
+    case "withdrawn":
+      return {
+        title: `Withdrawn: ${data.title}`,
+        body: `The seller pulled it from the auction. ${data.reason}. Nothing is charged.`,
+        url: `/listings/${data.listingId}`,
+      };
+    case "sale_withdrawn":
+      return {
+        title: `Sale off: ${data.title}`,
+        body: `The seller withdrew it. ${data.reason}. ${data.refundCents > 0 ? `We're refunding all ${formatCents(data.refundCents)} to your card.` : "Nothing is charged."}`,
+        url: `/orders/${data.orderId}`,
       };
     case "won":
       return data.free

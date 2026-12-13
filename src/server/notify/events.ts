@@ -1,5 +1,6 @@
 import "server-only";
 import { getSql } from "@/db/client";
+import { withdrawReasonLabel, type WithdrawReason } from "@/lib/withdraw";
 import { notify } from "./send";
 
 /**
@@ -114,6 +115,64 @@ export async function notifyFirstBid(input: {
       listingId: a.listing_id,
       title: a.title ?? "item",
       priceCents: input.priceCents,
+    },
+  });
+}
+
+/** A running auction was withdrawn: everyone who bid, tapped "I want it" or is watching. */
+export async function notifyAuctionWithdrawn(auctionId: string): Promise<void> {
+  const rows = await getSql()<
+    { user_id: string; listing_id: string; title: string | null; reason: WithdrawReason }[]
+  >`
+    select p.user_id, l.id as listing_id, l.title, w.reason
+    from public.withdrawals w
+    join public.listings l on l.id = w.listing_id
+    join lateral (
+      select bidder_id as user_id from public.bids where auction_id = w.auction_id
+      union select user_id from public.want_taps where auction_id = w.auction_id
+      union select user_id from public.watches where listing_id = w.listing_id
+    ) p on true
+    where w.auction_id = ${auctionId} and p.user_id <> l.seller_id`;
+  await notify(
+    rows.map((r) => ({
+      userId: r.user_id,
+      dedupeKey: `withdrawn:${auctionId}:${r.user_id}`,
+      data: {
+        kind: "withdrawn" as const,
+        listingId: r.listing_id,
+        title: r.title ?? "that item",
+        reason: withdrawReasonLabel(r.reason),
+      },
+    })),
+  );
+}
+
+/** A sale or claim was called off by the seller: tell the buyer. */
+export async function notifySaleWithdrawn(orderId: string): Promise<void> {
+  const [o] = await getSql()<
+    {
+      buyer_id: string | null;
+      title: string | null;
+      reason: WithdrawReason;
+      refund_cents: number;
+    }[]
+  >`
+    select o.buyer_id, l.title, w.reason,
+      case when o.status = 'refunded' then o.total_cents else 0 end as refund_cents
+    from public.orders o
+    join public.listings l on l.id = o.listing_id
+    join public.withdrawals w on w.auction_id = o.auction_id
+    where o.id = ${orderId}`;
+  if (!o?.buyer_id) return;
+  await notify({
+    userId: o.buyer_id,
+    dedupeKey: `sale-withdrawn:${orderId}`,
+    data: {
+      kind: "sale_withdrawn",
+      orderId,
+      title: o.title ?? "your win",
+      reason: withdrawReasonLabel(o.reason),
+      refundCents: o.refund_cents,
     },
   });
 }

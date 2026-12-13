@@ -14,6 +14,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { WITHDRAW_REASON_SLUGS } from "../../lib/withdraw";
 import { metros } from "./geo";
 import { listings } from "./listings";
 import { users } from "./users";
@@ -471,4 +472,38 @@ export const flagDismissals = pgTable(
     dismissedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.signal] })],
+).enableRLS();
+
+/**
+ * A seller pulled an item people were counting on: during an auction with bids (or "I want it"
+ * taps), or after the sale and before pickup. It explains the page to buyers, and it's the
+ * seller's record for admins (never shown as a count to buyers).
+ */
+export const withdrawReason = pgEnum("withdraw_reason", WITHDRAW_REASON_SLUGS);
+
+export const withdrawals = pgTable(
+  "withdrawals",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    listingId: uuid()
+      .notNull()
+      .references(() => listings.id, { onDelete: "cascade" }),
+    auctionId: uuid()
+      .notNull()
+      .references(() => auctions.id, { onDelete: "cascade" }),
+    /** Set when it was withdrawn after the sale. */
+    orderId: uuid().references(() => orders.id, { onDelete: "cascade" }),
+    sellerId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    reason: withdrawReason().notNull(),
+    /** The seller's own words, shown to buyers; passes the contact-details filter. */
+    note: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("withdrawals_one_per_auction").on(t.auctionId),
+    index("withdrawals_listing_idx").on(t.listingId),
+    index("withdrawals_seller_idx").on(t.sellerId, t.createdAt),
+  ],
 ).enableRLS();

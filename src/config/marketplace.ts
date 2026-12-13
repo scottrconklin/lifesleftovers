@@ -225,6 +225,8 @@ export const marketplaceConfig = {
     runUpOneSellerSharePercent: 80,
     /** "Repeat non-payer": wins cancelled because the payment was never fixed. */
     nonPaymentsToFlag: 2,
+    /** "Keeps withdrawing": items pulled after bids or a sale, within the lookback. */
+    withdrawalsToFlag: 2,
     /** A dismissed flag stays hidden this long. */
     dismissDays: 90,
   },

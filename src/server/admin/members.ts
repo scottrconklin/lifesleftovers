@@ -11,6 +11,8 @@ export type MemberSummary = {
   suspendedReason: string | null;
   createdAt: Date;
   liveListings: number;
+  /** Items pulled after people had bid or bought. Admins only, never shown to buyers. */
+  withdrawals: number;
 };
 
 /** Members whose email or name contains `query` (admins only; emails stay on admin screens). */
@@ -27,12 +29,14 @@ export async function findMembers(query: string, limit = 50): Promise<MemberSumm
       suspended_reason: string | null;
       created_at: Date;
       live_listings: number;
+      withdrawals: number;
     }[]
   >`
     select u.id, a.email, u.display_name, u.role, u.suspended_at, u.suspended_reason,
       u.created_at,
       (select count(*)::int from public.listings l
-        where l.seller_id = u.id and l.status = 'live') as live_listings
+        where l.seller_id = u.id and l.status = 'live') as live_listings,
+      (select count(*)::int from public.withdrawals w where w.seller_id = u.id) as withdrawals
     from public.users u join auth.users a on a.id = u.id
     where ${query.trim()} = '' or a.email ilike ${q} or u.display_name ilike ${q}
     order by u.created_at desc
@@ -46,6 +50,7 @@ export async function findMembers(query: string, limit = 50): Promise<MemberSumm
     suspendedReason: r.suspended_reason,
     createdAt: r.created_at,
     liveListings: r.live_listings,
+    withdrawals: r.withdrawals,
   }));
 }
 

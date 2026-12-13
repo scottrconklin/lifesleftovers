@@ -11,7 +11,9 @@ import { recordAdminAction } from "./audit";
  *   the seller;
  * - one-seller: a new account whose bids are all on one seller's items;
  * - run-up: someone who keeps bidding on (mostly one seller's) closed auctions and never wins;
- * - non-payer: wins cancelled again and again because the payment was never fixed.
+ * - non-payer: wins cancelled again and again because the payment was never fixed;
+ * - withdraws: a seller who keeps pulling items people bid on or bought (a low price, or a
+ *   deal made off the site).
  */
 
 export const FLAG_SIGNALS = {
@@ -19,6 +21,7 @@ export const FLAG_SIGNALS = {
   "one-seller": "New account bidding on only one seller's items",
   "run-up": "Keeps pushing one seller's prices up, never wins",
   "non-payer": "Wins but doesn't pay, repeatedly",
+  withdraws: "Keeps withdrawing items people bid on or bought",
 } as const;
 export type FlagSignal = keyof typeof FLAG_SIGNALS;
 
@@ -104,6 +107,12 @@ export async function biddingFlags(): Promise<BiddingFlag[]> {
       where o.cancel_reason = 'payment_failed' and o.cancelled_at > ${nonPaySince}
       group by o.buyer_id
       having count(*) >= ${F.nonPaymentsToFlag}
+    ),
+    withdraws as (
+      select w.seller_id as user_id, count(*)::int as n
+      from public.withdrawals w where w.created_at > ${since}
+      group by w.seller_id
+      having count(*) >= ${F.withdrawalsToFlag}
     )
     select user_id, 'linked' as signal, seller_id, sum(n)::int || ' ' || string_agg(distinct what, ' and ') as evidence
       from linked group by user_id, seller_id
@@ -112,7 +121,9 @@ export async function biddingFlags(): Promise<BiddingFlag[]> {
     union all
     select user_id, 'run-up', seller_id, n || ' auctions bid on and lost' from run_up
     union all
-    select user_id, 'non-payer', seller_id, n || ' unpaid wins' from non_payer`;
+    select user_id, 'non-payer', seller_id, n || ' unpaid wins' from non_payer
+    union all
+    select user_id, 'withdraws', null::uuid, n || ' items withdrawn' from withdraws`;
 
   if (rows.length === 0) return [];
   const ids = [

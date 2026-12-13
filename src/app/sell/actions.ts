@@ -1,5 +1,9 @@
 "use server";
 
+import { CONTACT_BLOCKED_MESSAGE } from "@/lib/contact-filter";
+import { isWithdrawReason } from "@/lib/withdraw";
+import { hasWantTaps } from "@/server/auctions/want";
+import { closingNightsFor, withdrawAuction, withdrawSale } from "@/server/listings/withdraw";
 import { randomUUID } from "node:crypto";
 import { refresh } from "next/cache";
 import { headers } from "next/headers";
@@ -32,7 +36,7 @@ import {
 import { findZip } from "@/server/geo/places";
 import { encryptAddress } from "@/server/privacy/address-crypto";
 import { getViewerLocation } from "@/server/geo/viewer-location";
-import { closingNightOptions, metroSchedule } from "@/server/listings/metro-schedule";
+import { metroSchedule } from "@/server/listings/metro-schedule";
 import {
   addPhoto,
   bidCountFor,
@@ -348,7 +352,7 @@ export async function postListing(previous: PostState, formData: FormData): Prom
   }
 
   const schedule = await metroSchedule(place.metro.id);
-  const options = schedule ? closingNightOptions(schedule) : null;
+  const options = schedule ? await closingNightsFor(listing.id, schedule) : null;
   const closingNightDate = options
     ? (options.find((o) => o.date === form.closingNightDate) ?? options[0]!).date
     : null;
@@ -417,11 +421,45 @@ export async function cancelListing(formData: FormData): Promise<void> {
   const viewer = await seller();
   const listing = await findOwnListing(String(formData.get("listingId") ?? ""), viewer.id);
   if (!listing) redirect("/account/listings");
-  if (editPermissions({ status: listing.status, bidCount: await bidCountFor(listing.id) }).cancel) {
+  // Once someone has tapped "I want it", it's a withdrawal (they're told), not a quiet cancel.
+  if (
+    editPermissions({ status: listing.status, bidCount: await bidCountFor(listing.id) }).cancel &&
+    !(await hasWantTaps(listing.id))
+  ) {
     await updateListing(listing.id, { status: "cancelled", cancelledAt: new Date() });
     await cancelOpenAuction(listing.id);
   }
   redirect(`${await listingHref(listing.id)}`);
+}
+
+export type WithdrawState = { message: string } | null;
+
+const WITHDRAW_ERRORS = {
+  "not-allowed": "This one can't be withdrawn anymore. Reload the page to see where it stands.",
+  "contact-details": CONTACT_BLOCKED_MESSAGE,
+} as const;
+
+/** "Withdraw item", during the auction or after the sale (the form says which). */
+export async function withdrawItem(
+  _previous: WithdrawState,
+  formData: FormData,
+): Promise<WithdrawState> {
+  const viewer = await seller();
+  const reason = String(formData.get("reason") ?? "");
+  if (!isWithdrawReason(reason)) return { message: "Pick what happened." };
+  const input = { reason, note: String(formData.get("note") ?? "") };
+  const orderId = String(formData.get("orderId") ?? "");
+  if (orderId) {
+    if (!/^[0-9a-f-]{36}$/i.test(orderId)) return { message: WITHDRAW_ERRORS["not-allowed"] };
+    const result = await withdrawSale(orderId, viewer.id, input);
+    if (result !== "withdrawn") return { message: WITHDRAW_ERRORS[result] };
+    redirect(`/orders/${orderId}?done=withdrawn`);
+  }
+  const listing = await findOwnListing(String(formData.get("listingId") ?? ""), viewer.id);
+  if (!listing) return { message: "We couldn't find that listing." };
+  const result = await withdrawAuction(listing.id, viewer.id, input);
+  if (result !== "withdrawn") return { message: WITHDRAW_ERRORS[result] };
+  redirect(`${await listingHref(listing.id)}?withdrawn=1`);
 }
 
 export type NoteState = { status: "idle" | "saved"; message?: string };
@@ -487,7 +525,7 @@ export async function relistNow(formData: FormData): Promise<void> {
     bidCount: await bidCountFor(listing.id),
   });
   const schedule = listing.metroId ? await metroSchedule(listing.metroId) : undefined;
-  const nights = schedule ? closingNightOptions(schedule) : null;
+  const nights = schedule ? await closingNightsFor(listing.id, schedule) : null;
   if (!permissions.relist || !nights?.[0]) redirect(`${await listingHref(listing.id)}`);
   const free = formData.get("free") === "1";
   await updateListing(listing.id, {

@@ -230,6 +230,20 @@ test("the seller follows the bidding, and the bidder finds it under Your bids", 
 
   await seller.goto("/account/listings");
   await expect(seller.getByText(/\$1 · 1 bid · Ends /)).toBeVisible();
+
+  // Something happens to the item: the seller withdraws it and the bidder sees why.
+  await seller.goto(listingUrl);
+  await seller.getByText("Can't sell it after all?").click();
+  await seller.getByLabel("What happened?").selectOption("damaged");
+  await seller.getByRole("button", { name: "Withdraw item" }).click();
+  await expect(seller.getByTestId("withdrawn")).toContainText("It got damaged");
+  await buyer.goto(listingUrl);
+  await expect(buyer.getByTestId("withdrawn")).toContainText("Withdrawn by the seller");
+  await expect(buyer.getByRole("button", { name: "Place Bid" })).toHaveCount(0);
+  await buyer.goto("/account/bids");
+  await expect(buyer.getByText("No bids going")).toBeVisible();
+  await seller.goto("/account/listings");
+  await expect(seller.getByText(/Withdrawn · relist anytime/)).toBeVisible();
   await seller.close();
   await buyer.close();
 });

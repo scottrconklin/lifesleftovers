@@ -82,7 +82,7 @@ async function Members({ searchParams }: Pick<PageProps<"/admin/members">, "sear
                 </p>
                 <p className="text-sm text-brand-ink-muted">
                   {m.email} · joined {dateTimeLabel(m.createdAt, TZ).split(" at ")[0]} ·{" "}
-                  {m.liveListings} live listings
+                  {m.liveListings} live listings · {m.withdrawals} withdrawn
                 </p>
                 {m.suspendedAt ? (
                   <p className="mt-1 text-sm font-semibold text-brand-tomato-deep">

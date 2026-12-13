@@ -61,3 +61,11 @@ export async function wantStatus(
     from public.want_taps where auction_id = ${auctionId}`;
   return { count: row?.count ?? 0, wanted: Boolean(row?.wanted) };
 }
+
+/** Is anyone waiting on the draw for this listing's open auction? */
+export async function hasWantTaps(listingId: string): Promise<boolean> {
+  const [row] = await getSql()<{ any: boolean }[]>`
+    select exists(select 1 from public.want_taps t join public.auctions a on a.id = t.auction_id
+      where a.listing_id = ${listingId} and a.status = 'open') as any`;
+  return Boolean(row?.any);
+}

@@ -9,9 +9,10 @@ import { editPermissions } from "@/lib/listing-rules";
 import { fastClockOn } from "@/server/auctions/schedule";
 import { requireStep } from "@/server/auth/session";
 import { findZip } from "@/server/geo/places";
-import { closingNightOptions, metroSchedule } from "@/server/listings/metro-schedule";
+import { metroSchedule } from "@/server/listings/metro-schedule";
 import { bidCountFor, findOwnListing, lastPickupWindows, listPhotos } from "@/server/listings/repo";
 import { photoView } from "@/server/listings/views";
+import { closingNightsFor } from "@/server/listings/withdraw";
 import { sellerPickupAddress } from "@/server/privacy/pickup-address";
 
 export const metadata: Metadata = { title: "Review your listing" };
@@ -54,7 +55,7 @@ async function Review({ params, searchParams }: PageProps<"/sell/[id]/review">) 
         ? "Same times as your last listing. Tap to change."
         : "We started you with two common times. Tap to change.";
   const schedule = place?.metro ? await metroSchedule(place.metro.id) : undefined;
-  const closingNights = schedule ? closingNightOptions(schedule) : null;
+  const closingNights = schedule ? await closingNightsFor(id, schedule) : null;
   const custom =
     !listing.isFree && listing.startPriceCents > marketplaceConfig.pricing.defaultStartPriceCents;
 

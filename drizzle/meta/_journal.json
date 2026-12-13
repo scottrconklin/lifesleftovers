@@ -155,6 +155,13 @@
       "when": 1795977633144,
       "tag": "0021_list_anywhere",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797202360853,
+      "tag": "0022_outgoing_tusk",
+      "breakpoints": true
     }
   ]
 }

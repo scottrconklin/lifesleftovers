@@ -11,6 +11,7 @@ import { PayoutSetupButton } from "@/components/orders/PayoutSetupButton";
 import { PickupTimePicker, type PickupChoice } from "@/components/orders/PickupTimePicker";
 import { RateForm } from "@/components/orders/RateForm";
 import { ReportProblem } from "@/components/orders/ReportProblem";
+import { WithdrawForm } from "@/components/item/WithdrawForm";
 import { CardSkeleton } from "@/components/PageCard";
 import { buttonVariants } from "@/components/ui/button";
 import { marketplaceConfig } from "@/config/marketplace";
@@ -19,6 +20,7 @@ import { formatMiles } from "@/lib/distance";
 import { formatCents } from "@/lib/money";
 import { chatState } from "@/lib/orders";
 import { canRate, reputationLabel, type Reputation } from "@/lib/ratings";
+import { canWithdrawOrder, withdrawReasonLabel } from "@/lib/withdraw";
 import { canChangePickupTime, canReportNoShow, pickupTimeLabel } from "@/lib/pickup";
 import { dateTimeLabel, declineMessage } from "@/lib/order-copy";
 import { addDays, formatShortDate } from "@/lib/time";
@@ -29,6 +31,7 @@ import { listingPhotoUrl } from "@/server/images/photo-urls";
 import { optionsForOrder } from "@/server/orders/pickup";
 import { myRating, reputationFor } from "@/server/orders/ratings";
 import { orderForViewer, type OrderDetail } from "@/server/orders/repo";
+import { withdrawalForAuction, type Withdrawal } from "@/server/listings/withdraw";
 import { pickupAddressForBuyer, type PickupAddress } from "@/server/privacy/pickup-address";
 import {
   confirmFreePickupAction,
@@ -65,6 +68,7 @@ const DONE: Record<string, string> = {
   "no-show-cancelled": "Noted. The claim has ended, and the listing with it.",
   disputed: "Thanks for telling us. We'll take a look.",
   rated: "Thanks for the rating!",
+  withdrawn: "Withdrawn. We're letting the buyer know.",
 };
 
 /** After the first missed pickup, who does what next depends on who's reading. */
@@ -89,15 +93,19 @@ async function Order({ params, searchParams }: PageProps<"/orders/[id]">) {
   const address = order.role === "buyer" ? await pickupAddressForBuyer(order.id, viewer.id) : null;
   const location = address ? await getViewerLocation() : null;
   const miles = address && location ? await milesBetweenZips(location.zip, address.zip) : null;
-  const [rating, otherReputation] = await Promise.all([
+  const [rating, otherReputation, withdrawal] = await Promise.all([
     myRating(order.id, viewer.id),
     order.otherId ? reputationFor(order.otherId) : null,
+    withdrawalForAuction(order.auctionId),
   ]);
   const payouts = typeof query.payouts === "string" ? query.payouts : undefined;
 
   return (
     <>
       {done ? <FormMessage tone="success">{done}</FormMessage> : null}
+      {withdrawal && ["cancelled", "refunded"].includes(order.status) ? (
+        <WithdrawnNote withdrawal={withdrawal} />
+      ) : null}
       {payouts === "ready" ? (
         <FormMessage tone="success">Payouts are set up. We&apos;ll send your money.</FormMessage>
       ) : null}
@@ -108,13 +116,28 @@ async function Order({ params, searchParams }: PageProps<"/orders/[id]">) {
           pickup={<AddressPanel order={order} address={address} area={area} miles={miles} />}
         />
       ) : (
-        <SellerView order={order} payoutsPending={payouts === "pending"} />
+        <SellerView
+          order={order}
+          payoutsPending={payouts === "pending"}
+          withdrawn={Boolean(withdrawal)}
+        />
       )}
       <MissedPickup order={order} />
       <Rating order={order} rating={rating} />
       <ChatLink order={order} />
       {otherReputation ? <OtherPerson order={order} reputation={otherReputation} /> : null}
     </>
+  );
+}
+
+function WithdrawnNote({ withdrawal }: { withdrawal: Withdrawal }) {
+  return (
+    <Panel>
+      <p className="text-brand-navy" data-testid="order-withdrawn">
+        <strong>Withdrawn by the seller.</strong> {withdrawReasonLabel(withdrawal.reason)}.
+        {withdrawal.note ? ` "${withdrawal.note}"` : ""}
+      </p>
+    </Panel>
   );
 }
 
@@ -583,9 +606,11 @@ function BuyerView({
             detail={
               order.cancelReason === "payment_failed"
                 ? "The payment wasn't fixed in time, so it went to the next bidder. Nothing was charged."
-                : order.cancelReason === "offer_declined"
-                  ? "You passed on the second chance. Nothing was charged."
-                  : "The offer lapsed. Nothing was charged."
+                : order.cancelReason === "seller_withdrew"
+                  ? "The seller withdrew the item. Nothing was charged."
+                  : order.cancelReason === "offer_declined"
+                    ? "You passed on the second chance. Nothing was charged."
+                    : "The offer lapsed. Nothing was charged."
             }
           />
           <ItemRow order={order} area={area} />
@@ -619,7 +644,15 @@ function BuyerView({
   }
 }
 
-function SellerView({ order, payoutsPending }: { order: OrderDetail; payoutsPending: boolean }) {
+function SellerView({
+  order,
+  payoutsPending,
+  withdrawn,
+}: {
+  order: OrderDetail;
+  payoutsPending: boolean;
+  withdrawn: boolean;
+}) {
   const tz = order.timeZone;
   const share = formatCents(order.sellerPayoutCents);
   const needsPayouts =
@@ -647,7 +680,9 @@ function SellerView({ order, payoutsPending }: { order: OrderDetail; payoutsPend
       case "refunded":
         return "The buyer was refunded. The listing has ended; you can relist it anytime.";
       case "cancelled":
-        return "This sale fell through.";
+        return withdrawn
+          ? "You withdrew it. The listing has ended; nobody was charged."
+          : "This sale fell through.";
       case "claimed":
         return order.pickedUpAt
           ? "Picked up. Thanks for keeping it out of the landfill!"
@@ -687,7 +722,15 @@ function SellerView({ order, payoutsPending }: { order: OrderDetail; payoutsPend
           <SellerPickup order={order} />
         ) : null}
       </Panel>
-      {needsPayouts ? (
+      {canWithdrawOrder(order) ? (
+        <Panel>
+          <WithdrawForm
+            orderId={order.id}
+            refundLabel={order.status === "paid" ? formatCents(order.totalCents) : null}
+          />
+        </Panel>
+      ) : null}
+      {needsPayouts && !withdrawn ? (
         <Panel>
           <p className="flex items-start gap-2 text-brand-navy">
             <PartyPopper aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-brand-avocado" />
