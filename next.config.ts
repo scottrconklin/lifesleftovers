@@ -14,6 +14,12 @@ const nextConfig: NextConfig = {
   // `pnpm dev:phone` sets PHONE_HOST to this computer's Wi-Fi address so a phone on the same
   // network can use the dev server (dev only; production ignores this option).
   allowedDevOrigins: process.env.PHONE_HOST ? [process.env.PHONE_HOST] : [],
+  experimental: {
+    // Keep Turbopack's dev cache in memory only. Reused from disk after a NEXT_PUBLIC_ value
+    // changes (`pnpm dev:phone` gets a new photo address every start), it reloads pages in an
+    // endless loop: https://github.com/vercel/next.js/issues/100267
+    turbopackFileSystemCacheForDev: false,
+  },
   turbopack: {
     rules: {
       "*.css": {
