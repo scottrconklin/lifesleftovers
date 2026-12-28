@@ -34,7 +34,7 @@ export function tunnelUrlFrom(log: string): string | null {
 }
 
 /** Start a quick tunnel to a local port; resolves with its public URL. */
-export function startTunnel(
+function openTunnel(
   cloudflared: string,
   port: number,
   timeoutMs = 45_000,
@@ -65,8 +65,28 @@ export function startTunnel(
     child.on("exit", (code) => {
       clearTimeout(timer);
       reject(
-        new Error(`cloudflared exited (${code}) before the tunnel for port ${port} was ready`),
+        new Error(
+          `cloudflared exited (${code}) before the tunnel for port ${port} was ready\n` +
+            log.trim().split(/\r?\n/).slice(-3).join("\n"),
+        ),
       );
     });
   });
+}
+
+/** Opening a free quick tunnel fails now and then, so try a few times before giving up. */
+export async function startTunnel(
+  cloudflared: string,
+  port: number,
+  attempts = 4,
+): Promise<{ url: string; process: ChildProcess }> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await openTunnel(cloudflared, port);
+    } catch (error) {
+      if (attempt >= attempts) throw error;
+      console.info(`${error instanceof Error ? error.message : String(error)}\nTrying again…`);
+      await new Promise((resolve) => setTimeout(resolve, attempt * 3000));
+    }
+  }
 }
