@@ -142,7 +142,7 @@ async function WallContent({
 
       {/* Phone: the Show chips, with the rest behind "Filters". */}
       <div className="flex flex-col gap-3 md:hidden">
-        <nav aria-label="Show" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+        <nav aria-label="Show" className="flex flex-wrap gap-2">
           {WALL_SHOWS.map((s) => {
             const active = query.show === s.slug;
             return (
