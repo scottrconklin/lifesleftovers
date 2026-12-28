@@ -36,6 +36,7 @@ These are settled. Change them only on purpose, and add a new row when you do.
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 28, 2026 | The LLC, EIN, business bank account, lawyer review and CPA call are **postponed** until the project shows traction. It runs as a hobby: no target dates, growth through automation, an Instagram announcement to people the owner knows, and search engines. The 90-day plan's dates and weekly targets are not commitments | The owner's decision: no time to promote a new business yet. Known trade-off: personal liability, and possible Texas sales tax, once real money flows (docs/GO-LIVE.md) |
 | Dec 28, 2026 | An **Ask the seller** link sits under the price on every live listing (not the seller's own) and jumps to the public questions. The seller is notified of each new question and the asker of the answer, by email and push; both can be turned off in Account | The owner's testing: the questions box was below the details and easy to miss on auction items, and neither side heard anything unless they reopened the page |
 | Dec 13, 2026 | On phones the wall's Show chips (All, Nice Finds, Free, Lots, Second Chance) wrap onto a second line; they never scroll sideways | The owner's review: a scrolling chip row read as a bug and hid choices |
 | Dec 13, 2026 | Closing Night stays as it is: one weekly Sunday close per metro. Sellers don't pick their own end day or time | The owner's decision after desktop testing: the shared night is what people show up for |

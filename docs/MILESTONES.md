@@ -2,7 +2,7 @@
 
 Build in this order. Each milestone ends with every checklist item passing (and covered by a test where it can be). Spec references point to `docs/SPEC.md`.
 
-Target, from the spec's 90-day plan: Milestones 0–9 by mid-December (private beta), 10–11 for the January "New Year Purge" public launch in Houston.
+No target dates: this is a hobby project for now (Decisions log, Dec 28, 2026). Deployment steps and costs are in `docs/GO-LIVE.md`.
 
 ---
 
@@ -145,7 +145,7 @@ Spec: "Trust, safety and legal", "Build defaults" (also in V1)
 
 Spec: "90-day launch plan", "Setup costs and budget", "Trust, safety and legal"
 
-- [ ] LLC, EIN, business bank account, lawyer review and CPA call done (owner tasks).
+- [ ] LLC, EIN, business bank account, lawyer review and CPA call done (owner tasks). *(Postponed Dec 28, 2026.)*
 - [ ] Stripe live mode; Vercel Pro; production keys only in Vercel.
 - [ ] DNS back to "DNS only"; beta lock removed.
 - [ ] The owner's garage items listed for the first public Closing Night (no minimum count).

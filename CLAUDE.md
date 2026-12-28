@@ -8,6 +8,7 @@ Local, timed-auction marketplace for "life's leftovers": the stuff in people's g
 | --- | --- | --- |
 | `docs/SPEC.md` | Product spec: what to build and why. The source of truth. | Before starting any milestone or feature |
 | `docs/MILESTONES.md` | Build order, with scope and pass/fail checklists | At the start of each work session |
+| `docs/GO-LIVE.md` | Deployment checklist, access needed, monthly costs | For any deployment or hosting work |
 | `docs/design/mockups/*.dc.html` | Approved screen mockups (phone + desktop) | Before building any screen |
 | `docs/SPEC.md` → "Brand and design system" | Colors, fonts, logo, UI rules | Before writing any UI |
 
