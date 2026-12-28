@@ -7,7 +7,8 @@ import { AnswerQuestionForm, AskQuestionForm } from "./QuestionForms";
 
 /**
  * Questions on the item page: the only way to ask the seller anything before the sale. Askers
- * aren't named. The seller answers waiting questions here (or removes spam).
+ * aren't named. The seller answers waiting questions here (or removes spam); both sides are
+ * notified.
  */
 export function Questions({
   listingId,
@@ -29,7 +30,10 @@ export function Questions({
 
   return (
     <section aria-labelledby="questions" className="flex flex-col gap-3 rounded-xl bg-white p-4">
-      <h2 id="questions" className="font-display text-[15px] font-extrabold text-brand-navy">
+      <h2
+        id="questions"
+        className="scroll-mt-20 font-display text-[15px] font-extrabold text-brand-navy"
+      >
         Questions{answered.length > 0 ? ` (${answered.length})` : ""}
       </h2>
 

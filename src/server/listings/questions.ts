@@ -2,6 +2,7 @@ import "server-only";
 import { marketplaceConfig } from "@/config/marketplace";
 import { getSql } from "@/db/client";
 import { checkContactDetails } from "@/lib/contact-filter";
+import { notifyAnswered, notifyQuestion } from "@/server/notify/events";
 
 /**
  * Public questions on a listing: the only way to reach a seller before the sale (SPEC "No
@@ -52,9 +53,11 @@ export async function askQuestion(input: {
     select count(*)::int as n from public.listing_questions
     where asker_id = ${input.askerId} and created_at > ${new Date(now.getTime() - HOUR_MS)}`;
   if ((recent?.n ?? 0) >= Q.maxPerHour) return "rate-limited";
-  await sql`
+  const [asked] = await sql<{ id: string }[]>`
     insert into public.listing_questions (listing_id, asker_id, body, created_at)
-    values (${input.listingId}, ${input.askerId}, ${body}, ${now})`;
+    values (${input.listingId}, ${input.askerId}, ${body}, ${now})
+    returning id`;
+  await notifyQuestion(asked!.id);
   return "asked";
 }
 
@@ -79,7 +82,9 @@ export async function answerQuestion(input: {
     where q.id = ${input.questionId} and l.id = q.listing_id and l.seller_id = ${input.sellerId}
       and l.status = 'live' and q.answer is null and q.removed_at is null
     returning q.id`;
-  return row ? "answered" : "not-allowed";
+  if (!row) return "not-allowed";
+  await notifyAnswered(input.questionId);
+  return "answered";
 }
 
 /** The seller takes a question down (spam, or not about the item). */

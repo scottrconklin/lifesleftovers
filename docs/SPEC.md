@@ -36,6 +36,7 @@ These are settled. Change them only on purpose, and add a new row when you do.
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 28, 2026 | An **Ask the seller** link sits under the price on every live listing (not the seller's own) and jumps to the public questions. The seller is notified of each new question and the asker of the answer, by email and push; both can be turned off in Account | The owner's testing: the questions box was below the details and easy to miss on auction items, and neither side heard anything unless they reopened the page |
 | Dec 13, 2026 | On phones the wall's Show chips (All, Nice Finds, Free, Lots, Second Chance) wrap onto a second line; they never scroll sideways | The owner's review: a scrolling chip row read as a bug and hid choices |
 | Dec 13, 2026 | Closing Night stays as it is: one weekly Sunday close per metro. Sellers don't pick their own end day or time | The owner's decision after desktop testing: the shared night is what people show up for |
 | Dec 13, 2026 | **Withdraw item.** A seller can pull an item people are counting on: during an auction with a bid or an "I want it" tap, or after the sale up to pickup (not while the card is being charged; a reported problem keeps its refund button). They give a reason (damaged, lost or stolen, no longer available, other) and an optional short note (contact-filtered). It is final for that auction: no sale; a paid buyer gets a full refund including the premium, an unpaid one is never charged, and there is no second-chance offer. Bidders, "I want it" tappers and watchers (or the buyer) are told, and the page says "Withdrawn by the seller". The listing ends and can be relisted only for a later Closing Night. No pause. Withdrawal counts are for admins only (Members, and a bidding flag at 2 in 60 days), never shown to buyers. With no bids, "Cancel listing" works as before | Things break, sell elsewhere or turn out to be spoken for; a pause would strand bidders on a fixed Closing Night; keeping the count private means one honest accident doesn't mark a new seller |
@@ -496,7 +497,7 @@ The three flows above are a solid start. Before implementation, each flow needs 
 | No-show | Buyer or seller who misses pickup gets one reschedule; a second miss refunds the buyer and marks the no-show on their record |
 | Messaging | In-app only; contact details blocked before payment (see "Keeping deals on the platform") |
 | Admin moderation | Review flagged listings, remove items, suspend accounts, issue refunds |
-| Notifications | Outbid, ending soon (1 hour; bidders, watchers and the seller), first bid (seller), won, paid, pickup reminder, sold, payout sent |
+| Notifications | Outbid, ending soon (1 hour; bidders, watchers and the seller), first bid (seller), new question (seller), answer (asker), won, paid, pickup reminder, sold, payout sent |
 
 **Example of the detail Claude Code works best from (bidding):**
 

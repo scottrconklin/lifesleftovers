@@ -81,8 +81,15 @@ test("before the sale, questions are public and contact details are blocked", as
   const auction = await freshAuction({ sellerId: await userIdForEmail(sellerEmail) });
   const buyer = await otherPerson(browser, page);
 
+  // The seller has no "Ask the seller" shortcut on their own item.
+  await page.goto(auction.url);
+  await expect(page.getByRole("link", { name: "Ask the seller" })).toHaveCount(0);
+
+  // A buyer gets one near the price, which jumps down to the question box.
   await buyer.page.goto(auction.url);
+  await buyer.page.getByRole("link", { name: "Ask the seller" }).click();
   const box = buyer.page.getByLabel("Ask the seller a question");
+  await expect(box).toBeInViewport();
   await box.fill("Can you text me at 713 555 0123?");
   await buyer.page.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(

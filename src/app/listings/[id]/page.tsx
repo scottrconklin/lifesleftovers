@@ -1,4 +1,4 @@
-import { ShieldCheck } from "lucide-react";
+import { MessageCircle, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -228,6 +228,8 @@ async function Item({ params, searchParams }: PageProps<"/listings/[id]">) {
     .filter(Boolean)
     .join(" · ");
 
+  const questionsOpen = listing.status === "live" && (!auction || auctionOpen);
+
   const shareable =
     listing.status === "live" || listing.status === "sold" || listing.status === "ended";
 
@@ -381,6 +383,17 @@ async function Item({ params, searchParams }: PageProps<"/listings/[id]">) {
         />
       ) : null}
 
+      {/* The questions themselves sit below the details: this makes them findable from the top. */}
+      {questionsOpen && !own ? (
+        <a
+          href="#questions"
+          className={buttonVariants({ variant: "outline", className: "min-h-11 bg-white" })}
+        >
+          <MessageCircle aria-hidden="true" />
+          Ask the seller
+        </a>
+      ) : null}
+
       {own ? (
         <section aria-labelledby="yours" className="flex flex-col gap-3 rounded-xl bg-white p-4">
           <h2 id="yours" className="text-sm font-bold text-brand-navy">
@@ -507,7 +520,7 @@ async function Item({ params, searchParams }: PageProps<"/listings/[id]">) {
           listingId={id}
           answered={questions.answered}
           waiting={questions.waiting}
-          open={listing.status === "live" && (!auction || auctionOpen)}
+          open={questionsOpen}
           viewer={
             own
               ? { kind: "seller" }

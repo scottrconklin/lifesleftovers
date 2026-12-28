@@ -119,6 +119,55 @@ export async function notifyFirstBid(input: {
   });
 }
 
+/** Someone asked about a listing: the seller, who otherwise only sees it by opening the page. */
+export async function notifyQuestion(questionId: string): Promise<void> {
+  const [q] = await getSql()<
+    { listing_id: string; title: string | null; seller_id: string; body: string }[]
+  >`
+    select l.id as listing_id, l.title, l.seller_id, q.body
+    from public.listing_questions q join public.listings l on l.id = q.listing_id
+    where q.id = ${questionId}`;
+  if (!q) return;
+  await notify({
+    userId: q.seller_id,
+    dedupeKey: `question:${questionId}`,
+    data: {
+      kind: "question",
+      listingId: q.listing_id,
+      title: q.title ?? "item",
+      question: q.body,
+    },
+  });
+}
+
+/** The seller answered: whoever asked. */
+export async function notifyAnswered(questionId: string): Promise<void> {
+  const [q] = await getSql()<
+    {
+      listing_id: string;
+      title: string | null;
+      asker_id: string | null;
+      body: string;
+      answer: string;
+    }[]
+  >`
+    select l.id as listing_id, l.title, q.asker_id, q.body, q.answer
+    from public.listing_questions q join public.listings l on l.id = q.listing_id
+    where q.id = ${questionId} and q.answer is not null`;
+  if (!q?.asker_id) return;
+  await notify({
+    userId: q.asker_id,
+    dedupeKey: `answered:${questionId}`,
+    data: {
+      kind: "answered",
+      listingId: q.listing_id,
+      title: q.title ?? "that item",
+      question: q.body,
+      answer: q.answer,
+    },
+  });
+}
+
 /** A running auction was withdrawn: everyone who bid, tapped "I want it" or is watching. */
 export async function notifyAuctionWithdrawn(auctionId: string): Promise<void> {
   const rows = await getSql()<

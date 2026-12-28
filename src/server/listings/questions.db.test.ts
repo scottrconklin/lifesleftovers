@@ -1,10 +1,21 @@
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { closeDb, getSql } from "@/db/client";
 import { cleanUpMembers, houstonId, member } from "../../../test/db-fixtures";
 import { answerQuestion, askQuestion, questionsForListing, removeQuestion } from "./questions";
 
-// Integration: needs `pnpm db:start && pnpm db:migrate && pnpm db:seed`.
+// Integration: needs `pnpm db:start && pnpm db:migrate && pnpm db:seed`. Queued notifications are
+// captured from the job client.
+const queued = vi.hoisted(
+  () => [] as Array<{ data: { userId: string; data: Record<string, unknown> } }>,
+);
+vi.mock("@/inngest/client", () => ({
+  inngest: {
+    send: async (e: (typeof queued)[number] | typeof queued) => {
+      queued.push(...[e].flat());
+    },
+  },
+}));
 const DOMAIN = "@questions.db-test.local";
 let metroId = "";
 
@@ -59,6 +70,29 @@ describe("listing questions (database)", () => {
     expect(await answerQuestion({ questionId, sellerId: seller, answer: "Changed" })).toBe(
       "not-allowed",
     );
+  });
+
+  it("tells the seller about a question and the asker about the answer, not about refusals", async () => {
+    const seller = await member(DOMAIN);
+    const asker = await member(DOMAIN);
+    const listingId = await liveListing(seller);
+    queued.length = 0;
+    await askQuestion({ listingId, askerId: asker, body: "text me 713-555-0123" });
+    expect(queued).toEqual([]);
+
+    await askQuestion({ listingId, askerId: asker, body: "Is the blade sharp?" });
+    expect(queued.map((e) => e.data)).toMatchObject([
+      { userId: seller, data: { kind: "question", listingId, question: "Is the blade sharp?" } },
+    ]);
+
+    const [q] = (await questionsForListing(listingId, seller)).waiting;
+    queued.length = 0;
+    await answerQuestion({ questionId: q!.id, sellerId: asker, answer: "Very" });
+    expect(queued).toEqual([]);
+    await answerQuestion({ questionId: q!.id, sellerId: seller, answer: "Just sharpened." });
+    expect(queued.map((e) => e.data)).toMatchObject([
+      { userId: asker, data: { kind: "answered", listingId, answer: "Just sharpened." } },
+    ]);
   });
 
   it("blocks contact details in questions and answers", async () => {

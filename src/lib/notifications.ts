@@ -7,6 +7,8 @@ import { formatCents } from "@/lib/money";
 
 export const NOTIFICATION_KINDS = {
   outbid: { label: "Outbid", receipt: false },
+  question: { label: "A question on something you're selling", receipt: false },
+  answered: { label: "A seller answers your question", receipt: false },
   ending_soon: { label: "Ending in an hour (things you bid on or watch)", receipt: false },
   pickup_reminder: { label: "Pickup reminders", receipt: false },
   first_bid: { label: "First bid on something you're selling", receipt: false },
@@ -22,6 +24,8 @@ export type NotificationKind = keyof typeof NOTIFICATION_KINDS;
 
 export type NotificationData =
   | { kind: "outbid"; listingId: string; title: string; priceCents: number }
+  | { kind: "question"; listingId: string; title: string; question: string }
+  | { kind: "answered"; listingId: string; title: string; question: string; answer: string }
   | { kind: "ending_soon"; listingId: string; title: string; priceCents: number; bidCount: number }
   | { kind: "first_bid"; listingId: string; title: string; priceCents: number }
   | {
@@ -53,6 +57,18 @@ export function notificationMessage(data: NotificationData): NotificationMessage
       return {
         title: `Outbid! Someone wants that ${data.title} more.`,
         body: `It's at ${formatCents(data.priceCents)} now. Bid again before it ends.`,
+        url: `/listings/${data.listingId}`,
+      };
+    case "question":
+      return {
+        title: `A question about your ${data.title}`,
+        body: `"${data.question}" Answer on the listing, where everyone can see it.`,
+        url: `/listings/${data.listingId}`,
+      };
+    case "answered":
+      return {
+        title: `The seller answered: ${data.title}`,
+        body: `You asked "${data.question}" They said "${data.answer}"`,
         url: `/listings/${data.listingId}`,
       };
     case "ending_soon":

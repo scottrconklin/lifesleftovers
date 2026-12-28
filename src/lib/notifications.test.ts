@@ -25,6 +25,23 @@ describe("notificationMessage", () => {
     });
   });
 
+  it("carries a question to the seller and the answer back to whoever asked", () => {
+    const base = { listingId: "l1", title: "Stockpot", question: "Does it have a lid?" };
+    expect(notificationMessage({ kind: "question", ...base })).toEqual({
+      title: "A question about your Stockpot",
+      body: '"Does it have a lid?" Answer on the listing, where everyone can see it.',
+      url: "/listings/l1",
+    });
+    expect(notificationMessage({ kind: "answered", ...base, answer: "Yes." })).toEqual({
+      title: "The seller answered: Stockpot",
+      body: 'You asked "Does it have a lid?" They said "Yes."',
+      url: "/listings/l1",
+    });
+    // Nudges, not receipts: members can turn them off.
+    expect(shouldSend("question", "email", { email: false, push: true })).toBe(false);
+    expect(shouldSend("answered", "push", { email: true, push: false })).toBe(false);
+  });
+
   it("has words for free items too", () => {
     expect(
       notificationMessage({ kind: "won", orderId: "o", title: "Bricks", totalCents: 0, free: true })
