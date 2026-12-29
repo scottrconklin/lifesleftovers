@@ -14,7 +14,7 @@ finishes, the session ticks the box, adds a note to the [log](#log), and you clo
 | [x] | 4. Code changes: contact address, hide from search | nothing |
 | [x] | 5. Vercel: project, settings, first deploy | 1–4 |
 | [x] | 6. Scheduled jobs and Stripe notifications | 5 |
-| [ ] | 7. Automatic deploys and backups | 6 |
+| [x] | 7. Automatic deploys and backups | 6 |
 | [ ] | 8. Full run on the live site | 7 |
 
 ## Rules for every session
@@ -187,6 +187,8 @@ the live site on my phone, one step at a time, and fix what breaks.
 ## Owner reminders
 
 - Stripe: choose **Radar Lite** before January 22, 2027, or be charged from that date.
+- Vercel: the token that deploys use expires December 29, 2027. Make a new one before then and
+  update `VERCEL_TOKEN` in `.env.golive` and in the GitHub secrets.
 
 ## Log
 
@@ -262,3 +264,13 @@ Newest last. One entry per session.
   Inngest executions a day (each run and each `step.run` counts), 46,000 to 48,000 a month of the
   free 50,000, and jobs pause at the limit, so auctions would stop closing. Fewer steps per sweep
   would fix it.
+- **Dec 29, 2026, task 7 (automatic deploys and backups):** done. A push to `main` that passes CI
+  now applies migrations, deploys to Vercel, re-syncs Inngest and checks the home page (the
+  `deploy` job in `ci.yml`; README "Deploying"). The owner added the eight repository secrets. The
+  first deploy from GitHub succeeded (no migrations were waiting, so none has run from there yet);
+  afterwards the home page loaded, the site was still hidden from search and the Stripe webhook
+  refused a forged signature. The backup was run from GitHub and restored locally (1 account, 1
+  member, no listings or orders). Learned: hosted Supabase dumps carry a column setting,
+  `pg_attver`, that other Postgres servers reject, so `db:restore-check` now leaves it out. Check
+  workflow runs through the public GitHub API, not `gh`, whose sign-in here is not a personal one.
+  Left over: the Inngest usage problem from task 6, still to fix before testers.

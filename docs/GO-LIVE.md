@@ -50,8 +50,8 @@ Stripe test keys are already in `.env.local`. When setup is finished, revoke the
 - [ ] Inngest connected; Stripe test webhooks (two: your account and connected accounts).
 - [ ] Contact address on the Terms, Privacy and Account pages (they say "write to us" with no address).
 - [ ] A hide-from-search-engines switch for the test period.
-- [ ] Nightly backup secrets, then run it once and restore it. (You add them in GitHub, or give a token with "Secrets" write access to this repository.)
-- [ ] Automatic deploys: a push to `main` goes live only after the checks pass, and database changes are applied with it.
+- [x] Nightly backup secrets, then run it once and restore it. (You add them in GitHub, or give a token with "Secrets" write access to this repository.)
+- [x] Automatic deploys: a push to `main` goes live only after the checks pass, and database changes are applied with it.
 - [ ] One full cycle on the live address: sign in, verify a phone, list with AI, bid, close, pay, pick up, rate.
 
 ## Then invite testers
