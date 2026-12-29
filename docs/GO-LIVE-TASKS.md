@@ -9,7 +9,7 @@ finishes, the session ticks the box, adds a note to the [log](#log), and you clo
 | Done | Task | Needs |
 | --- | --- | --- |
 | [x] | 1. Database | nothing |
-| [ ] | 2. Cloudflare: photos, bot check, email forwarding | nothing |
+| [x] | 2. Cloudflare: photos, bot check, email forwarding | nothing |
 | [ ] | 3. Email, texts and sign-in | 1, 2 |
 | [ ] | 4. Code changes: contact address, hide from search | nothing |
 | [ ] | 5. Vercel: project, settings, first deploy | 1–4 |
@@ -205,3 +205,14 @@ Newest last. One entry per session.
   as written. In `.env.testsite` it is URL-encoded inside `DATABASE_URL`, which also has
   `sslmode=require` (keep it, or the connection is not encrypted). Migrations need the same address
   on port 5432. Left over: nothing.
+- **Dec 29, 2026, task 2 (Cloudflare):** done. Private buckets `listings-test` and `backups-test`
+  (`r2.dev` off on both); photos at `img.lifesleftovers.com` (listings bucket only); upload CORS for
+  `https://lifesleftovers.com` only (PUT, `content-type`); image transformations on; Turnstile
+  widget (managed); Email Routing on, `hello@` forwarding, destination already verified. The ten
+  storage and Turnstile settings are in `.env.testsite`. Checked with test images, since deleted: a
+  browser-style signed upload works, `p/` loads and resizes, raw `u/` uploads get 403 directly,
+  through the resize address and with encoded paths, and the backup bucket refuses reads without
+  keys. Learned: the one WAF custom rule also has to cover `/cdn-cgi/image/`, which can name a
+  raw upload as its source. Uploads are allowed from the bare domain only, so task 5 should redirect
+  `www` to it, and must keep the `img`, `MX` and `TXT` records. Left over: forwarding has not been
+  tried with a real message (the owner can email `hello@` from another address).
