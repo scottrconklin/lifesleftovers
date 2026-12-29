@@ -81,7 +81,7 @@ Prices checked December 28, 2026; confirm before paying.
 | Supabase (database, sign-in) | $0 | $0 | $25 |
 | Cloudflare (storage, images, bot check, email forwarding) | $0 | $0 | $0–10 |
 | Resend (email) | $0 | $0 (3,000 a month, 100 a day) | $20 (50,000 a month) |
-| Inngest (jobs) | $0 | $0 (50,000 runs a month) | $0 until past that |
+| Inngest (jobs) | $0 | $0 (50,000 runs and steps a month, then jobs pause) | paid plan; check the price |
 | Twilio (about 7¢ per new person verified) | a few dollars once | $1–5 | $10–30 |
 | Anthropic (about 0.1¢ per listing) | under $1 | under $1 | $1–5 |
 | Sentry, PostHog, web push, GitHub | $0 | $0 | $0 |

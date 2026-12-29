@@ -13,7 +13,7 @@ finishes, the session ticks the box, adds a note to the [log](#log), and you clo
 | [x] | 3. Email, texts and sign-in | 1, 2 |
 | [x] | 4. Code changes: contact address, hide from search | nothing |
 | [x] | 5. Vercel: project, settings, first deploy | 1–4 |
-| [ ] | 6. Scheduled jobs and Stripe notifications | 5 |
+| [x] | 6. Scheduled jobs and Stripe notifications | 5 |
 | [ ] | 7. Automatic deploys and backups | 6 |
 | [ ] | 8. Full run on the live site | 7 |
 
@@ -250,3 +250,15 @@ Newest last. One entry per session.
   too; uploads and the bot check are set up for the real domain only). Until task 6 the Stripe
   webhook answers 500 ("secret not configured"). Left over: the owner saving a copy of the
   encryption key.
+- **Dec 29, 2026, task 6 (jobs and Stripe notifications):** done. Inngest is registered at
+  `/api/inngest`; on the live site the smoke job ran and all three sweeps ran on schedule, the
+  5-minute closing sweep twice. Two Stripe test webhooks on `/api/webhooks/stripe`: platform (card
+  saved, charge succeeded and failed, refund) and connected accounts (account updated, payout paid
+  and failed). Their secrets are in `.env.testsite` and Vercel; redeployed (same commit). A real
+  test event through each was delivered and handled, and a forged signature gets 400; the test
+  customer and seller account are deleted. Learned: nothing re-syncs Inngest after a deploy, so
+  task 7 must send `PUT /api/inngest` after each one. A Vercel redeploy through its API picks up
+  changed settings. **Left over, fix before testers:** with no traffic the sweeps use about 1,540
+  Inngest executions a day (each run and each `step.run` counts), 46,000 to 48,000 a month of the
+  free 50,000, and jobs pause at the limit, so auctions would stop closing. Fewer steps per sweep
+  would fix it.
