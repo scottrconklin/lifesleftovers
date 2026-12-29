@@ -237,6 +237,8 @@ enabled = true
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true
 # If enabled, users need to confirm their email address before signing in.
+# Local only. The hosted project keeps this ON (SPEC Decisions log, Dec 29, 2026): never copy
+# `false` there, or anyone could make a confirmed password account under someone else's address.
 enable_confirmations = false
 # If enabled, users will need to reauthenticate or have logged in recently to change their password.
 secure_password_change = false

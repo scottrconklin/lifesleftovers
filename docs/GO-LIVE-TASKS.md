@@ -10,7 +10,7 @@ finishes, the session ticks the box, adds a note to the [log](#log), and you clo
 | --- | --- | --- |
 | [x] | 1. Database | nothing |
 | [x] | 2. Cloudflare: photos, bot check, email forwarding | nothing |
-| [ ] | 3. Email, texts and sign-in | 1, 2 |
+| [x] | 3. Email, texts and sign-in | 1, 2 |
 | [ ] | 4. Code changes: contact address, hide from search | nothing |
 | [ ] | 5. Vercel: project, settings, first deploy | 1–4 |
 | [ ] | 6. Scheduled jobs and Stripe notifications | 5 |
@@ -216,3 +216,16 @@ Newest last. One entry per session.
   raw upload as its source. Uploads are allowed from the bare domain only, so task 5 should redirect
   `www` to it, and must keep the `img`, `MX` and `TXT` records. Left over: forwarding has not been
   tried with a real message (the owner can email `hello@` from another address).
+- **Dec 29, 2026, task 3 (email, texts, sign-in):** done. Domain verified in Resend (US East);
+  records added for it plus a monitor-only `_dmarc`, email-forwarding records unchanged. A
+  sending-only key for the app and Supabase, and a Twilio Verify service (6 digits), are in
+  `.env.testsite`. Supabase Auth: live site and redirect addresses, Turnstile, Resend SMTP from
+  `hello@`, the sign-in email, 6-digit codes, 30 emails an hour, one a minute per address,
+  authenticator-app MFA off. Checked with Resend's test inbox (test accounts since deleted):
+  requests without a real bot check are refused; first and returning sign-ins arrive from `hello@`
+  and both the link token and the code work. One test email to the owner was delivered. Learned:
+  Twilio refuses an apostrophe in the service name, so texts say "Lifes Leftovers"; "Confirm
+  email" stays on (Decisions log). Left over: the link in the email leads nowhere until task 5; no
+  text has been sent (task 8). The app calls Supabase from the server, so Supabase's per-address
+  limits (30 sign-in requests and 30 code checks in 5 minutes) are shared by visitors; raise them,
+  and the hourly email limit, if a busy day hits them.
