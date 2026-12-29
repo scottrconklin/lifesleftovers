@@ -12,7 +12,7 @@ finishes, the session ticks the box, adds a note to the [log](#log), and you clo
 | [x] | 2. Cloudflare: photos, bot check, email forwarding | nothing |
 | [x] | 3. Email, texts and sign-in | 1, 2 |
 | [x] | 4. Code changes: contact address, hide from search | nothing |
-| [ ] | 5. Vercel: project, settings, first deploy | 1–4 |
+| [x] | 5. Vercel: project, settings, first deploy | 1–4 |
 | [ ] | 6. Scheduled jobs and Stripe notifications | 5 |
 | [ ] | 7. Automatic deploys and backups | 6 |
 | [ ] | 8. Full run on the live site | 7 |
@@ -236,3 +236,17 @@ Newest last. One entry per session.
   `X-Robots-Tag: noindex, nofollow` (checked on a local build). Learned: it is read at build time,
   so task 5 must upload it before the first deploy, and changing it needs a redeploy. While it is
   on, link previews in apps that obey robots.txt may be blank. Left over: nothing.
+- **Dec 29, 2026, task 5 (Vercel and first deploy):** done. Project `lifesleftovers` (`iad1`, Node 24, no GitHub link), 29
+  production settings, `lifesleftovers.com` with `www` redirecting to it (DNS only; photo and email
+  records unchanged). New address encryption and web push keys are in `.env.testsite`. Checked: home
+  and other pages load, robots.txt disallows everything, responses say `noindex`, the database
+  answers, the photo address is set, no server errors logged; the owner signed in on the live site
+  with the emailed message. Learned: deploy with `vercel deploy
+  --prod` from a fresh clone of `main`, so the local key files can't be uploaded; the CLI takes
+  `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` from the environment. Secrets are stored as
+  "sensitive" (they can't be read back), so task 7 must let Vercel do the build, not build in CI.
+  `ENABLE_EXPERIMENTAL_COREPACK=1` is set for pnpm. Upstash is not needed: rate limits are in
+  Postgres (Decisions log). The project's `.vercel.app` address is also public (hidden from search
+  too; uploads and the bot check are set up for the real domain only). Until task 6 the Stripe
+  webhook answers 500 ("secret not configured"). Left over: the owner saving a copy of the
+  encryption key.
