@@ -1,6 +1,7 @@
 import "server-only";
 import nodemailer from "nodemailer";
 import webpush from "web-push";
+import { CONTACT_EMAIL } from "@/lib/contact";
 import { serverEnv } from "@/lib/env";
 import type { NotificationMessage } from "@/lib/notifications";
 
@@ -75,9 +76,7 @@ export async function sendPush(
       JSON.stringify(message),
       {
         vapidDetails: {
-          subject: env.APP_URL.startsWith("https://")
-            ? env.APP_URL
-            : "mailto:hello@lifesleftovers.com",
+          subject: env.APP_URL.startsWith("https://") ? env.APP_URL : `mailto:${CONTACT_EMAIL}`,
           publicKey: env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
           privateKey: env.VAPID_PRIVATE_KEY,
         },

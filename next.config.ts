@@ -1,10 +1,13 @@
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
+import { serverEnv } from "./src/lib/env";
+import { searchHeaders } from "./src/lib/search-visibility";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  headers: async () => searchHeaders(serverEnv().HIDE_FROM_SEARCH),
   // Share images read the brand fonts from disk; make sure they ship with those routes.
   outputFileTracingIncludes: {
     "/opengraph-image": ["./assets/fonts/**"],

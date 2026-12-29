@@ -65,7 +65,7 @@ Stripe test keys are already in `.env.local`. When setup is finished, revoke the
 - [ ] Stripe: activate the account and Connect in live mode (identity and bank; an individual can do this without an LLC). Confirm Radar is on Lite.
 - [ ] Vercel Pro ($20/month): the free plan is for non-commercial use only.
 - [ ] A fresh database for live: test-mode saved cards and payout accounts don't work with live keys.
-- [ ] Let search engines in; add the sitemap in Google Search Console.
+- [ ] Let search engines in (turn `HIDE_FROM_SEARCH` off in Vercel and redeploy); add the sitemap in Google Search Console.
 - [ ] Error alerts (Sentry) and, if wanted, the PostHog dashboard (README "Monitoring").
 - [ ] Instagram account and announcement; list your own items first.
 

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ContactLink } from "@/components/ContactLink";
 import { LegalPage } from "@/components/LegalPage";
 import { marketplaceConfig as C } from "@/config/marketplace";
 import { formatCents } from "@/lib/money";
@@ -18,7 +19,7 @@ export default function TermsPage() {
   const premiumMin = formatCents(C.fees.buyerPremiumMinCents);
   const softClose = C.softClose.windowSeconds / 60;
   return (
-    <LegalPage title="Terms" updated="November 28, 2026">
+    <LegalPage title="Terms" updated="December 29, 2026">
       <p>
         Life&apos;s Leftovers is a local auction marketplace in Houston, Texas. These terms are the
         deal between you and us when you use the site. By making an account, bidding or listing, you
@@ -153,6 +154,11 @@ export default function TermsPage() {
       <p>
         If we change these terms, we&apos;ll update the date above and tell members about big
         changes before they apply.
+      </p>
+
+      <h2>Questions</h2>
+      <p>
+        Write to us at <ContactLink /> and we&apos;ll answer.
       </p>
     </LegalPage>
   );

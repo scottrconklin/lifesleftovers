@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ContactLink } from "@/components/ContactLink";
 import { LegalPage } from "@/components/LegalPage";
 
 export const metadata: Metadata = {
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
  */
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy" updated="November 28, 2026">
+    <LegalPage title="Privacy" updated="December 29, 2026">
       <p>
         We collect what it takes to run local auctions safely, and no more. We don&apos;t sell your
         information or use it for ads.
@@ -89,7 +90,9 @@ export default function PrivacyPage() {
           Delete your account from your account settings once you have no open auctions or orders.
           Records of completed sales are kept as long as tax and payment law requires.
         </li>
-        <li>Questions or requests: write to us and we&apos;ll answer.</li>
+        <li>
+          Questions or requests: write to us at <ContactLink /> and we&apos;ll answer.
+        </li>
       </ul>
 
       <h2>Kids</h2>

@@ -68,6 +68,16 @@ test("the rules are public and linked from the landing page and sign-in", async 
   await expect(page.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/privacy");
 });
 
+test("Terms and Privacy say where to write", async ({ page }) => {
+  for (const path of ["/terms", "/privacy"]) {
+    await page.goto(path);
+    await expect(page.getByRole("link", { name: "hello@lifesleftovers.com" })).toHaveAttribute(
+      "href",
+      "mailto:hello@lifesleftovers.com",
+    );
+  }
+});
+
 test("How it works explains the whole thing and is linked from the footer and header", async ({
   page,
 }, testInfo) => {

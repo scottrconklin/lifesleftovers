@@ -34,6 +34,10 @@ test.describe("sign-in", () => {
     await expect(page.getByRole("heading", { name: "Your account" })).toBeVisible();
     // Phone check is not part of sign-up.
     await expect(page.getByText("Not verified yet")).toBeVisible();
+    await expect(page.getByRole("link", { name: "hello@lifesleftovers.com" })).toHaveAttribute(
+      "href",
+      "mailto:hello@lifesleftovers.com",
+    );
   });
 
   test("signs in with the 6-digit code from the email", async ({ page }) => {

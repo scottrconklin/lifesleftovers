@@ -11,7 +11,7 @@ finishes, the session ticks the box, adds a note to the [log](#log), and you clo
 | [x] | 1. Database | nothing |
 | [x] | 2. Cloudflare: photos, bot check, email forwarding | nothing |
 | [x] | 3. Email, texts and sign-in | 1, 2 |
-| [ ] | 4. Code changes: contact address, hide from search | nothing |
+| [x] | 4. Code changes: contact address, hide from search | nothing |
 | [ ] | 5. Vercel: project, settings, first deploy | 1–4 |
 | [ ] | 6. Scheduled jobs and Stripe notifications | 5 |
 | [ ] | 7. Automatic deploys and backups | 6 |
@@ -229,3 +229,10 @@ Newest last. One entry per session.
   text has been sent (task 8). The app calls Supabase from the server, so Supabase's per-address
   limits (30 sign-in requests and 30 code checks in 5 minutes) are shared by visitors; raise them,
   and the hourly email limit, if a busy day hits them.
+- **Dec 29, 2026, task 4 (code changes):** done. Terms, Privacy and Account show
+  `hello@lifesleftovers.com` (Terms had no "write to us" line, so it has a new Questions section;
+  Terms and Privacy are dated December 29). New switch `HIDE_FROM_SEARCH`, set to 1 in
+  `.env.testsite`: robots.txt disallows everything and every response sends
+  `X-Robots-Tag: noindex, nofollow` (checked on a local build). Learned: it is read at build time,
+  so task 5 must upload it before the first deploy, and changing it needs a redeploy. While it is
+  on, link previews in apps that obey robots.txt may be blank. Left over: nothing.

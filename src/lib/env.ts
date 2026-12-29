@@ -18,6 +18,8 @@ const serverShape = z.object({
   // Set by Vercel on every deployment. "production" marks the live site; see isProductionDeployment.
   VERCEL_ENV: z.enum(["production", "preview", "development"]).optional(),
   APP_URL: z.url().default("http://localhost:3100"),
+  // 1 = keep the site out of search engines (the test site). Read at build time.
+  HIDE_FROM_SEARCH: bool,
 
   // Database (Supabase Postgres + PostGIS)
   DATABASE_URL: z.string().min(1).optional(),
