@@ -274,3 +274,11 @@ Newest last. One entry per session.
   `pg_attver`, that other Postgres servers reject, so `db:restore-check` now leaves it out. Check
   workflow runs through the public GitHub API, not `gh`, whose sign-in here is not a personal one.
   Left over: the Inngest usage problem from task 6, still to fix before testers.
+- **Dec 29, 2026, before task 8 (Inngest usage):** fixed. The sweeps run without steps, so an idle
+  month costs about 16,000 executions instead of 47,000 (a unit test holds it under 20,000), and
+  the charge and notification jobs cost one each instead of two. Checked against a local Inngest
+  server: every changed job ran as a single execution, and the closing sweep closed an overdue
+  auction, which queued its charge and notices. Database tests now get 20 seconds: one timed out on
+  GitHub at 5 and blocked a deploy. Left over: nothing; a look at Inngest's usage page after a day
+  would confirm the live rate.
+

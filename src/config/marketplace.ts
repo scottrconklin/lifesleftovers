@@ -65,8 +65,8 @@ export const marketplaceConfig = {
     relistAfterDays: 7,
     /**
      * Backup for the per-auction closing timers: how often a sweep closes anything overdue.
-     * Every 5 minutes keeps it well inside Inngest's free tier (a 1-minute cron alone is ~43k
-     * runs a month).
+     * Inngest's free tier is 50,000 runs and steps a month, then jobs pause. The three sweeps
+     * run without steps: about 16,000 a month between them (`sweeps.test.ts` holds them to it).
      */
     sweepCron: "*/5 * * * *",
     /** Closing timers sleep at most this long per step (Inngest's free tier caps a sleep at 7 days). */

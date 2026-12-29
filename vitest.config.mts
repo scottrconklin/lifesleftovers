@@ -28,6 +28,10 @@ export default defineConfig({
           include: ["src/**/*.db.test.ts"],
           setupFiles: ["./test/db-setup.ts"],
           fileParallelism: false,
+          // The first test in a file also connects and imports; 5s is tight on a CI runner,
+          // and a timeout there now holds up a deploy.
+          testTimeout: 20_000,
+          hookTimeout: 30_000,
         },
       },
       {

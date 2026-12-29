@@ -7,6 +7,7 @@ import {
 } from "@/server/payments/orders";
 import { ordersToTransfer, runPayouts, transferOrder } from "@/server/payments/payouts";
 import { onJobFailure } from "@/server/monitoring";
+import { attempts } from "../attempts";
 import { inngest } from "../client";
 
 const { maxSleepDays } = marketplaceConfig.closingNight;
@@ -19,9 +20,10 @@ export const chargeNewOrder = inngest.createFunction(
     retries: 5,
     onFailure: onJobFailure("payments", "charge-order"),
   },
-  async ({ event, step }) => {
+  async ({ event }) => {
     const orderId = String(event.data.orderId);
-    const result = await step.run("charge", async () => (await chargeOrder(orderId)).kind);
+    // No step: there's one thing to do, and a retry of the run repeats it safely.
+    const result = (await chargeOrder(orderId)).kind;
     return { orderId, result };
   },
 );
@@ -62,22 +64,16 @@ export const paymentsSweep = inngest.createFunction(
   {
     id: "payments-sweep",
     triggers: [{ cron: marketplaceConfig.payments.sweepCron }],
+    retries: 1,
     onFailure: onJobFailure("payments", "payments-sweep"),
   },
-  async ({ step }) => {
-    const toCharge = await step.run("find-charges", () => ordersToCharge());
-    for (const id of toCharge) {
-      await step.run(`charge-${id}`, async () => (await chargeOrder(id)).kind);
-    }
-    const due = await step.run("find-deadlines", () => ordersPastDeadline());
-    for (const id of due) {
-      await step.run(`advance-${id}`, async () => (await advanceOrder(id)).status);
-    }
-    const toTransfer = await step.run("find-transfers", () => ordersToTransfer());
-    for (const id of toTransfer) {
-      await step.run(`transfer-${id}`, () => transferOrder(id));
-    }
-    return { charged: toCharge.length, advanced: due.length, transferred: toTransfer.length };
+  async () => {
+    const tasks = attempts();
+    const charged = await tasks.each(ordersToCharge, (id) => chargeOrder(id));
+    const advanced = await tasks.each(ordersPastDeadline, (id) => advanceOrder(id));
+    const transferred = await tasks.each(ordersToTransfer, (id) => transferOrder(id));
+    tasks.finish();
+    return { charged, advanced, transferred };
   },
 );
 

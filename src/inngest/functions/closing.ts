@@ -1,6 +1,7 @@
 import { marketplaceConfig } from "@/config/marketplace";
 import { closeAuction, overdueAuctionIds } from "@/server/auctions/closing";
 import { onJobFailure } from "@/server/monitoring";
+import { attempts } from "../attempts";
 import { inngest } from "../client";
 
 const { sweepCron, maxSleepDays } = marketplaceConfig.closingNight;
@@ -42,13 +43,14 @@ export const closeOverdueAuctions = inngest.createFunction(
   {
     id: "close-overdue-auctions",
     triggers: [{ cron: sweepCron }],
+    // The next run is the real retry.
+    retries: 1,
     onFailure: onJobFailure("closing", "close-overdue-auctions"),
   },
-  async ({ step }) => {
-    const ids = await step.run("find-overdue", () => overdueAuctionIds());
-    for (const id of ids) {
-      await step.run(`close-${id}`, async () => (await closeAuction(id)).kind);
-    }
-    return { closed: ids.length };
+  async () => {
+    const tasks = attempts();
+    const closed = await tasks.each(overdueAuctionIds, (id) => closeAuction(id));
+    tasks.finish();
+    return { closed };
   },
 );
