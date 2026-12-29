@@ -14,7 +14,7 @@ Do these in order. Anything that needs a card, your identity or "I agree" has to
 - [ ] **Domain:** buy `lifesleftovers.com` at Cloudflare Registrar (creates your Cloudflare account too). The two look-alike spellings are optional.
 - [ ] **Cloudflare R2:** open R2 in the dashboard and turn it on (asks for a card; the free allowance covers testing).
 - [ ] **Supabase:** create an account (free plan).
-- [ ] **Vercel:** create an account with your GitHub sign-in (free Hobby plan) and allow it to see the `lifesleftovers` repository.
+- [ ] **Vercel:** create an account with your GitHub sign-in (free Hobby plan). The project isn't linked to GitHub; GitHub Actions deploys with a token.
 - [ ] **Resend:** create an account (free plan).
 - [ ] **Twilio:** create an account and add a small prepaid balance. A trial account can only text numbers you've verified yourself.
 - [ ] **Inngest:** create an account (free plan).
@@ -38,7 +38,7 @@ Put keys in the file `.env.golive` in the project folder, not in the chat. Git i
 | Inngest | Event key and Signing key | Production environment → Keys | Run the site's jobs |
 | Anthropic | API key | platform.claude.com → API keys | Spend up to your limit |
 
-Stripe test keys are already in `.env.local`. When setup is finished, revoke the Cloudflare, Supabase and Vercel tokens; the site doesn't need them to run.
+Stripe test keys are already in `.env.local`. When setup is finished, revoke the Cloudflare and Supabase tokens; the site doesn't need them to run. **Keep the Vercel token:** automatic deploys use it (repository secret `VERCEL_TOKEN`). If it expires or you replace it, update the secret.
 
 ## Claude's tasks (test site)
 

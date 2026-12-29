@@ -4,9 +4,11 @@ on:
   push:
   pull_request:
 
+# A newer push cancels the older run, except on main: a deploy (and its database migration) must
+# never be cut off halfway, so runs there queue instead.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -95,3 +97,69 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  # Only a push to main that passed every job above. Pull requests (forks included) never get
+  # here. The database is migrated first, while the old code is still live, so a migration must
+  # work with the code already deployed. Vercel builds: its secrets can't be read back into CI.
+  deploy:
+    name: Migrate the database and deploy
+    needs: [checks, db, e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SITE_URL: https://lifesleftovers.com
+    steps:
+      - uses: actions/checkout@v5
+      # Re-running an old run must not put old code back on the live site.
+      - name: Check that a re-run is still the newest commit
+        if: github.run_attempt != '1'
+        run: |
+          head="$(git ls-remote origin refs/heads/main | cut -f1)"
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "::error::main has moved on; re-run the latest commit's workflow instead."
+            exit 1
+          fi
+      - name: Check that the repository secrets exist
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          missing=""
+          for name in BACKUP_DATABASE_URL VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Add these repository secrets, then re-run this job:$missing"
+            exit 1
+          fi
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Installed before any step holds a secret.
+      - name: Install the Vercel CLI
+        run: npm install --global vercel@69.10.0
+      - name: Apply database migrations
+        env:
+          DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }} # the session pooler
+        run: pnpm db:migrate
+      - name: Deploy to Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: vercel deploy --prod --yes
+      # Nothing else tells Inngest about new or changed functions.
+      - name: Re-sync Inngest
+        run: >-
+          curl --fail --silent --show-error --retry 5 --retry-delay 10 --retry-all-errors
+          -X PUT "$SITE_URL/api/inngest" -o /dev/null
+      - name: Check that the home page answers
+        run: >-
+          curl --fail --silent --show-error --retry 5 --retry-delay 10 --retry-all-errors
+          "$SITE_URL/" -o /dev/null

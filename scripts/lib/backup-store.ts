@@ -62,3 +62,11 @@ export function expiredBackups(keys: readonly string[], keep: number): string[] 
   const sorted = [...keys].sort();
   return sorted.slice(0, Math.max(0, sorted.length - keep));
 }
+
+/**
+ * A restore script without the column setting (`pg_attver`) that hosted Supabase adds and other
+ * Postgres servers, the local one included, reject.
+ */
+export function withoutHostedOnlySettings(sql: string): string {
+  return sql.replace(/^ALTER TABLE ONLY .+ ALTER COLUMN .+ SET \(pg_attver=\d+\);\r?\n/gm, "");
+}

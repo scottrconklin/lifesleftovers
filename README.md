@@ -101,10 +101,18 @@ Email sign-in works out of the box; the "Continue with Google" button appears on
 
 Production: paste the same client ID and secret into the hosted Supabase project (Authentication → Sign In / Providers → Google). The app needs no change.
 
+## Deploying
+
+A push to `main` goes live by itself once the CI checks pass (the `deploy` job in `.github/workflows/ci.yml`): it applies the migrations to the hosted database, deploys to Vercel (which does the build), tells Inngest to re-read the functions and checks that the home page answers. Pull requests never deploy and never see the secrets.
+
+- **Repository secrets** (GitHub → Settings → Secrets and variables → Actions): `BACKUP_DATABASE_URL` (the session pooler; also used by backups), `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`.
+- **Migrations run while the old code is still live**, so each one has to work with it: add first, and remove or rename in a later push.
+- **After changing a setting in Vercel,** redeploy by re-running the `deploy` job of the newest run (Actions → CI).
+
 ## Monitoring and backups (once the site is online)
 
 - **Sentry (free Developer plan):** set `NEXT_PUBLIC_SENTRY_DSN` (and `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` for readable stack traces) in Vercel. Jobs that run out of retries (closing, payments, payouts, notifications) and Stripe webhooks that fail are reported with the tag `critical:true`. In Sentry, create one alert: **Alerts → Create Alert → Issues**, condition "A new issue is created" _or_ "The issue changes state from resolved to unresolved", filter **tag `critical` equals `true`**, action "Send a notification to" your email. Nothing is sent locally.
-- **Backups:** add repository secrets `BACKUP_DATABASE_URL` (Supabase → Connect → Session pooler), `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `BACKUP_BUCKET` (a private R2 bucket). The "Nightly database backup" workflow then runs every night and keeps 14. Run it once by hand (Actions → Nightly database backup → Run workflow), and now and then prove one restores: point `S3_*` and `BACKUP_BUCKET` in `.env.local` at R2 and run `pnpm db:restore-check`. Locally, `pnpm db:backup` and `pnpm db:restore-check` use RustFS.
+- **Backups:** add repository secrets `BACKUP_DATABASE_URL` (Supabase → Connect → Session pooler, with `?sslmode=require` on the end), `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `BACKUP_BUCKET` (a private R2 bucket). The "Nightly database backup" workflow then runs every night and keeps 14. Run it once by hand (Actions → Nightly database backup → Run workflow), and now and then prove one restores: point `S3_*` and `BACKUP_BUCKET` in `.env.local` at R2 and run `pnpm db:restore-check` (it leaves out a column setting, `pg_attver`, that only hosted Supabase accepts; a restore by hand into another Postgres has to do the same). Locally, `pnpm db:backup` and `pnpm db:restore-check` use RustFS.
 - **PostHog (free tier):** set `NEXT_PUBLIC_POSTHOG_KEY` (and `NEXT_PUBLIC_POSTHOG_HOST` for the EU cloud) in Vercel. The server sends four events, in production only: `listing_posted` (`closingNightDate`, `isFree`, `isLot`, `firstListing`), `bid_placed` (`auctionId`, `leading`), `auction_closed` (`closingNightDate`, `outcome`, `bids`, `bidders`, `priceCents`) and `order_paid` (`totalCents`). They carry ids and counts only. For the launch dashboard (**Dashboards → New dashboard**), add these insights:
   - **Listings per Closing Night:** Trends, `listing_posted`, total count, broken down by `closingNightDate`.
   - **Sell-through:** Trends, `auction_closed`, broken down by `outcome` (or a formula: sold ÷ all).

@@ -4,6 +4,7 @@ name: Nightly database backup
 # the newest 14 (SPEC M10, until Supabase's paid backups). Does nothing until these repository
 # secrets exist: BACKUP_DATABASE_URL (Supabase's session pooler URL; runners have no IPv6),
 # R2_ENDPOINT, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and BACKUP_BUCKET.
+# The deploy job (ci.yml) migrates the database through BACKUP_DATABASE_URL too.
 # Check a backup restores now and then with `pnpm db:restore-check` (README).
 
 on:

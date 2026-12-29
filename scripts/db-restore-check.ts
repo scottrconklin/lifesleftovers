@@ -6,7 +6,7 @@
  * To check a production backup: point S3_* and BACKUP_BUCKET at R2 for one run.
  */
 import { spawnSync } from "node:child_process";
-import { backupStore } from "./lib/backup-store";
+import { backupStore, withoutHostedOnlySettings } from "./lib/backup-store";
 import { loadLocalEnv } from "./lib/local-db";
 
 loadLocalEnv();
@@ -19,6 +19,8 @@ const TABLES = [
   "public.auctions",
   "public.orders",
 ];
+
+const firstLines = (stderr: Buffer) => stderr.toString().split("\n").slice(0, 3).join(" ");
 
 function psql(db: string, sql: string): string {
   const r = spawnSync("docker", [
@@ -53,28 +55,35 @@ async function main() {
       SCRATCH,
       "drop schema if exists public cascade; create schema if not exists extensions; create extension if not exists postgis schema extensions; create extension if not exists pgcrypto schema extensions;",
     );
+    // Through SQL text, so settings only the hosted server knows can be left out first.
+    const toSql = spawnSync(
+      "docker",
+      ["exec", "-i", CONTAINER, "pg_restore", "--no-owner", "--no-privileges", "-f", "-"],
+      { input: data, maxBuffer: 512 * 1024 ** 2 },
+    );
+    if (toSql.status !== 0) throw new Error(`pg_restore failed: ${firstLines(toSql.stderr)}`);
     const restore = spawnSync(
       "docker",
       [
         "exec",
         "-i",
         CONTAINER,
-        "pg_restore",
+        "psql",
         "-U",
         "postgres",
         "-d",
         SCRATCH,
-        "--no-owner",
-        "--no-privileges",
-        "--exit-on-error",
+        "-q",
+        "-v",
+        "ON_ERROR_STOP=1",
       ],
-      { input: data, maxBuffer: 64 * 1024 ** 2 },
+      {
+        input: withoutHostedOnlySettings(toSql.stdout.toString()),
+        stdio: ["pipe", "ignore", "pipe"],
+        maxBuffer: 64 * 1024 ** 2,
+      },
     );
-    if (restore.status !== 0) {
-      throw new Error(
-        `pg_restore failed: ${restore.stderr.toString().split("\n").slice(0, 3).join(" ")}`,
-      );
-    }
+    if (restore.status !== 0) throw new Error(`Restore failed: ${firstLines(restore.stderr)}`);
     for (const table of TABLES) {
       console.info(`  ${table}: ${psql(SCRATCH, `select count(*) from ${table}`)} rows`);
     }
