@@ -39,6 +39,8 @@ export function SignInForm({
     return (
       <CodeStep
         email={emailState.email}
+        next={next}
+        turnstileSiteKey={turnstileSiteKey}
         onChangeEmail={() => setEditingAfterAttempt(emailState.attempt)}
       />
     );
@@ -114,9 +116,24 @@ export function SignInForm({
   );
 }
 
-function CodeStep({ email, onChangeEmail }: { email: string; onChangeEmail: () => void }) {
+function CodeStep({
+  email,
+  next,
+  turnstileSiteKey,
+  onChangeEmail,
+}: {
+  email: string;
+  next: string;
+  turnstileSiteKey: string | null;
+  onChangeEmail: () => void;
+}) {
   const [state, verify] = useActionState<CodeStepState, FormData>(verifyEmailCode, {
     status: "idle",
+  });
+  // Its own state, so a refused resend stays on this screen.
+  const [resent, resend] = useActionState<EmailStepState, FormData>(requestEmailLink, {
+    status: "idle",
+    attempt: 0,
   });
   return (
     <div className="flex flex-col gap-5">
@@ -124,6 +141,7 @@ function CodeStep({ email, onChangeEmail }: { email: string; onChangeEmail: () =
       <p className="text-brand-ink-muted">
         Tap the link on this device, or type the 6-digit code from the same email.
       </p>
+      <p className="text-brand-ink-muted">Not there? Check your spam or junk folder.</p>
       <form action={verify} className="flex flex-col gap-4" noValidate>
         <input type="hidden" name="email" value={email} />
         <div className="flex flex-col gap-2">
@@ -150,9 +168,26 @@ function CodeStep({ email, onChangeEmail }: { email: string; onChangeEmail: () =
           Sign in
         </SubmitButton>
       </form>
-      <Button type="button" variant="link" className="self-start px-0" onClick={onChangeEmail}>
-        Use a different email
-      </Button>
+      <div className="flex flex-col gap-2">
+        <form action={resend} className="flex flex-col items-start gap-2">
+          <input type="hidden" name="email" value={email} />
+          <input type="hidden" name="next" value={next} />
+          {/* Remount after each try: Turnstile tokens are single-use. */}
+          {turnstileSiteKey ? <Turnstile key={resent.attempt} siteKey={turnstileSiteKey} /> : null}
+          <SubmitButton variant="link" className="px-0" pendingLabel="Sending…">
+            Send the email again
+          </SubmitButton>
+          {resent.status === "sent" ? (
+            <FormMessage tone="success">Sent again. Use the newest email.</FormMessage>
+          ) : null}
+          {resent.status === "error" ? (
+            <FormMessage tone="error">{resent.message}</FormMessage>
+          ) : null}
+        </form>
+        <Button type="button" variant="link" className="self-start px-0" onClick={onChangeEmail}>
+          Use a different email
+        </Button>
+      </div>
     </div>
   );
 }

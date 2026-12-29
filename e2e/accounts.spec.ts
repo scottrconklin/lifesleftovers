@@ -49,6 +49,23 @@ test.describe("sign-in", () => {
     await expect(page).toHaveURL(/\/account$/);
   });
 
+  test("can send the email again, and says to check spam", async ({ page }) => {
+    const email = uniqueEmail();
+    await requestSignInEmail(page, email);
+    await expect(page.getByText("Check your spam or junk folder")).toBeVisible();
+    const first = await latestSignInEmail(email);
+    await expect(page.getByTestId("captcha-token")).not.toHaveValue("", { timeout: 15_000 });
+    await page.getByRole("button", { name: "Send the email again" }).click();
+    await expect(page.getByText("Sent again. Use the newest email.")).toBeVisible();
+    // Only the newest code works.
+    await expect
+      .poll(async () => (await latestSignInEmail(email)).code, { timeout: 15_000 })
+      .not.toBe(first.code);
+    await page.getByLabel("6-digit code").fill((await latestSignInEmail(email)).code);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page).toHaveURL(/\/account$/);
+  });
+
   test("a wrong code gets a plain error", async ({ page }) => {
     const email = uniqueEmail();
     await requestSignInEmail(page, email);
