@@ -3,6 +3,7 @@
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { PhotoViewer } from "./PhotoViewer";
 
 /**
  * Swipeable full-photo gallery (SPEC: "a swipeable full-photo gallery on the item page"), with the
@@ -21,6 +22,7 @@ export function PhotoGallery({
 }) {
   const [index, setIndex] = useState(0);
   const track = useRef<HTMLUListElement>(null);
+  const [viewing, setViewing] = useState<number | null>(null);
 
   return (
     <div className="relative -mx-4 h-[330px] bg-brand-sand sm:mx-0 sm:overflow-hidden sm:rounded-2xl">
@@ -34,7 +36,7 @@ export function PhotoGallery({
         }}
       >
         {photos.map((p, i) => (
-          <li key={p.id} className="h-full w-full shrink-0 snap-center">
+          <li key={p.id} className="relative h-full w-full shrink-0 snap-center">
             {/* eslint-disable-next-line @next/next/no-img-element -- CDN-sized storage URLs */}
             <img
               src={p.url}
@@ -42,6 +44,12 @@ export function PhotoGallery({
               width={p.width}
               height={p.height}
               className="h-full w-full object-contain"
+            />
+            <button
+              type="button"
+              aria-label={`Enlarge photo ${i + 1} of ${photos.length}`}
+              onClick={() => setViewing(i)}
+              className="absolute inset-0 cursor-zoom-in focus-visible:ring-3 focus-visible:ring-brand-navy focus-visible:ring-inset"
             />
           </li>
         ))}
@@ -66,6 +74,14 @@ export function PhotoGallery({
             />
           ))}
         </div>
+      ) : null}
+      {viewing !== null ? (
+        <PhotoViewer
+          photos={photos}
+          title={title}
+          startAt={viewing}
+          onClose={() => setViewing(null)}
+        />
       ) : null}
     </div>
   );

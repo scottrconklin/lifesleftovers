@@ -559,10 +559,12 @@ async function Item({ params, searchParams }: PageProps<"/listings/[id]">) {
           Size: {SIZE_HINTS.find((s) => s.slug === listing.sizeHint)?.label}
         </p>
       ) : null}
-      <p className="text-[13px] text-brand-ink-muted">
-        Payment protection: you&apos;re charged only if you win, and the seller is paid after you
-        pick it up. Exact address shared after payment.
-      </p>
+      {own ? null : (
+        <p className="text-[13px] text-brand-ink-muted">
+          Payment protection: you&apos;re charged only if you win, and the seller is paid after you
+          pick it up. Exact address shared after payment.
+        </p>
+      )}
       {viewer && !own ? <ReportListing listingId={id} reasons={REPORT_REASONS} /> : null}
       {viewer?.isAdmin ? <AdminListingTools listingId={id} status={listing.status} /> : null}
     </article>

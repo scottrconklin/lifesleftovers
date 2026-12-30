@@ -10,7 +10,10 @@ import { Button } from "@/components/ui/button";
 
 let stripePromise: Promise<Stripe | null> | undefined;
 function stripe() {
-  stripePromise ??= loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "");
+  stripePromise ??= loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "", {
+    // Stripe's floating testing helper (test keys only) covers the page testers are judging.
+    developerTools: { assistant: { enabled: false } },
+  });
   return stripePromise;
 }
 

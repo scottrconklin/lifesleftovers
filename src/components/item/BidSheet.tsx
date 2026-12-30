@@ -141,7 +141,10 @@ export function BidSheet({
             </Link>
           </>
         ) : !card ? (
-          <CardStep onSaved={setCard} />
+          // Only once the sheet is open: the card step starts a setup with Stripe.
+          open ? (
+            <CardStep onSaved={setCard} />
+          ) : null
         ) : (
           <>
             <div>

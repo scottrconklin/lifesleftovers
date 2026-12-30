@@ -69,6 +69,9 @@ test("first bid: save a card, see the full total, then lead", async ({ page }) =
   const auction = await freshAuction();
   await signInVerifiedSeller(page);
   await page.goto(auction.url);
+  // The card step (which starts a setup with Stripe) waits until the sheet is opened.
+  await expect(page.getByRole("button", { name: "Place Bid" })).toBeVisible();
+  await expect(page.getByText("Add a card to bid.")).toHaveCount(0);
   await openSheet(page);
   await readyToBid(page);
 

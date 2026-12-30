@@ -113,7 +113,9 @@ export function AuctionPanel({
           </div>
           <div className="text-[13px] text-brand-ink-muted" data-testid="bid-count">
             {noBids
-              ? "No bids yet. Be the first."
+              ? isOwner
+                ? "No bids yet."
+                : "No bids yet. Be the first."
               : `${state.bidCount} ${state.bidCount === 1 ? "bid" : "bids"} · started at ${formatCents(startPriceCents)}`}
           </div>
         </div>

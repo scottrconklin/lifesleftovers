@@ -100,6 +100,20 @@ test.describe("selling", () => {
     await expect(page.getByText("Posted! It's live now.")).toBeVisible();
     await expect(page.getByTestId("current-bid")).toHaveText("$1");
 
+    // Buyer's wording stays off your own listing.
+    await expect(page.getByText("Be the first.")).toHaveCount(0);
+    await expect(page.getByText("Payment protection:")).toHaveCount(0);
+
+    // A tap opens the photo full screen, another zooms in, Escape closes.
+    const viewer = page.getByRole("dialog", { name: "Photos, full screen" });
+    await page.getByRole("button", { name: "Enlarge photo 1 of 1" }).click();
+    await expect(viewer).toBeVisible();
+    await viewer.getByRole("button", { name: "Zoom in" }).click();
+    await viewer.getByRole("button", { name: "Zoom out" }).click();
+    await expect(viewer.getByRole("button", { name: "Zoom in" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(viewer).toHaveCount(0);
+
     // The stored photo carries no EXIF, GPS or camera details.
     const src = await page.getByRole("img", { name: /photo 1 of 1/ }).getAttribute("src");
     const stored = Buffer.from(await (await request.get(src!)).body());
