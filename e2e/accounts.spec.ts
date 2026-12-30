@@ -50,6 +50,7 @@ test.describe("sign-in", () => {
   });
 
   test("can send the email again, and says to check spam", async ({ page }) => {
+    test.setTimeout(60_000); // two sends (Turnstile and an email each)
     const email = uniqueEmail();
     await requestSignInEmail(page, email);
     await expect(page.getByText("Check your spam or junk folder")).toBeVisible();
@@ -102,11 +103,14 @@ test.describe("sign-in", () => {
 
 test.describe("profile", () => {
   test("sets a display name and home zip; the avatar shows initials", async ({ page }) => {
+    test.setTimeout(60_000); // a full sign-in (Turnstile and an email) before the form
     await signInWithEmailLink(page);
     await page.getByLabel("Display name").fill("Pat Tester");
     await page.getByLabel("Home zip code").fill("77494");
     await page.getByRole("button", { name: "Save profile" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+    // The top bar picks up the zip right away, with no reload.
+    await expect(page.getByRole("banner").getByRole("button", { name: /Katy/ })).toBeVisible();
 
     await page.reload();
     await expect(page.getByLabel("Display name")).toHaveValue("Pat Tester");

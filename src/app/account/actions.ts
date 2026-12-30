@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { profileFormSchema } from "@/lib/profile";
@@ -40,6 +41,8 @@ export async function saveProfile(
     return { status: "error", fieldErrors: { homeZip: "We don't recognize that zip code." } };
   }
   await updateProfile(user.id, parsed.data);
+  // The top bar is in the layout, which only re-renders when asked: show the new zip and initials.
+  refresh();
   return { status: "saved", savedAt: Date.now() };
 }
 
