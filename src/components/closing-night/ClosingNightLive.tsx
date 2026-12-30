@@ -259,10 +259,11 @@ function CurrentItem({
 
   return (
     <section aria-labelledby="now" className="overflow-hidden rounded-[14px] bg-white">
-      <div className="relative flex h-47.5 items-center justify-center bg-[#E9DFCE]">
+      <div className="relative flex h-47.5 items-center justify-center bg-[#E9DFCE] md:h-80">
         {item.coverUrl ? (
+          // The whole photo: a wide crop cut off what's for sale.
           // eslint-disable-next-line @next/next/no-img-element -- CDN-sized listing photo
-          <img src={item.coverUrl} alt="" className="size-full object-cover" />
+          <img src={item.coverUrl} alt="" className="size-full object-contain" />
         ) : null}
         {item.lotLabel ? (
           <span className="absolute top-2.5 left-2.5 rounded-md border-[1.5px] border-brand-navy bg-white px-2 py-0.5 text-[11px] font-bold tracking-wide">
