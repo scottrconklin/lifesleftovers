@@ -57,7 +57,7 @@ Stripe test keys are already in `.env.local`. When setup is finished, revoke the
 ## Then invite testers
 
 - [ ] Run the full cycle yourself on your phone.
-- [ ] Tell testers the money is pretend: card `4242 4242 4242 4242`, any future date and code. Real cards are refused.
+- [ ] Tell testers the money is pretend and real cards are refused. Any future date and code work. Give each tester a **different** test card (`4242 4242 4242 4242`, `5555 5555 5555 4444`, `4000 0566 5566 5556`, `6011 1111 1111 1117`): accounts that have saved the same card are treated as one person and can't bid on each other's items. For the same reason, each tester uses their own phone or computer.
 - [ ] Note what confuses them; fix it (Milestone 10).
 
 ## Before real money
