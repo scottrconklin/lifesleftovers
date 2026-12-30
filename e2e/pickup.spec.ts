@@ -116,6 +116,13 @@ test("before the sale, questions are public and contact details are blocked", as
     "Does it come with the lid?",
   );
   await expect(visitor.page.getByTestId("answered-question")).toContainText("Yes, lid included.");
+
+  // The link in the email, opened fresh, lands on the questions rather than the top.
+  const friendly = new URL(visitor.page.url()).pathname;
+  const fromEmail = await otherPerson(browser, page, { signedOut: true });
+  await fromEmail.page.goto(`${friendly}#questions`);
+  await expect(fromEmail.page.getByRole("heading", { name: /^Questions/ })).toBeInViewport();
+  await fromEmail.close();
   await visitor.close();
   await buyer.close();
 });

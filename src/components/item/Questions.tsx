@@ -4,6 +4,7 @@ import { SubmitButton } from "@/components/forms/SubmitButton";
 import { marketplaceConfig } from "@/config/marketplace";
 import type { QuestionView } from "@/server/listings/questions";
 import { AnswerQuestionForm, AskQuestionForm } from "./QuestionForms";
+import { ScrollHere } from "./ScrollHere";
 
 /**
  * Questions on the item page: the only way to ask the seller anything before the sale. Askers
@@ -30,6 +31,7 @@ export function Questions({
 
   return (
     <section aria-labelledby="questions" className="flex flex-col gap-3 rounded-xl bg-white p-4">
+      <ScrollHere hash="#questions" />
       <h2
         id="questions"
         className="scroll-mt-20 font-display text-[15px] font-extrabold text-brand-navy"

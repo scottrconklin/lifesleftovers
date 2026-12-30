@@ -30,13 +30,16 @@ describe("notificationMessage", () => {
     expect(notificationMessage({ kind: "question", ...base })).toEqual({
       title: "A question about your Stockpot",
       body: '"Does it have a lid?" Answer on the listing, where everyone can see it.',
-      url: "/listings/l1",
+      url: "/listings/l1#questions",
     });
-    expect(notificationMessage({ kind: "answered", ...base, answer: "Yes." })).toEqual({
-      title: "The seller answered: Stockpot",
-      body: 'You asked "Does it have a lid?" They said "Yes."',
-      url: "/listings/l1",
-    });
+    const listingPath = "/listings/AB12C-stockpot";
+    expect(notificationMessage({ kind: "answered", ...base, listingPath, answer: "Yes." })).toEqual(
+      {
+        title: "The seller answered: Stockpot",
+        body: 'You asked "Does it have a lid?" They said "Yes."',
+        url: "/listings/AB12C-stockpot#questions",
+      },
+    );
     // Nudges, not receipts: members can turn them off.
     expect(shouldSend("question", "email", { email: false, push: true })).toBe(false);
     expect(shouldSend("answered", "push", { email: true, push: false })).toBe(false);

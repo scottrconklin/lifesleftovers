@@ -24,8 +24,15 @@ export type NotificationKind = keyof typeof NOTIFICATION_KINDS;
 
 export type NotificationData =
   | { kind: "outbid"; listingId: string; title: string; priceCents: number }
-  | { kind: "question"; listingId: string; title: string; question: string }
-  | { kind: "answered"; listingId: string; title: string; question: string; answer: string }
+  | { kind: "question"; listingId: string; listingPath?: string; title: string; question: string }
+  | {
+      kind: "answered";
+      listingId: string;
+      listingPath?: string;
+      title: string;
+      question: string;
+      answer: string;
+    }
   | { kind: "ending_soon"; listingId: string; title: string; priceCents: number; bidCount: number }
   | { kind: "first_bid"; listingId: string; title: string; priceCents: number }
   | {
@@ -51,6 +58,11 @@ export type NotificationData =
 
 export type NotificationMessage = { title: string; body: string; url: string };
 
+/** Question notices open the listing at its questions, not at the top. */
+function questionsUrl(data: { listingId: string; listingPath?: string }): string {
+  return `${data.listingPath ?? `/listings/${data.listingId}`}#questions`;
+}
+
 export function notificationMessage(data: NotificationData): NotificationMessage {
   switch (data.kind) {
     case "outbid":
@@ -63,13 +75,13 @@ export function notificationMessage(data: NotificationData): NotificationMessage
       return {
         title: `A question about your ${data.title}`,
         body: `"${data.question}" Answer on the listing, where everyone can see it.`,
-        url: `/listings/${data.listingId}`,
+        url: questionsUrl(data),
       };
     case "answered":
       return {
         title: `The seller answered: ${data.title}`,
         body: `You asked "${data.question}" They said "${data.answer}"`,
-        url: `/listings/${data.listingId}`,
+        url: questionsUrl(data),
       };
     case "ending_soon":
       return {

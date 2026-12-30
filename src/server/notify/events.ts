@@ -1,6 +1,7 @@
 import "server-only";
 import { getSql } from "@/db/client";
 import { withdrawReasonLabel, type WithdrawReason } from "@/lib/withdraw";
+import { listingHref } from "@/server/listings/share-links";
 import { notify } from "./send";
 
 /**
@@ -134,6 +135,7 @@ export async function notifyQuestion(questionId: string): Promise<void> {
     data: {
       kind: "question",
       listingId: q.listing_id,
+      listingPath: await listingHref(q.listing_id),
       title: q.title ?? "item",
       question: q.body,
     },
@@ -161,6 +163,7 @@ export async function notifyAnswered(questionId: string): Promise<void> {
     data: {
       kind: "answered",
       listingId: q.listing_id,
+      listingPath: await listingHref(q.listing_id),
       title: q.title ?? "that item",
       question: q.body,
       answer: q.answer,
