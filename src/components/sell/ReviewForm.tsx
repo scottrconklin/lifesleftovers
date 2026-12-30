@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Sparkles } from "lucide-react";
-import { startTransition, useActionState, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { postListing, type PostState } from "@/app/sell/actions";
 import { FormMessage } from "@/components/forms/FormMessage";
 import { Turnstile } from "@/components/Turnstile";
@@ -73,6 +73,49 @@ function hours(h: number) {
   return `${h % 12 === 0 ? 12 : h % 12}${h >= 12 ? "pm" : "am"}`;
 }
 
+/** The names to show at the top of the form, so nobody has to hunt for the red box. */
+const FIELD_NAMES: Record<string, string> = {
+  photos: "photos",
+  title: "title",
+  category: "category",
+  condition: "condition",
+  description: "what buyers should know",
+  whyItsHere: "why it's here",
+  lotItemCount: "how many items",
+  lotContents: "what's included",
+  sizeHint: "size",
+  customStart: "starting price",
+  proofPhotos: "brand-name photos",
+  authenticityConfirmed: "the authenticity box",
+  pickupZip: "pickup zip",
+  pickupAddress: "street address",
+  pickupWindows: "pickup windows",
+};
+
+function errorSummary(message: string, fieldErrors: Record<string, string>) {
+  const names = Object.keys(fieldErrors).flatMap((key) => FIELD_NAMES[key] ?? []);
+  return names.length > 0 ? `Check these: ${names.join(", ")}.` : message;
+}
+
+/** Make the fields shown match the boxes actually ticked on the page. */
+function syncChoices(
+  form: HTMLFormElement | null,
+  set: {
+    setIsLot: (value: boolean) => void;
+    setIsFree: (value: boolean) => void;
+    setIsBrandName: (value: boolean) => void;
+    setStartChoice: (value: ReviewValues["startChoice"]) => void;
+  },
+) {
+  if (!form) return;
+  const data = new FormData(form);
+  set.setIsLot(data.has("isLot"));
+  set.setIsFree(data.has("isFree"));
+  set.setIsBrandName(data.has("isBrandName"));
+  const start = data.get("startChoice");
+  if (start === "default" || start === "custom") set.setStartChoice(start);
+}
+
 /** Step 2 of 2 (mockup Sell.dc.html): the AI-filled review screen. The seller can change anything. */
 export function ReviewForm({
   listingId,
@@ -119,14 +162,39 @@ export function ReviewForm({
   const [isBrandName, setIsBrandName] = useState(values.isBrandName);
   const [startChoice, setStartChoice] = useState(values.startChoice);
   const [customStart, setCustomStart] = useState(values.customStart);
+  const formRef = useRef<HTMLFormElement>(null);
   const errors = state.status === "error" ? state.fieldErrors : {};
   const invalid = (k: string) => (errors[k] ? true : undefined);
   const err = (k: string) =>
     errors[k] ? (
-      <FormMessage tone="error" className="mt-1">
-        {errors[k]}
-      </FormMessage>
+      <div data-field-error>
+        <FormMessage tone="error" className="mt-1">
+          {errors[k]}
+        </FormMessage>
+      </div>
     ) : null;
+
+  // A browser can restore or accept a tap on a box before the page is listening, leaving what's
+  // ticked out of step with the fields shown. Take the form's word for it.
+  const choiceSetters = { setIsLot, setIsFree, setIsBrandName, setStartChoice };
+  const settersRef = useRef(choiceSetters);
+  useEffect(() => {
+    const sync = () => syncChoices(formRef.current, settersRef.current);
+    const frame = requestAnimationFrame(sync);
+    window.addEventListener("pageshow", sync);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("pageshow", sync);
+    };
+  }, []);
+
+  // After a refused post, go to the first thing to fix.
+  useEffect(() => {
+    if (state.status !== "error") return;
+    formRef.current
+      ?.querySelector("[data-field-error], [data-form-error]")
+      ?.scrollIntoView({ block: "center" });
+  }, [state]);
 
   const startPriceCents = isFree
     ? 0
@@ -146,10 +214,12 @@ export function ReviewForm({
 
   return (
     <form
+      ref={formRef}
       noValidate
       className="flex flex-col gap-3"
       onSubmit={(e) => {
         e.preventDefault();
+        syncChoices(e.currentTarget, choiceSetters);
         const data = new FormData(e.currentTarget);
         // Dispatch inside a transition (not the form's action prop) so a validation error
         // doesn't reset what the seller typed.
@@ -177,7 +247,9 @@ export function ReviewForm({
       ) : null}
 
       {state.status === "error" && state.message ? (
-        <FormMessage tone="error">{state.message}</FormMessage>
+        <div data-form-error>
+          <FormMessage tone="error">{errorSummary(state.message, errors)}</FormMessage>
+        </div>
       ) : null}
 
       <div>

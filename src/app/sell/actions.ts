@@ -231,6 +231,9 @@ export async function continueToReview(listingId: string): Promise<void> {
               suggestion.lotItemCount,
               marketplaceConfig.listings.lotMaxItemCount,
             );
+            values.lotContents =
+              suggestion.lotContents?.slice(0, marketplaceConfig.listings.lotContentsMaxLength) ??
+              null;
           }
         }
       } catch (error) {

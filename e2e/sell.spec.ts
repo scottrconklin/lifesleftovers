@@ -40,6 +40,38 @@ test.describe("selling", () => {
     await expect(page.getByRole("heading", { name: "Add photos" })).toBeVisible();
   });
 
+  test("a lot arrives with what's included filled in, and errors say what to fix", async ({
+    page,
+  }) => {
+    await signInVerifiedSeller(page);
+    await page.goto("/sell?start=1");
+    await addPhotos(page, "photo", 3);
+    await continueToReview(page);
+    await expect(page.getByLabel("About how many items?")).toHaveValue("3");
+    await expect(page.getByLabel("What's included")).toHaveValue(/1 toolbox/);
+
+    // A ticked box the page didn't hear about (a restored or early tap) still shows its fields.
+    await page
+      .getByRole("radio", { name: "Set my own" })
+      .evaluate((radio: HTMLInputElement) => (radio.checked = true));
+    await expect(page.getByLabel(/Your starting price/)).toHaveCount(0);
+    await page.getByLabel("Pickup zip").fill("77494");
+    await postIt(page);
+    await expect(
+      page.getByRole("alert").filter({ hasText: "Check these: size, starting price." }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("alert").filter({ hasText: "Use a price of $1 or more" }),
+    ).toBeVisible();
+    await expect(page.getByLabel(/Your starting price/)).toBeVisible();
+
+    await page.getByLabel(/Your starting price/).fill("8");
+    await page.getByRole("radio", { name: "Fits in a trunk" }).check();
+    await postIt(page);
+    await expect(page.getByText("Posted! It's live now.")).toBeVisible();
+    await expect(page.getByText("1 lift-out tray").first()).toBeVisible();
+  });
+
   test("photos first, then the AI-filled review, then live; photo metadata is stripped", async ({
     page,
     request,

@@ -35,6 +35,7 @@ describe("Claude listing AI", () => {
       isBrandName: false,
       looksLikeLot: false,
       lotItemCount: null,
+      lotContents: null,
     };
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(apiReply(suggestion));
     const ai = createClaudeListingAi("sk-ant-test", { fetch: fetchMock });

@@ -22,6 +22,7 @@ export const suggestionSchema = z.object({
   isBrandName: z.boolean(),
   looksLikeLot: z.boolean(),
   lotItemCount: z.number().int().nullable(),
+  lotContents: z.string().nullable(),
 });
 export type ListingSuggestion = z.infer<typeof suggestionSchema>;
 
@@ -46,7 +47,8 @@ const SUGGEST_SYSTEM = `You help people in Houston list secondhand things from t
 - description: one to three short sentences on what is visible: material, color, size cues, included pieces, visible wear or damage. Never invent specs, model numbers, measurements or history you can't see.
 - suggestedStartDollars: a fair opening bid in whole dollars for a local auction where most things start at $1. Use 1 for ordinary household items; suggest more only when the item clearly holds resale value.
 - isBrandName: true only if a designer, luxury, or collectible brand is clearly visible.
-- looksLikeLot: true if the photos show several distinct items meant to sell together; then estimate lotItemCount, otherwise null.`;
+- looksLikeLot: true if the photos show several distinct items meant to sell together; then estimate lotItemCount, otherwise null.
+- lotContents: only for a lot, a short plain list of what's included, one kind of thing per line with how many (for example "2 table lamps"). List only what you can see. Otherwise null.`;
 
 const MODERATE_SYSTEM = `You review new listings for a local pickup auction site. Flag a listing if it appears to offer any banned item: weapons, ammunition or weapon parts; drugs, paraphernalia or prescription medicine; alcohol; tobacco, vapes or nicotine products; recalled products, used car seats or drop-side cribs; counterfeits or replicas of brands; live animals; hazardous materials. Also flag listings whose text or photos show a phone number, email address, or payment-app handle, or that ask buyers to pay or meet outside the site. Tool and toy items that merely share a word with a banned item (a nail gun, a toy sword, an empty wine rack) are fine. Ordinary household goods are fine. Give short, plain reasons only when flagging.`;
 
@@ -144,6 +146,7 @@ export function createFakeListingAi(): ListingAi {
         isBrandName: false,
         looksLikeLot: photos.length >= 3,
         lotItemCount: photos.length >= 3 ? photos.length : null,
+        lotContents: photos.length >= 3 ? "1 toolbox\n1 lift-out tray\n1 set of wrenches" : null,
       };
     },
     async moderate({ text }) {
