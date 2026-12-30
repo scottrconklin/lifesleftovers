@@ -9,7 +9,8 @@ import { cn } from "cn";
  * The phone tab bar (SPEC "Bottom tab bar"): Home · Browse · Sell (raised tomato "+") · Alerts ·
  * Account, so selling is one tap from anywhere. Hidden on desktop (the top bar takes over) and on
  * focused flows that have their own bottom bar or don't need one (item page, selling, sign-in,
- * chat), as in the mockups.
+ * chat), as in the mockups. A seller's own item page has no bid bar, so it shows the tabs itself
+ * (`OwnListingTabBar`).
  */
 const HIDDEN_ON = [
   /^\/listings\//,
@@ -34,6 +35,15 @@ const TABS = [
 export function TabBar() {
   const pathname = usePathname();
   if (HIDDEN_ON.some((re) => re.test(pathname))) return null;
+  return <Tabs pathname={pathname} />;
+}
+
+/** The same bar at the end of the seller's own item page. */
+export function OwnListingTabBar() {
+  return <Tabs pathname={usePathname()} />;
+}
+
+function Tabs({ pathname }: { pathname: string }) {
   const [home, browse, alerts, account] = TABS;
   const tab = (t: (typeof TABS)[number]) => {
     const active = t.match(pathname);

@@ -72,6 +72,8 @@ test("first bid: save a card, see the full total, then lead", async ({ page }) =
   // The card step (which starts a setup with Stripe) waits until the sheet is opened.
   await expect(page.getByRole("button", { name: "Place Bid" })).toBeVisible();
   await expect(page.getByText("Add a card to bid.")).toHaveCount(0);
+  // A buyer's bottom of the screen is the bid bar, not the tabs.
+  await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
   await openSheet(page);
   await readyToBid(page);
 

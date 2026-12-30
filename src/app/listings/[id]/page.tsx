@@ -21,6 +21,7 @@ import { ClosedAuction } from "@/components/item/ClosedAuction";
 import { PhotoGallery } from "@/components/item/PhotoGallery";
 import { Questions } from "@/components/item/Questions";
 import { ReportListing } from "@/components/item/ReportListing";
+import { OwnListingTabBar } from "@/components/nav/TabBar";
 import { SellingSummary } from "@/components/item/SellingSummary";
 import { ShareButton } from "@/components/item/ShareButton";
 import { WantButton } from "@/components/item/WantButton";
@@ -567,6 +568,7 @@ async function Item({ params, searchParams }: PageProps<"/listings/[id]">) {
       )}
       {viewer && !own ? <ReportListing listingId={id} reasons={REPORT_REASONS} /> : null}
       {viewer?.isAdmin ? <AdminListingTools listingId={id} status={listing.status} /> : null}
+      {own ? <OwnListingTabBar /> : null}
     </article>
   );
 }
