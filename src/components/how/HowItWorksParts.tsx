@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 /** Pieces shared by the landing page and the How it works page. */
 
 export const SELL_STEPS = [
@@ -84,31 +82,5 @@ export function FaqList({ items }: { items: ReadonlyArray<readonly [string, stri
         </details>
       ))}
     </div>
-  );
-}
-
-const FOOTER_LINKS = [
-  ["/how-it-works", "How it works"],
-  ["/terms", "Terms"],
-  ["/privacy", "Privacy"],
-  ["/banned-items", "What you can't sell"],
-] as const;
-
-export function SiteFooter() {
-  return (
-    <footer className="border-t border-brand-line bg-white">
-      <div className="mx-auto flex w-full max-w-304 flex-wrap items-center gap-x-6 gap-y-2 px-4 py-5 text-sm text-brand-ink-muted md:px-8">
-        <span>Life&apos;s Leftovers · Houston, TX</span>
-        {FOOTER_LINKS.map(([href, label]) => (
-          <Link
-            key={href}
-            href={href}
-            className="inline-flex min-h-11 items-center font-semibold text-brand-navy"
-          >
-            {label}
-          </Link>
-        ))}
-      </div>
-    </footer>
   );
 }

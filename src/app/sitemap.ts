@@ -20,6 +20,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/`, changeFrequency: "daily", priority: 1 },
     { url: `${base}/browse`, changeFrequency: "hourly", priority: 0.9 },
     { url: `${base}/how-it-works`, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${base}/help`, changeFrequency: "monthly", priority: 0.4 },
     ...rows.map((r) => ({
       url: `${base}${listingPath({ id: r.id, shortCode: r.short_code, title: r.title })}`,
       lastModified: r.updated_at,

@@ -6,6 +6,7 @@ import { ListingCard, ListingCardSkeleton } from "@/components/listings/ListingC
 import { LocationPicker } from "@/components/location/LocationPicker";
 import { RadiusNotice } from "@/components/location/RadiusNotice";
 import { RadiusSlider } from "@/components/location/RadiusSlider";
+import { SiteFooter } from "@/components/SiteFooter";
 import { ElsewhereStrip } from "@/components/landing/ElsewhereStrip";
 import { chooseRadius, radiusNotice } from "@/lib/radius";
 import { localParts } from "@/lib/time";
@@ -42,11 +43,14 @@ export function Wall({
   path: "/" | "/browse";
 }) {
   return (
-    <main className="mx-auto flex w-full max-w-304 flex-1 flex-col gap-4 px-4 pt-3 pb-8 md:px-8 md:pt-6">
-      <Suspense fallback={<WallSkeleton />}>
-        <WallContent searchParams={searchParams} path={path} />
-      </Suspense>
-    </main>
+    <>
+      <main className="mx-auto flex w-full max-w-304 flex-1 flex-col gap-4 px-4 pt-3 pb-8 md:px-8 md:pt-6">
+        <Suspense fallback={<WallSkeleton />}>
+          <WallContent searchParams={searchParams} path={path} />
+        </Suspense>
+      </main>
+      <SiteFooter />
+    </>
   );
 }
 

@@ -5,9 +5,9 @@ import { Suspense } from "react";
 import { NotificationSettings } from "@/components/account/NotificationSettings";
 import { PushToggle } from "@/components/account/PushToggle";
 import { Avatar } from "@/components/Avatar";
-import { ContactLink } from "@/components/ContactLink";
 import { PayoutSetupButton } from "@/components/orders/PayoutSetupButton";
 import { CardSkeleton, PageCard } from "@/components/PageCard";
+import { SiteFooter } from "@/components/SiteFooter";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { getSql } from "@/db/client";
 import type { NotificationKind } from "@/lib/notifications";
@@ -21,11 +21,14 @@ export const metadata: Metadata = { title: "Your account" };
 
 export default function AccountPage() {
   return (
-    <PageCard title="Your account">
-      <Suspense fallback={<CardSkeleton lines={4} />}>
-        <AccountDetails />
-      </Suspense>
-    </PageCard>
+    <>
+      <PageCard title="Your account">
+        <Suspense fallback={<CardSkeleton lines={4} />}>
+          <AccountDetails />
+        </Suspense>
+      </PageCard>
+      <SiteFooter />
+    </>
   );
 }
 
@@ -47,7 +50,11 @@ async function AccountDetails() {
         >
           <strong>Your account is suspended.</strong> You can still finish orders you&apos;re part
           of (pickups, payments and messages), but you can&apos;t bid, list, claim free items or ask
-          questions. Questions? Write to us at <ContactLink />.
+          questions. Questions?{" "}
+          <Link href="/help#contact" className="font-semibold underline underline-offset-4">
+            Write to us
+          </Link>
+          .
         </p>
       ) : null}
       {viewer.isAdmin ? (
@@ -175,9 +182,12 @@ async function AccountDetails() {
         >
           What you can&apos;t sell
         </Link>
-        <p className="flex flex-wrap items-center gap-x-1.5 text-brand-navy">
-          Write to us: <ContactLink className="inline-flex min-h-11 items-center" />
-        </p>
+        <Link
+          href="/help"
+          className="self-start font-semibold text-brand-navy underline underline-offset-4"
+        >
+          Help and contact
+        </Link>
       </section>
 
       <section className="flex flex-col gap-3 border-t border-brand-line pt-6">

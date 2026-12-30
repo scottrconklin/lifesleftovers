@@ -13,7 +13,7 @@ export const metadata: Metadata = {
  */
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy" updated="December 29, 2026">
+    <LegalPage title="Privacy" updated="December 30, 2026">
       <p>
         We collect what it takes to run local auctions safely, and no more. We don&apos;t sell your
         information or use it for ads.
@@ -45,6 +45,10 @@ export default function PrivacyPage() {
         <li>
           <strong>Your listings, bids, questions, messages and ratings.</strong> Messages between a
           winner and a seller stay in the app.
+        </li>
+        <li>
+          <strong>Messages you send us</strong> from the Help page, emailed to us with your name and
+          email so we can answer.
         </li>
         <li>
           <strong>Photos.</strong> Location data and camera details are removed on your phone before

@@ -7,9 +7,9 @@ import {
   FaqList,
   PROMISES,
   SELL_STEPS,
-  SiteFooter,
   Steps,
 } from "@/components/how/HowItWorksParts";
+import { SiteFooter } from "@/components/SiteFooter";
 import { marketplaceConfig } from "@/config/marketplace";
 import { formatCents } from "@/lib/money";
 

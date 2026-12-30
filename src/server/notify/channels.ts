@@ -32,8 +32,27 @@ export function renderEmail(message: NotificationMessage, appUrl: string) {
 }
 
 export async function sendEmail(to: string, message: NotificationMessage): Promise<EmailOutcome> {
+  const { html, text } = renderEmail(message, serverEnv().APP_URL);
+  return deliver({ to, subject: message.title, html, text });
+}
+
+/** Words only, with an optional address for "Reply" (the Help page's message to us). */
+export async function sendPlainEmail(
+  to: string,
+  email: { subject: string; text: string; replyTo?: string },
+): Promise<EmailOutcome> {
+  return deliver({ to, ...email });
+}
+
+async function deliver(email: {
+  to: string;
+  subject: string;
+  text: string;
+  html?: string;
+  replyTo?: string;
+}): Promise<EmailOutcome> {
   const env = serverEnv();
-  const { html, text } = renderEmail(message, env.APP_URL);
+  const { replyTo, ...content } = email;
   try {
     if (env.RESEND_API_KEY) {
       const response = await fetch("https://api.resend.com/emails", {
@@ -42,7 +61,7 @@ export async function sendEmail(to: string, message: NotificationMessage): Promi
           Authorization: `Bearer ${env.RESEND_API_KEY}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ from: env.EMAIL_FROM, to, subject: message.title, html, text }),
+        body: JSON.stringify({ from: env.EMAIL_FROM, ...content, reply_to: replyTo }),
         signal: AbortSignal.timeout(10_000),
       });
       return response.ok ? "sent" : "failed";
@@ -53,7 +72,7 @@ export async function sendEmail(to: string, message: NotificationMessage): Promi
       port: env.SMTP_PORT,
       secure: false,
     });
-    await transport.sendMail({ from: env.EMAIL_FROM, to, subject: message.title, html, text });
+    await transport.sendMail({ from: env.EMAIL_FROM, ...content, replyTo });
     return "sent";
   } catch {
     return "failed";

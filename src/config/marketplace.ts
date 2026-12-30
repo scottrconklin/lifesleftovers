@@ -211,6 +211,8 @@ export const marketplaceConfig = {
     postListing: { max: 30, windowSeconds: 86_400 },
     /** "I want it" taps. */
     wantTap: { max: 60, windowSeconds: 3600 },
+    /** Messages to us from the Help page, per member per day. */
+    supportMessage: { max: 5, windowSeconds: 86_400 },
   },
 
   biddingFlags: {
@@ -229,6 +231,12 @@ export const marketplaceConfig = {
     withdrawalsToFlag: 2,
     /** A dismissed flag stays hidden this long. */
     dismissDays: 90,
+  },
+
+  support: {
+    /** A message from the Help page. */
+    minLength: 10,
+    maxLength: 2000,
   },
 
   questions: {

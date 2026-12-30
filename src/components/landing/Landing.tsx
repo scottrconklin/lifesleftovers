@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ListingCard, ListingCardSkeleton } from "@/components/listings/ListingCard";
 import { LocationMenu } from "@/components/location/LocationMenu";
+import { SiteFooter } from "@/components/SiteFooter";
 import { localParts } from "@/lib/time";
 import { getViewerLocation } from "@/server/geo/viewer-location";
 import { listingPhotoUrl } from "@/server/images/photo-urls";
@@ -13,7 +14,6 @@ import {
   FaqList,
   PROMISES,
   SELL_STEPS,
-  SiteFooter,
   Steps,
 } from "@/components/how/HowItWorksParts";
 import { ElsewhereStrip } from "./ElsewhereStrip";
