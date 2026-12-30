@@ -19,11 +19,12 @@ export default function TermsPage() {
   const premiumMin = formatCents(C.fees.buyerPremiumMinCents);
   const softClose = C.softClose.windowSeconds / 60;
   return (
-    <LegalPage title="Terms" updated="December 29, 2026">
+    <LegalPage title="Terms" updated="December 30, 2026">
       <p>
-        Life&apos;s Leftovers is a local auction marketplace in Houston, Texas. These terms are the
-        deal between you and us when you use the site. By making an account, bidding or listing, you
-        agree to them. We&apos;ve kept them short and plain on purpose.
+        Life&apos;s Leftovers is an online auction marketplace, open across the United States, where
+        every sale is picked up locally. These terms are the deal between you and us when you use
+        the site. By making an account, bidding or listing, you agree to them. We&apos;ve kept them
+        short and plain on purpose.
       </p>
 
       <h2>Your account</h2>

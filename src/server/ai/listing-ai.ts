@@ -40,7 +40,7 @@ export interface ListingAi {
   moderate(listing: { text: string; photos: ListingPhotoInput[] }): Promise<ModerationVerdict>;
 }
 
-const SUGGEST_SYSTEM = `You help people in Houston list secondhand things from their garage, closet or basement on a local pickup auction site. From the photos, fill in a listing:
+const SUGGEST_SYSTEM = `You help people list secondhand things from their garage, closet or basement on a local pickup auction site. From the photos, fill in a listing:
 - title: plain and searchable, the way a buyer would type it: brand (if visible), item, one key detail. Under 70 characters. No hype words, no emoji, no all-caps.
 - category: the single best fit from the allowed list.
 - condition: judge only from what is visible; if unsure, choose "good".

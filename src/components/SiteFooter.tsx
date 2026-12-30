@@ -35,7 +35,7 @@ export async function SiteFooter() {
             {label}
           </Link>
         ))}
-        <p className="w-full lg:ml-auto lg:w-auto">© {year} Life&apos;s Leftovers · Houston, TX</p>
+        <p className="w-full lg:ml-auto lg:w-auto">© {year} Life&apos;s Leftovers</p>
       </div>
     </footer>
   );
