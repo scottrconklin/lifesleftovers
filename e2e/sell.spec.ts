@@ -70,6 +70,17 @@ test.describe("selling", () => {
     await postIt(page);
     await expect(page.getByText("Posted! It's live now.")).toBeVisible();
     await expect(page.getByText("1 lift-out tray").first()).toBeVisible();
+
+    // A mouse gets arrows on the photos; a touch screen swipes.
+    const next = page.getByRole("button", { name: "Next photo" });
+    if (test.info().project.name === "desktop") {
+      await next.click();
+      await expect(page.getByRole("img", { name: /photo 2 of 3/ })).toBeInViewport({ ratio: 0.9 });
+      await page.getByRole("button", { name: "Previous photo" }).click();
+      await expect(page.getByRole("img", { name: /photo 1 of 3/ })).toBeInViewport({ ratio: 0.9 });
+    } else {
+      await expect(next).toBeHidden();
+    }
   });
 
   test("photos first, then the AI-filled review, then live; photo metadata is stripped", async ({
@@ -103,6 +114,11 @@ test.describe("selling", () => {
     // Buyer's wording stays off your own listing.
     await expect(page.getByText("Be the first.")).toHaveCount(0);
     await expect(page.getByText("Payment protection:")).toHaveCount(0);
+
+    // With no bid bar on your own item, the phone tab bar is there.
+    if (test.info().project.name === "mobile") {
+      await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+    }
 
     // A tap opens the photo full screen, another zooms in, Escape closes.
     const viewer = page.getByRole("dialog", { name: "Photos, full screen" });
