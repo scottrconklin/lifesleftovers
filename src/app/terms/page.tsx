@@ -41,9 +41,9 @@ export default function TermsPage() {
       <h2>How auctions work</h2>
       <ul>
         <li>
-          Every auction ends on its city&apos;s Closing Night, one item a minute. A bid in the last{" "}
-          {softClose} minutes adds {C.softClose.extendToSeconds / 60} minutes, so nobody wins by
-          sniping.
+          Every auction ends on its city&apos;s Closing Night, one item ending each minute. A bid in
+          the last {softClose} minutes adds {C.softClose.extendToSeconds / 60} minutes, so nobody
+          wins by sniping.
         </li>
         <li>
           You enter the most you&apos;ll pay; we bid for you, only as much as it takes to stay

@@ -36,6 +36,7 @@ These are settled. Change them only on purpose, and add a new row when you do.
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 30, 2026 | The Closing Night banner and the terms say **one item ends each minute**, not "one item a minute" | The owner's testing: the short form didn't say what happens each minute |
 | Dec 30, 2026 | The phone tab bar also shows on the seller's own item page. Buyers still get the bid bar there | A seller has no bid bar, so the space was empty and Sell was more than a tap away (owner, live phone test) |
 | Dec 30, 2026 | Tapping a photo on the item page opens it full screen; another tap zooms in, and arrows or swipes move between photos. With a mouse, the gallery on the item page has arrows too | Buyers need to see condition up close, and it's what people expect of a photo carousel (owner, live phone test) |
 | Dec 30, 2026 | For a lot, the AI also fills in "What's included" from the photos (only what it can see). It stays required and the seller can change it | The list matters to buyers, since they're bidding on all of it, but typing what the photos already show is wasted effort (owner, live phone test) |

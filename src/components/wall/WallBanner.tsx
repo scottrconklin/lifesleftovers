@@ -60,7 +60,7 @@ export function WallBanner({
               {day} · {hours} · {auctions}
             </span>
             <span className="hidden md:inline">
-              {hours} · one item a minute · {auctions}
+              {hours} · one item ends each minute · {auctions}
               {areaName ? ` in the ${areaName} area` : " near you"}
             </span>
           </p>
