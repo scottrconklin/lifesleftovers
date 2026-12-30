@@ -113,9 +113,7 @@ async function ContactPanel() {
   }
   return (
     <div className="flex flex-col gap-4">
-      {viewer.email ? (
-        <p className="text-brand-ink-muted">We&apos;ll reply to {viewer.email}.</p>
-      ) : null}
+      <p className="text-brand-ink-muted">We&apos;ll reply to the email you sign in with.</p>
       <ContactForm />
     </div>
   );
