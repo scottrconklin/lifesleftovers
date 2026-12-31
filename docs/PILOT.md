@@ -26,6 +26,11 @@ each session one job: a test from "Next up", a bug, or a batch of three to five 
 
 ### Before Sunday, January 3
 
+- [ ] Write the message to the family member before sending anything: a short but complete
+      introduction and primer to the whole site, to be fleshed out with the owner, plus the testing
+      steps. It should say that the money is pretend, to use the test card below with any future date
+      and code, to use their own phone, and to check spam and "Offers" for emails. Then the owner
+      sends it.
 - [ ] A family member signs up on their own phone and bids, with the test card
       `5555 5555 5555 4444` (not `4242`, which the first bidder account uses). Bidding against that
       account also checks the outbid notice.
