@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { withDb } from "./helpers/admin";
 import { bidThroughUi, endAuctionIn, freshAuction, leadingBid } from "./helpers/auctions";
 import { giveCard, orderForAuction, orderInState, userIdForEmail } from "./helpers/payments";
 import { signInVerifiedSeller } from "./helpers/selling";
@@ -130,4 +131,18 @@ test("the seller sees the sale, is prompted to set up payouts, and gets paid aft
   // Once set up, sellers can open Stripe's dashboard (the fake gateway comes straight back).
   await page.getByRole("button", { name: "Manage payouts on Stripe" }).click();
   await expect(page.getByText(/no Stripe dashboard to open/)).toBeVisible();
+
+  // Once the money is in the seller's balance, Payouts says when it will be sent.
+  const order = await orderForAuction(auction.auctionId);
+  await withDb(
+    (sql) => sql`
+      update public.orders
+      set status = 'released', released_at = now(), transfer_id = ${`fake_tr_${order!.id}`},
+        transferred_at = now()
+      where id = ${order!.id}`,
+  );
+  await page.goto("/account/payouts");
+  await expect(page.getByTestId("expected-payout")).toHaveText(/We expect to send \$9 on Mon, /);
+  await page.getByRole("link", { name: "How and when you get paid" }).click();
+  await expect(page.getByRole("heading", { name: "How sellers get paid" })).toBeVisible();
 });

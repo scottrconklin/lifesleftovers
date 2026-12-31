@@ -1,15 +1,16 @@
 import "server-only";
 import { marketplaceConfig } from "@/config/marketplace";
 import { getSql } from "@/db/client";
+import { nextPayout, salesToPay, type NextPayout } from "@/lib/payouts";
 import { gatewayFrom, type Deps } from "./deps";
 import { notifyPayoutSent } from "@/server/notify/events";
 
 /**
  * Paying sellers (SPEC "Seller payout setup", "What a sale really costs"). A released sale is
  * transferred to the seller's Stripe Express balance once they've set up payouts (until then it's
- * held). A weekly job pays each seller's balance out to their bank at most every two weeks, and
- * only once $15 of it has cleared at Stripe; the rest rolls over. Our tables are the ledger;
- * Stripe's ids are recorded on every row.
+ * held). A weekly job sends each seller's cleared money to their bank once it reaches $15, or
+ * once a sale has waited 30 days; the rest rolls over (rules in `src/lib/payouts.ts`). Our
+ * tables are the ledger; Stripe's ids are recorded on every row.
  */
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -159,16 +160,17 @@ export async function ordersToTransfer(limit = 100): Promise<string[]> {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Payouts: every two weeks, $15 minimum, the rest rolls over
+// Payouts: weekly, $15 minimum, nothing held over 30 days
 
 export type PayoutRunResult = { paid: number; failed: number; skipped: number };
 
 export async function runPayouts(deps: Deps = {}): Promise<PayoutRunResult> {
   const gateway = gatewayFrom(deps);
   const now = deps.now ?? new Date();
-  const { intervalDays, minimumBalanceCents, settleDays } = marketplaceConfig.payouts;
+  const { intervalDays, minimumBalanceCents, settleDays, maxHoldDays } = marketplaceConfig.payouts;
   const settledBefore = new Date(now.getTime() - settleDays * DAY_MS);
-  // A day of slack, so a weekly job pays a seller every second week rather than every third.
+  const overdueBefore = new Date(now.getTime() - maxHoldDays * DAY_MS);
+  // A day of slack, so last week's run never counts as too recent for this one.
   const lastPayoutBefore = new Date(now.getTime() - (intervalDays - 1) * DAY_MS);
   const sql = getSql();
 
@@ -181,7 +183,8 @@ export async function runPayouts(deps: Deps = {}): Promise<PayoutRunResult> {
         select 1 from public.payouts p
         where p.seller_id = u.id and p.status <> 'failed' and p.created_at > ${lastPayoutBefore})
     group by u.id, u.stripe_account_id
-    having sum(o.seller_payout_cents) >= ${minimumBalanceCents}`;
+    having sum(o.seller_payout_cents) >= ${minimumBalanceCents}
+      or min(coalesce(o.released_at, o.paid_at)) <= ${overdueBefore}`;
 
   const result: PayoutRunResult = { paid: 0, failed: 0, skipped: 0 };
   for (const s of sellers) {
@@ -198,21 +201,17 @@ export async function runPayouts(deps: Deps = {}): Promise<PayoutRunResult> {
     }
     // Claim the seller's settled transfers for one payout row, under lock.
     const payout = await sql.begin(async (tx) => {
-      const settled = await tx<{ id: string; seller_payout_cents: number }[]>`
-        select id, seller_payout_cents from public.orders
+      const settled = await tx<{ id: string; cents: number; releasedAt: Date }[]>`
+        select id, seller_payout_cents as cents,
+          coalesce(released_at, paid_at) as "releasedAt"
+        from public.orders
         where seller_id = ${s.seller_id} and transfer_id is not null and payout_id is null
           and paid_at <= ${settledBefore}
         order by paid_at, id
         for update`;
-      // Oldest sales first, as far as the cleared balance goes.
-      const orders: (typeof settled)[number][] = [];
-      let amount = 0;
-      for (const o of settled) {
-        if (amount + o.seller_payout_cents > available) continue;
-        orders.push(o);
-        amount += o.seller_payout_cents;
-      }
-      if (amount < minimumBalanceCents) return null;
+      const orders = salesToPay(settled, available, now);
+      const amount = orders.reduce((sum, o) => sum + o.cents, 0);
+      if (!orders.length) return null;
       const [row] = await tx<{ id: string }[]>`
         insert into public.payouts (seller_id, amount_cents, created_at)
         values (${s.seller_id}, ${amount}, ${now})
@@ -291,6 +290,49 @@ export type PayoutSummary = {
   hasSales: boolean;
   payouts: Array<{ id: string; amountCents: number; status: string; createdAt: Date }>;
 };
+
+/**
+ * The day the weekly run should next send this seller money, and how much, going by Stripe's
+ * clearing dates. Null when nothing is waiting in their balance or Stripe can't say right now.
+ */
+export async function expectedPayout(
+  sellerId: string,
+  deps: Deps = {},
+): Promise<NextPayout | null> {
+  const sql = getSql();
+  const [user] = await sql<{ stripe_account_id: string | null; ready: boolean }[]>`
+    select stripe_account_id, payouts_enabled_at is not null as ready
+    from public.users where id = ${sellerId}`;
+  if (!user?.stripe_account_id || !user.ready) return null;
+  const sales = await sql<{ cents: number; paidAt: Date; releasedAt: Date }[]>`
+    select seller_payout_cents as cents, paid_at as "paidAt",
+      coalesce(released_at, paid_at) as "releasedAt"
+    from public.orders
+    where seller_id = ${sellerId} and transfer_id is not null and payout_id is null
+    order by paid_at, id`;
+  if (!sales.length) return null;
+  const [last] = await sql<{ created_at: Date }[]>`
+    select created_at from public.payouts
+    where seller_id = ${sellerId} and status <> 'failed'
+    order by created_at desc limit 1`;
+  try {
+    const gateway = gatewayFrom(deps);
+    const [availableCents, pending] = await Promise.all([
+      gateway.availableCents(user.stripe_account_id),
+      gateway.pendingFunds(user.stripe_account_id),
+    ]);
+    return nextPayout({
+      sales,
+      availableCents,
+      pending,
+      lastPayoutAt: last?.created_at ?? null,
+      now: deps.now ?? new Date(),
+    });
+  } catch (err) {
+    console.warn(`Couldn't read the balance for seller ${sellerId}`, errorCode(err));
+    return null;
+  }
+}
 
 export async function payoutSummary(sellerId: string): Promise<PayoutSummary> {
   const sql = getSql();

@@ -26,8 +26,9 @@ describe("marketplaceConfig", () => {
     expect(c.fees.buyerPremiumMinCents).toBe(100);
     expect(c.fees.sellerFeeBps).toBe(0);
     expect(c.payouts).toMatchObject({
-      intervalDays: 14,
+      intervalDays: 7,
       minimumBalanceCents: 1500,
+      maxHoldDays: 30,
       autoReleaseHours: 72,
     });
     expect(c.payments.failedChargeGraceHours).toBe(24);

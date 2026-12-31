@@ -19,7 +19,7 @@ export default function TermsPage() {
   const premiumMin = formatCents(C.fees.buyerPremiumMinCents);
   const softClose = C.softClose.windowSeconds / 60;
   return (
-    <LegalPage title="Terms" updated="December 30, 2026">
+    <LegalPage title="Terms" updated="December 31, 2026">
       <p>
         Life&apos;s Leftovers is an online auction marketplace, open across the United States, where
         every sale is picked up locally. These terms are the deal between you and us when you use
@@ -120,8 +120,9 @@ export default function TermsPage() {
         <li>Give a real pickup address and be there at the time the buyer picks.</li>
         <li>Brand-name items must be genuine; you confirm it when you list.</li>
         <li>
-          We pay out to your bank through Stripe every {C.payouts.intervalDays} days once
-          you&apos;re owed {formatCents(C.payouts.minimumBalanceCents)} or more. You&apos;re
+          We pay out to your bank through Stripe once a week, after the buyer&apos;s card payment
+          has cleared, when you&apos;re owed {formatCents(C.payouts.minimumBalanceCents)} or more. A
+          smaller amount is paid out once it has waited {C.payouts.maxHoldDays} days. You&apos;re
           responsible for any taxes on what you sell; Stripe may send a 1099-K form.
         </li>
       </ul>

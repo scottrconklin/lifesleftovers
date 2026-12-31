@@ -36,6 +36,7 @@ These are settled. Change them only on purpose, and add a new row when you do.
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 31, 2026 | Sellers are paid weekly instead of every two weeks, and a balance under $15 is paid anyway once a sale has waited 30 days since release. Payouts shows the expected date and amount, worked out from Stripe's clearing dates with the same rule the run uses, and Help explains each step (“How sellers get paid”) | The owner's call: get sellers their money soon after pickup and say plainly how it works. At most about 50¢ more in Stripe fees per active seller a month |
 | Dec 31, 2026 | The payout run asks Stripe how much of a seller's balance has cleared and pays only the oldest settled sales that fit (still $15 or more); the rest wait for the next weekly run. The 3-day wait stays as a floor | The pilot: charges made December 31 clear January 7, so the January 4 run would have asked Stripe for money it refuses to send, and shown the seller a failed payout |
 | Dec 31, 2026 | A chat message emails (and pushes to) the other person, at most once an hour per chat and person, counted from the last notice. It names the sender and the item and links to the chat; the message's words stay in the app. Members can turn it off like other non-receipt notices. There are no read receipts, so someone who has read one and gets another within the hour isn't told again | The owner's pilot run: a buyer's message reached the seller only if they happened to open the chat. The hourly limit keeps a back-and-forth from flooding inboxes and Resend's 100 emails a day |
 | Dec 30, 2026 | The site's own wording doesn't place it in Houston: the Terms call it an online marketplace open across the United States with local pickup, the footer is just © and the name, and the photo assistant's instructions name no city. Houston stays the launch focus, and the Terms still use Texas law | The owner: it's a nationwide marketplace |
@@ -689,7 +690,7 @@ Requiring a card at sign-up would cut sign-ups sharply. Asking for phone and car
 
 Card processing is 2.9% + 30¢. Stripe Connect adds $2 for each seller in any month they receive a payout, plus 0.25% + 25¢ per payout ([Stripe Connect pricing](https://stripe.com/connect/pricing)). Those fixed amounts hurt on small sales, so:
 
-- Pay sellers out on a schedule (every two weeks, $15 minimum balance that rolls over), not per sale.
+- Pay sellers out on a schedule (weekly, $15 minimum balance that rolls over for at most 30 days), not per sale.
 - Keep a minimum fee per sale.
 
 ### Fee model
@@ -900,7 +901,7 @@ Set Nov 15, 2026 so implementation can start. Each is easy to change later; ever
 | Sign-in | Supabase Auth: email link, Google; phone check through Twilio Verify | Phone check at first bid or listing, not at sign-up |
 | Scheduled jobs | Inngest | Closing jobs, payouts, reminders |
 | Fee model | 10% buyer's premium, minimum $1; free items $0; sellers pay nothing | Stored as config |
-| Payouts | Every two weeks, $15 minimum balance that rolls over | Stored as config |
+| Payouts | Weekly (Mondays), $15 minimum balance that rolls over for at most 30 days | Stored as config |
 | Closing Night | Sunday, 7–9 PM Central, one item a minute, 2-minute soft close | Stored per metro |
 | Default browse radius | 15 miles, slider 5–50 | Auto-widen when fewer than 12 results |
 | Bid increments | $1 under $20, $2 under $100, $5 above | Stored as config |

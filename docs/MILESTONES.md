@@ -93,7 +93,7 @@ Spec: "Payments and monetization", "Keeping deals on the platform"
 - [x] Failed charge: winner gets 24 hours to fix it, then the item is offered to the second-highest bidder.
 - [x] Funds held in the platform balance; order status tracked from webhooks (signatures verified).
 - [x] Seller payout setup (Stripe Express onboarding) prompted after the first sale; money held until done.
-- [x] Transfer to seller after "Picked up" or 72 hours with no dispute; payouts every two weeks, $15 minimum rolling balance.
+- [x] Transfer to seller after "Picked up" or 72 hours with no dispute; payouts every two weeks (weekly since December 31), $15 minimum rolling balance.
 - [x] Refund before transfer when a buyer reports "not as described."
 
 ## M7 — Pickup, messaging and ratings

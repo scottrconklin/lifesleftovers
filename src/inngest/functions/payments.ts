@@ -77,11 +77,13 @@ export const paymentsSweep = inngest.createFunction(
   },
 );
 
-/** Weekly: pay each seller who's due (every two weeks, $15 minimum; the rest rolls over). */
+/** Weekly: send each seller their cleared money ($15 minimum, or anything held 30 days). */
+const { runHourUtc, runWeekdayUtc } = marketplaceConfig.payouts;
+
 export const payoutRun = inngest.createFunction(
   {
     id: "payout-run",
-    triggers: [{ cron: marketplaceConfig.payouts.payoutCron }],
+    triggers: [{ cron: `0 ${runHourUtc} * * ${runWeekdayUtc}` }],
     retries: 2,
     onFailure: onJobFailure("payouts", "payout-run"),
   },

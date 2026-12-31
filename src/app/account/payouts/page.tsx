@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { FormMessage } from "@/components/forms/FormMessage";
 import { openPayoutDashboard } from "@/app/orders/actions";
@@ -9,18 +10,18 @@ import { marketplaceConfig } from "@/config/marketplace";
 import { formatCents } from "@/lib/money";
 import { formatShortDate, localDate } from "@/lib/time";
 import { requireViewer } from "@/server/auth/session";
-import { payoutSummary } from "@/server/payments/payouts";
+import { expectedPayout, payoutSummary } from "@/server/payments/payouts";
 
 export const metadata: Metadata = { title: "Payouts" };
 
-const { minimumBalanceCents, intervalDays } = marketplaceConfig.payouts;
+const { minimumBalanceCents, maxHoldDays } = marketplaceConfig.payouts;
 const TZ = marketplaceConfig.closingNight.defaultTimeZone;
 
 export default function PayoutsPage({ searchParams }: PageProps<"/account/payouts">) {
   return (
     <PageCard
       title="Payouts"
-      intro={`Selling is free. We send what you've earned to your bank every ${intervalDays / 7} weeks, once it's ${formatCents(minimumBalanceCents)} or more; smaller amounts roll over.`}
+      intro={`Selling is free. Once pickup is confirmed the money is yours, and we send it to your bank on the first Monday after it clears. Under ${formatCents(minimumBalanceCents)} it rolls over, for at most ${maxHoldDays} days.`}
     >
       <Suspense fallback={<CardSkeleton lines={4} />}>
         <Payouts searchParams={searchParams} />
@@ -38,11 +39,12 @@ const PAYOUT_STATUS: Record<string, string> = {
 async function Payouts({ searchParams }: Pick<PageProps<"/account/payouts">, "searchParams">) {
   const [viewer, query] = await Promise.all([requireViewer("/account/payouts"), searchParams]);
   const s = await payoutSummary(viewer.id);
+  const next = s.nextPayoutCents > 0 ? await expectedPayout(viewer.id) : null;
   const returned = typeof query.payouts === "string" ? query.payouts : undefined;
   const rows: Array<[string, number, string]> = [
     ["On hold until pickup", s.protectedCents, "payment protection"],
     ["Waiting for payout setup", s.waitingForSetupCents, "released to you"],
-    ["Next payout", s.nextPayoutCents, "in your balance"],
+    ["Waiting to be sent", s.nextPayoutCents, "in your balance"],
   ];
 
   return (
@@ -115,6 +117,22 @@ async function Payouts({ searchParams }: Pick<PageProps<"/account/payouts">, "se
             </div>
           ))}
         </dl>
+        {s.nextPayoutCents > 0 ? (
+          <p
+            className="rounded-xl bg-brand-sand/60 p-4 text-brand-navy"
+            data-testid="expected-payout"
+          >
+            {next
+              ? `We expect to send ${formatCents(next.cents)} on ${formatShortDate(localDate(next.date, TZ))}. Your bank usually has it 1 to 2 business days later.${next.cents < s.nextPayoutCents ? " The rest follows in a later payout." : ""}`
+              : "We'll send it on a Monday, once it has cleared."}
+          </p>
+        ) : null}
+        <Link
+          href="/help#getting-paid"
+          className="inline-flex min-h-11 items-center self-start font-semibold text-brand-navy underline underline-offset-4"
+        >
+          How and when you get paid
+        </Link>
       </section>
 
       <section aria-labelledby="history-heading" className="flex flex-col gap-2">

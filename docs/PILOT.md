@@ -47,8 +47,8 @@ needs a new listing to bid on.
 - [x] The seller sets up payouts (Stripe test mode). In test mode the bank step shows pretend
       banks: tap "Enter test bank account credentials instead" (routing `110000000`, account
       `000123456789`). Anyone who sells during testing needs to be told this.
-- [x] The buyer confirms pickup, which releases the money. The payout itself runs every two weeks,
-      $15 minimum.
+- [x] The buyer confirms pickup, which releases the money. The payout itself runs on Mondays,
+      $15 minimum (anything smaller goes after 30 days).
 - [x] Both sides rate each other.
 
 ### After that
@@ -127,3 +127,6 @@ Newest last. One entry per session. Setup history is in
   no unread marker, so a "new message" email was added (at most one an hour per chat). Five desktop
   end-to-end tests failed late in one full run and passed when their two files were run again. Left
   over: the bank payout (see the payout bug), then the family member's test with a new listing.
+- **Dec 31, 2026, weekly payouts:** sellers are now paid every Monday, a balance under $15 goes
+  after 30 days, Payouts shows the expected date and Help explains each step. Left over: check
+  that Payouts on the test site shows Monday, January 11, and that the $18 is sent that day.

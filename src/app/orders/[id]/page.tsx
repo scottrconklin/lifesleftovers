@@ -675,7 +675,7 @@ function SellerView({
         return "The buyer says it's not as described. The money stays on hold until it's sorted out.";
       case "released":
         return order.transferredAt
-          ? `${share} is in your payout balance. Payouts go out every two weeks once you're owed ${formatCents(marketplaceConfig.payouts.minimumBalanceCents)} or more.`
+          ? `Your ${share} went to your payout balance. We send that to your bank on a Monday, once the card payment has cleared.`
           : `${share} is released to you. Set up payouts and we'll send it.`;
       case "refunded":
         return "The buyer was refunded. The listing has ended; you can relist it anytime.";
@@ -705,6 +705,14 @@ function SellerView({
         <p className="text-brand-navy" data-testid="seller-status">
           {status}
         </p>
+        {order.status === "released" && order.transferredAt ? (
+          <Link
+            href="/account/payouts"
+            className="inline-flex min-h-11 items-center self-start font-semibold text-brand-navy underline underline-offset-4"
+          >
+            See your payout date
+          </Link>
+        ) : null}
         {order.status === "problem_reported" && order.problemNote ? (
           <blockquote className="border-l-4 border-brand-line pl-3 text-brand-ink-muted">
             {order.problemNote}

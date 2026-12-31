@@ -15,7 +15,13 @@ import {
   reportProblem,
   retryPayment,
 } from "./orders";
-import { payoutSetupUrl, payoutSummary, refreshPayoutStatus, runPayouts } from "./payouts";
+import {
+  expectedPayout,
+  payoutSetupUrl,
+  payoutSummary,
+  refreshPayoutStatus,
+  runPayouts,
+} from "./payouts";
 
 // Integration: needs `pnpm db:start && pnpm db:migrate && pnpm db:seed` (Houston must exist).
 // Events and broadcasts are recorded instead of sent; money moves through the fake gateway.
@@ -430,7 +436,7 @@ describe("payments (database)", () => {
     expect(await reportProblem(orderId, ana, "too late")).toBe(false);
   });
 
-  it("pays out every two weeks once the balance reaches $15; less rolls over", async () => {
+  it("pays out weekly once the balance reaches $15; less rolls over", async () => {
     const seller = await member();
     const { gateway, calls } = countingGateway();
     await enablePayouts(seller, gateway);
@@ -456,13 +462,38 @@ describe("payments (database)", () => {
     ]);
     expect(summary.nextPayoutCents).toBe(0);
 
-    // A week later there's enough again, but the last payout was too recent.
+    // Enough again, but the last payout was under a week ago.
     await sale(2000);
-    const week = new Date(now.getTime() + 7 * DAY);
-    expect(await runPayouts({ gateway, now: week })).toMatchObject({ paid: 0 });
-    const twoWeeks = new Date(now.getTime() + 14 * DAY);
-    expect(await runPayouts({ gateway, now: twoWeeks })).toMatchObject({ paid: 1 });
+    const sameWeek = new Date(now.getTime() + 2 * DAY);
+    expect(await runPayouts({ gateway, now: sameWeek })).toMatchObject({ paid: 0 });
+    const nextWeek = new Date(now.getTime() + 7 * DAY);
+    expect(await runPayouts({ gateway, now: nextWeek })).toMatchObject({ paid: 1 });
     expect(calls.payout).toBe(2);
+  });
+
+  it("sends less than $15 once it has waited 30 days, and says when", async () => {
+    const seller = await member();
+    const { gateway } = countingGateway();
+    await enablePayouts(seller, gateway);
+    const buyer = await member({ card: "good" });
+    const { orderId } = await soldAuction(seller, [[buyer, 900]], { startCents: 900 });
+    await chargeOrder(orderId, { gateway });
+    await confirmPickup(orderId, buyer, { gateway });
+
+    const expected = await expectedPayout(seller, { gateway });
+    expect(expected).toMatchObject({ cents: 900 });
+    const days = (expected!.date.getTime() - Date.now()) / DAY;
+    expect(days).toBeGreaterThan(29);
+    expect(days).toBeLessThan(38);
+
+    await runPayouts({ gateway, now: new Date(Date.now() + 29 * DAY) });
+    expect((await order(orderId)).payout_id).toBeNull();
+    await runPayouts({ gateway, now: new Date(Date.now() + 31 * DAY) });
+    expect((await order(orderId)).payout_id).not.toBeNull();
+    expect((await payoutSummary(seller)).payouts).toEqual([
+      expect.objectContaining({ amountCents: 900 }),
+    ]);
+    expect(await expectedPayout(seller, { gateway })).toBeNull();
   });
 
   it("pays only what Stripe has cleared, and leaves the rest for a later run", async () => {

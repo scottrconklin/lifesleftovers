@@ -7,7 +7,7 @@ import { stripeClient } from "./cards";
 /**
  * Everything that moves money, behind one interface (SPEC "Payment pattern: separate charges and
  * transfers"): charge the winner off-session, refund, onboard sellers to Stripe Express, transfer
- * a released sale to the seller, and pay sellers out every two weeks.
+ * a released sale to the seller, and pay sellers out weekly.
  *
  * Every Stripe write carries an idempotency key derived from our own ids, so a retried job repeats
  * the same request instead of making a second charge, transfer or payout. With FAKE_CARDS=1
@@ -53,6 +53,8 @@ export interface PaymentGateway {
   }): Promise<{ transferId: string }>;
   /** How much of the seller's Stripe balance has cleared and can be paid out now. */
   availableCents(accountId: string): Promise<number>;
+  /** Money in the seller's Stripe balance that hasn't cleared yet, and when each part will. */
+  pendingFunds(accountId: string): Promise<Array<{ cents: number; availableOn: Date }>>;
   /** Pay the seller's Stripe balance out to their bank. */
   payout(req: {
     payoutId: string;
@@ -162,7 +164,7 @@ export function createStripeGateway(stripe: Stripe): PaymentGateway {
             mcc: SELLER_MCC,
             product_description: SELLER_PRODUCT_DESCRIPTION,
           },
-          // We pay out every two weeks ourselves, so Stripe doesn't pay out on its own schedule.
+          // We pay out weekly ourselves, so Stripe doesn't pay out on its own schedule.
           settings: { payouts: { schedule: { interval: "manual" } } },
           metadata: { userId: user.id },
         },
@@ -201,6 +203,17 @@ export function createStripeGateway(stripe: Stripe): PaymentGateway {
       return balance.available
         .filter((b) => b.currency === "usd")
         .reduce((sum, b) => sum + b.amount, 0);
+    },
+
+    async pendingFunds(accountId) {
+      // Newest first, so a week or two of clearing money is always on the first page.
+      const page = await stripe.balanceTransactions.list(
+        { limit: 100 },
+        { stripeAccount: accountId },
+      );
+      return page.data
+        .filter((t) => t.status === "pending" && t.currency === "usd" && t.net > 0)
+        .map((t) => ({ cents: t.net, availableOn: new Date(t.available_on * 1000) }));
     },
 
     async transfer(req) {
@@ -266,6 +279,9 @@ export function createFakeGateway(): PaymentGateway {
     async availableCents() {
       // Pretend money clears at once.
       return Number.MAX_SAFE_INTEGER;
+    },
+    async pendingFunds() {
+      return [];
     },
     async transfer(req) {
       return { transferId: `fake_tr_${req.orderId}` };

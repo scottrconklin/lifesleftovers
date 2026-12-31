@@ -34,7 +34,11 @@ const STARTS = clockLabel(closingNight.defaultStartLocalTime);
 const SOFT_CLOSE_MIN = softClose.windowSeconds / 60;
 const PREMIUM_PERCENT = fees.buyerPremiumBps / 100;
 
-const SECTIONS: Array<{ title: string; body: string[] }> = [
+const SECTIONS: Array<{
+  title: string;
+  body: string[];
+  link?: { href: string; label: string };
+}> = [
   {
     title: `${NIGHT} is Closing Night`,
     body: [
@@ -53,8 +57,9 @@ const SECTIONS: Array<{ title: string; body: string[] }> = [
     title: "What it costs",
     body: [
       `Listing and selling are free. Buyers pay a ${PREMIUM_PERCENT}% buyer's premium on the winning bid (at least ${formatCents(fees.buyerPremiumMinCents)}), and the bid sheet shows the total before you bid. Free items cost nothing.`,
-      `Sellers get the whole winning bid, paid out every ${payouts.intervalDays / 7} weeks once they're owed ${formatCents(payouts.minimumBalanceCents)} or more.`,
+      `Sellers get the whole winning bid. It's theirs as soon as pickup is confirmed, and we send it to their bank on the first Monday after the card payment clears (${formatCents(payouts.minimumBalanceCents)} minimum, held at most ${payouts.maxHoldDays} days).`,
     ],
+    link: { href: "/help#getting-paid", label: "How and when sellers are paid" },
   },
   {
     title: "Safety and privacy",
@@ -100,6 +105,14 @@ export default function HowItWorksPage() {
                   {p}
                 </p>
               ))}
+              {s.link ? (
+                <Link
+                  href={s.link.href}
+                  className="mt-2 inline-flex min-h-11 items-center font-semibold text-brand-navy underline underline-offset-4"
+                >
+                  {s.link.label}
+                </Link>
+              ) : null}
             </section>
           ))}
         </div>

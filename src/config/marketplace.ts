@@ -23,11 +23,14 @@ export const marketplaceConfig = {
 
   payouts: {
     /** Sellers are paid out on a schedule, not per sale: at most once in this many days… */
-    intervalDays: 14,
-    /** …checked by this weekly job (Mondays 15:00 UTC, morning in Houston). */
-    payoutCron: "0 15 * * 1",
-    /** Balances under this roll over to the next payout. */
+    intervalDays: 7,
+    /** …by a job that runs once a week, on this UTC day (0 = Sunday) and hour: Monday morning. */
+    runWeekdayUtc: 1,
+    runHourUtc: 15,
+    /** Balances under this roll over to the next payout… */
     minimumBalanceCents: 1500,
+    /** …until a sale has waited this long since its release; then it's sent anyway. */
+    maxHoldDays: 30,
     /**
      * Payment protection: money is released to the seller when the buyer taps "Picked up", or
      * this long after the last pickup window the seller offered (or after payment, if later)

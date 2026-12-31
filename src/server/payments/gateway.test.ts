@@ -13,6 +13,7 @@ function mockStripe() {
     transfers: { create: vi.fn() },
     payouts: { create: vi.fn() },
     balance: { retrieve: vi.fn() },
+    balanceTransactions: { list: vi.fn() },
   };
   return { stripe, gateway: createStripeGateway(stripe as unknown as Stripe) };
 }
@@ -149,7 +150,7 @@ describe("Stripe gateway: refunds, sellers, transfers, payouts", () => {
     expect(keyOf(stripe.payouts.create)).toBe("payout:p1");
   });
 
-  it("creates Express accounts paid out manually (we pay every two weeks)", async () => {
+  it("creates Express accounts paid out manually (we pay weekly)", async () => {
     const { stripe, gateway } = mockStripe();
     stripe.accounts.create.mockResolvedValue({ id: "acct_1" });
     await gateway.createSellerAccount({ id: "u1", email: null });
@@ -196,6 +197,26 @@ describe("Stripe gateway: refunds, sellers, transfers, payouts", () => {
     });
     expect(await gateway.availableCents("acct_1")).toBe(1200);
     expect(stripe.balance.retrieve).toHaveBeenCalledWith({}, { stripeAccount: "acct_1" });
+  });
+
+  it("lists the seller's money that is still clearing, with the day it clears", async () => {
+    const { stripe, gateway } = mockStripe();
+    const day = Date.UTC(2027, 0, 7) / 1000;
+    stripe.balanceTransactions.list.mockResolvedValue({
+      data: [
+        { status: "pending", currency: "usd", net: 800, available_on: day },
+        { status: "available", currency: "usd", net: 500, available_on: day },
+        { status: "pending", currency: "eur", net: 300, available_on: day },
+        { status: "pending", currency: "usd", net: -100, available_on: day },
+      ],
+    });
+    expect(await gateway.pendingFunds("acct_1")).toEqual([
+      { cents: 800, availableOn: new Date("2027-01-07T00:00:00Z") },
+    ]);
+    expect(stripe.balanceTransactions.list).toHaveBeenCalledWith(
+      { limit: 100 },
+      { stripeAccount: "acct_1" },
+    );
   });
 
   it("says payouts are ready only when Stripe has the details and allows payouts", async () => {

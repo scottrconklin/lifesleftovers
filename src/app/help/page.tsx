@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { FaqList } from "@/components/how/HowItWorksParts";
+import { FaqList, Steps } from "@/components/how/HowItWorksParts";
 import { CardSkeleton } from "@/components/PageCard";
 import { SiteFooter } from "@/components/SiteFooter";
 import { buttonVariants } from "@/components/ui/button";
@@ -46,7 +46,7 @@ const HELP_FAQ = [
   ],
   [
     "When do sellers get paid?",
-    `Every ${payouts.intervalDays / 7} weeks, once you're owed ${formatCents(payouts.minimumBalanceCents)} or more. A sale counts after the buyer taps “Picked up”, or ${payouts.autoReleaseHours} hours after the pickup time if nothing is reported.`,
+    "The money is yours as soon as pickup is confirmed. We send it to your bank on the first Monday after the card payment clears. See “How sellers get paid” below.",
   ],
   [
     "Can I cancel or withdraw my item?",
@@ -56,6 +56,28 @@ const HELP_FAQ = [
     "Why can't I bid on an item?",
     "You can't bid on your own items, including from another account that shares your phone number, card or device.",
   ],
+] as const;
+
+const MINIMUM = formatCents(payouts.minimumBalanceCents);
+
+const PAYOUT_STEPS = [
+  [
+    "The buyer pays first.",
+    "Their card is charged when the auction ends, and we hold the money while you arrange pickup.",
+  ],
+  [
+    "Pickup makes it yours.",
+    `The moment the buyer taps “Picked up”, the money moves to your payout balance. If they don't, and report no problem, it moves ${payouts.autoReleaseHours} hours after the last pickup time.`,
+  ],
+  [
+    "The card payment clears.",
+    "Stripe, our payment company, usually needs a few business days from the day the buyer paid. Holidays, and your first sales, can take a week or more. Nobody can send money before it clears.",
+  ],
+  [
+    "We send it on Monday.",
+    `Every Monday we send everything that has cleared, once it adds up to ${MINIMUM}. Smaller amounts don't sit forever: ${payouts.maxHoldDays} days after pickup, they go in the next Monday's payout.`,
+  ],
+  ["Your bank posts it.", "Usually 1 to 2 business days later. Your first payout can take longer."],
 ] as const;
 
 export default function HelpPage() {
@@ -76,6 +98,22 @@ export default function HelpPage() {
           >
             More on how it works
           </Link>
+        </section>
+
+        <section id="getting-paid" className="mt-8 flex scroll-mt-4 flex-col gap-3">
+          <Steps title="How sellers get paid" steps={PAYOUT_STEPS} tone="mustard" />
+          <p className="text-brand-navy">
+            For example: your item sells on Sunday and is picked up on Tuesday. We&apos;d usually
+            send the money the following Monday.
+          </p>
+          <p className="text-brand-navy">
+            Why Mondays and not the same minute? Stripe charges for every payout, and sending once a
+            week is part of how selling stays free. You get the whole winning bid.
+          </p>
+          <p className="text-brand-ink-muted">
+            You set up payouts with Stripe once, after your first sale. Until you do, your money
+            waits for you.
+          </p>
         </section>
 
         <section
