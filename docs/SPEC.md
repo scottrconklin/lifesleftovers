@@ -36,6 +36,7 @@ These are settled. Change them only on purpose, and add a new row when you do.
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 31, 2026 | A chat message emails (and pushes to) the other person, at most once an hour per chat and person, counted from the last notice. It names the sender and the item and links to the chat; the message's words stay in the app. Members can turn it off like other non-receipt notices. There are no read receipts, so someone who has read one and gets another within the hour isn't told again | The owner's pilot run: a buyer's message reached the seller only if they happened to open the chat. The hourly limit keeps a back-and-forth from flooding inboxes and Resend's 100 emails a day |
 | Dec 30, 2026 | The site's own wording doesn't place it in Houston: the Terms call it an online marketplace open across the United States with local pickup, the footer is just © and the name, and the photo assistant's instructions name no city. Houston stays the launch focus, and the Terms still use Texas law | The owner: it's a nationwide marketplace |
 | Dec 30, 2026 | **Footer and Help.** A site footer (How it works, Help & contact, What you can't sell, Terms, Privacy, ©) is on the landing page, the listings (Home and Browse), How it works, Help, Account and the rules pages, and not on focused screens (item, sell, bid, sign-in, chat, Closing Night). `/help` answers common questions for anyone and has a contact form for signed-in members only (no phone check needed; 5 messages a day), which emails `hello@` with the member's address as Reply-To and stores nothing. Terms and Privacy still show the address; Account links to Help instead of showing it. The logo keeps going Home | The owner's testing: members had no way back to the rules or to reach us. A form behind sign-in keeps junk out, and someone whose text never arrives can still write |
 | Dec 30, 2026 | The Closing Night banner and the terms say **one item ends each minute**, not "one item a minute" | The owner's testing: the short form didn't say what happens each minute |
@@ -509,7 +510,7 @@ The three flows above are a solid start. Before implementation, each flow needs 
 | No-show | Buyer or seller who misses pickup gets one reschedule; a second miss refunds the buyer and marks the no-show on their record |
 | Messaging | In-app only; contact details blocked before payment (see "Keeping deals on the platform") |
 | Admin moderation | Review flagged listings, remove items, suspend accounts, issue refunds |
-| Notifications | Outbid, ending soon (1 hour; bidders, watchers and the seller), first bid (seller), new question (seller), answer (asker), won, paid, pickup reminder, sold, payout sent |
+| Notifications | Outbid, ending soon (1 hour; bidders, watchers and the seller), first bid (seller), new question (seller), answer (asker), new chat message (the other person, at most one an hour per chat), won, paid, pickup reminder, sold, payout sent |
 
 **Example of the detail Claude Code works best from (bidding):**
 

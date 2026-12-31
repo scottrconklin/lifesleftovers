@@ -9,6 +9,7 @@ export const NOTIFICATION_KINDS = {
   outbid: { label: "Outbid", receipt: false },
   question: { label: "A question on something you're selling", receipt: false },
   answered: { label: "A seller answers your question", receipt: false },
+  message: { label: "A message from your buyer or seller", receipt: false },
   ending_soon: { label: "Ending in an hour (things you bid on or watch)", receipt: false },
   pickup_reminder: { label: "Pickup reminders", receipt: false },
   first_bid: { label: "First bid on something you're selling", receipt: false },
@@ -33,6 +34,7 @@ export type NotificationData =
       question: string;
       answer: string;
     }
+  | { kind: "message"; orderId: string; title: string; from: string }
   | { kind: "ending_soon"; listingId: string; title: string; priceCents: number; bidCount: number }
   | { kind: "first_bid"; listingId: string; title: string; priceCents: number }
   | {
@@ -82,6 +84,12 @@ export function notificationMessage(data: NotificationData): NotificationMessage
         title: `The seller answered: ${data.title}`,
         body: `You asked "${data.question}" They said "${data.answer}"`,
         url: questionsUrl(data),
+      };
+    case "message":
+      return {
+        title: `${data.from} sent you a message about ${data.title}`,
+        body: "Open it to read and reply.",
+        url: `/orders/${data.orderId}/chat`,
       };
     case "ending_soon":
       return {

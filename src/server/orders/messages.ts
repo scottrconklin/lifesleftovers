@@ -2,6 +2,7 @@ import "server-only";
 import { marketplaceConfig } from "@/config/marketplace";
 import { getSql } from "@/db/client";
 import { chatState, type ChatState, type OrderStatus } from "@/lib/orders";
+import { notifyMessage } from "@/server/notify/events";
 import { broadcastOrderMessage } from "@/server/realtime/broadcast";
 
 /**
@@ -128,5 +129,6 @@ export async function sendMessage(input: {
     values (${input.orderId}, ${input.senderId}, ${body}, ${now})
     returning id, created_at`;
   await broadcastOrderMessage(input.orderId);
+  await notifyMessage(row!.id, now);
   return { kind: "sent", message: { id: row!.id, body, createdAt: row!.created_at, mine: true } };
 }

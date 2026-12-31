@@ -11,7 +11,14 @@ import { chatInfo, listMessages, sendMessage } from "./messages";
 
 // Integration: needs `pnpm db:start && pnpm db:migrate && pnpm db:seed`.
 const pings = vi.hoisted(() => ({ list: [] as unknown[] }));
-vi.mock("@/inngest/client", () => ({ inngest: { send: async () => {} } }));
+const queued = vi.hoisted(() => ({ list: [] as { name: string; data: unknown }[] }));
+vi.mock("@/inngest/client", () => ({
+  inngest: {
+    send: async (events: { name: string; data: unknown }) => {
+      queued.list.push(...[events].flat());
+    },
+  },
+}));
 vi.mock("@/server/realtime/broadcast", () => ({
   broadcastAuctionClosed: async () => {},
   broadcastOrderMessage: async (orderId: string) => {
@@ -29,6 +36,7 @@ describe("order chat (database)", () => {
   });
   beforeEach(() => {
     pings.list.length = 0;
+    queued.list.length = 0;
   });
   afterAll(async () => {
     await cleanUpMembers(DOMAIN);
@@ -94,6 +102,30 @@ describe("order chat (database)", () => {
     const winner = await member(DOMAIN);
     const { orderId } = await closedAuction(metroId, seller, { free: true, wants: [winner] });
     expect((await sendMessage({ orderId, senderId: winner, body: "Thanks!" })).kind).toBe("sent");
+  });
+
+  it("tells the other person, once an hour per chat, without the message's words", async () => {
+    const seller = await member(DOMAIN, { name: "Dana R." });
+    const buyer = await member(DOMAIN, { card: true, name: "Sam T." });
+    const { orderId } = await paidSale(metroId, seller, buyer);
+    const start = Date.now();
+    const at = (minutes: number) => new Date(start + minutes * 60_000);
+    const say = async (senderId: string, minutes: number) => {
+      queued.list.length = 0;
+      await sendMessage({ orderId, senderId, body: "Gate code is 4321", now: at(minutes) });
+      return queued.list.filter((e) => e.name === "notify/send").map((e) => e.data);
+    };
+
+    const first = await say(buyer, 0);
+    expect(first).toMatchObject([
+      { userId: seller, data: { kind: "message", orderId, from: "Sam T." } },
+    ]);
+    expect(JSON.stringify(first)).not.toContain("4321");
+    expect(await say(buyer, 1)).toEqual([]);
+    // The reply goes the other way, on its own hour.
+    expect(await say(seller, 2)).toMatchObject([{ userId: buyer, data: { from: "Dana R." } }]);
+    expect(await say(buyer, 59)).toEqual([]);
+    expect(await say(buyer, 61)).toMatchObject([{ userId: seller }]);
   });
 
   it("limits how fast one person can send", async () => {

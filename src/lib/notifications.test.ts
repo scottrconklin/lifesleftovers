@@ -61,6 +61,17 @@ describe("notificationMessage", () => {
     ).toBe("Claimed! Someone won the draw for Bricks");
   });
 
+  it("points a message notice at the chat, without quoting it", () => {
+    expect(
+      notificationMessage({ kind: "message", orderId: "o", title: "Lava lamp", from: "Sam T." }),
+    ).toEqual({
+      title: "Sam T. sent you a message about Lava lamp",
+      body: "Open it to read and reply.",
+      url: "/orders/o/chat",
+    });
+    expect(shouldSend("message", "email", { email: false, push: true })).toBe(false);
+  });
+
   it("reminds each side differently", () => {
     const base = {
       kind: "pickup_reminder",

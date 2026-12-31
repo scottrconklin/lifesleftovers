@@ -2,6 +2,7 @@ import "server-only";
 import { getSql } from "@/db/client";
 import { withdrawReasonLabel, type WithdrawReason } from "@/lib/withdraw";
 import { listingHref } from "@/server/listings/share-links";
+import { allowOncePer } from "@/server/rate-limit";
 import { notify } from "./send";
 
 /**
@@ -168,6 +169,32 @@ export async function notifyAnswered(questionId: string): Promise<void> {
       question: q.body,
       answer: q.answer,
     },
+  });
+}
+
+/**
+ * A chat message arrived: the other person, at most once an hour per chat. The message itself
+ * stays in the app.
+ */
+export async function notifyMessage(messageId: string, now = new Date()): Promise<void> {
+  const [m] = await getSql()<
+    { order_id: string; title: string | null; to_id: string | null; from: string }[]
+  >`
+    select o.id as order_id, l.title,
+      case when m.sender_id = o.buyer_id then o.seller_id else o.buyer_id end as to_id,
+      coalesce(u.display_name,
+        case when m.sender_id = o.buyer_id then 'The buyer' else 'The seller' end) as "from"
+    from public.messages m
+    join public.orders o on o.id = m.order_id
+    join public.listings l on l.id = o.listing_id
+    join public.users u on u.id = m.sender_id
+    where m.id = ${messageId}`;
+  if (!m?.to_id) return;
+  if (!(await allowOncePer("messageNotice", `${m.order_id}:${m.to_id}`, now))) return;
+  await notify({
+    userId: m.to_id,
+    dedupeKey: `message:${messageId}`,
+    data: { kind: "message", orderId: m.order_id, title: m.title ?? "your order", from: m.from },
   });
 }
 

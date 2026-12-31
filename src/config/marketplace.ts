@@ -209,6 +209,8 @@ export const marketplaceConfig = {
     newDraft: { max: 40, windowSeconds: 86_400 },
     photoUpload: { max: 300, windowSeconds: 86_400 },
     postListing: { max: 30, windowSeconds: 86_400 },
+    /** "New message" notices: one an hour per chat and person, however many messages arrive. */
+    messageNotice: { max: 1, windowSeconds: 3600 },
     /** "I want it" taps. */
     wantTap: { max: 60, windowSeconds: 3600 },
     /** Messages to us from the Help page, per member per day. */
