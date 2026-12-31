@@ -75,6 +75,8 @@ This finishes task 8 in [GO-LIVE-TASKS.md](GO-LIVE-TASKS.md).
   log the address or store coordinates.
 - Real photo suggestions when testing locally (needs an Anthropic key in `.env.local`; about a tenth
   of a cent per listing).
+- A bid confirmation email to the bidder (today the only confirmation is on screen).
+- Email the seller on every new bid, not just the first (mind Resend's 100 emails a day).
 
 ## Before real money or a public launch
 
@@ -92,3 +94,11 @@ Newest last. One entry per session. Setup history is in
 
 - **Dec 30, 2026, start of the pilot:** file created from the first live test (task 8's log entry
   has the details). Left over: everything under "Next up".
+- **Dec 30, 2026, outbid test:** done. A third account, on the owner's own, outbid the second one
+  and the outbid email arrived. Learned: an extra test account needs no real phone. Start it in a
+  private window the seller has never signed into, stop at the phone check, then mark a fictional
+  number (the reserved 555-01XX range) verified by hand in the test database. A bidder gets no
+  confirmation email, and the seller is emailed about the first bid on each item only, both as
+  designed. Sign-in emails can show as delivered and still be slow to turn up in a filtered inbox.
+  Left over: the family member's test on their own phone, and "Add to Home screen" with
+  notifications.
