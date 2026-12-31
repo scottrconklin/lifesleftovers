@@ -281,4 +281,18 @@ Newest last. One entry per session.
   auction, which queued its charge and notices. Database tests now get 20 seconds: one timed out on
   GitHub at 5 and blocked a deploy. Left over: nothing; a look at Inngest's usage page after a day
   would confirm the live rate.
+- **Dec 30, 2026, task 8 (full run), first part:** not finished; the box stays unticked. Done on the
+  live site: sign-in, the first real text, listing with AI (also from the phone's camera), the owner
+  made admin, bids from a second account, questions, and a contact form message answered as
+  `hello@` from Gmail (through a sending-only Resend key). Fixed and deployed on the way: sign-in
+  says to check spam and can resend; the top bar updates after saving a profile; the AI fills
+  "What's included" and form errors name the field; photos open full screen with arrows; the tab
+  bar shows on your own listing; question links open at the questions; Closing Night shows the whole
+  photo; new footer and Help page; wording no longer says Houston. Learned: Twilio only texts other
+  numbers once its compliance profile is approved, and it refused a Google Voice number, so the
+  second account's phone was marked verified by hand in the test database. Accounts that share a
+  saved card or a device can't bid on each other's items. Some emails land in junk or Yahoo's
+  "Offers" tab. With `FAST_CLOCK=1` in `.env.local`, one end-to-end test fails; run with
+  `FAST_CLOCK=0`. Left over: closing, payment, pickup, chat, payouts, ratings and revoking the setup
+  keys, all tracked in [PILOT.md](PILOT.md).
 
