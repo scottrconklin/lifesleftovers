@@ -8,8 +8,8 @@ import { notifyPayoutSent } from "@/server/notify/events";
  * Paying sellers (SPEC "Seller payout setup", "What a sale really costs"). A released sale is
  * transferred to the seller's Stripe Express balance once they've set up payouts (until then it's
  * held). A weekly job pays each seller's balance out to their bank at most every two weeks, and
- * only once it reaches $15; smaller balances roll over. Our tables are the ledger; Stripe's ids
- * are recorded on every row.
+ * only once $15 of it has cleared at Stripe; the rest rolls over. Our tables are the ledger;
+ * Stripe's ids are recorded on every row.
  */
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -185,14 +185,33 @@ export async function runPayouts(deps: Deps = {}): Promise<PayoutRunResult> {
 
   const result: PayoutRunResult = { paid: 0, failed: 0, skipped: 0 };
   for (const s of sellers) {
+    // Charges can take longer than `settleDays` to clear (weekends, holidays, a new account),
+    // and Stripe refuses a payout of money that hasn't. Ask first; what's still pending waits
+    // for the next run.
+    let available: number;
+    try {
+      available = await gateway.availableCents(s.stripe_account_id);
+    } catch (err) {
+      console.warn(`Couldn't read the balance for seller ${s.seller_id}`, errorCode(err));
+      result.failed++;
+      continue;
+    }
     // Claim the seller's settled transfers for one payout row, under lock.
     const payout = await sql.begin(async (tx) => {
-      const orders = await tx<{ id: string; seller_payout_cents: number }[]>`
+      const settled = await tx<{ id: string; seller_payout_cents: number }[]>`
         select id, seller_payout_cents from public.orders
         where seller_id = ${s.seller_id} and transfer_id is not null and payout_id is null
           and paid_at <= ${settledBefore}
+        order by paid_at, id
         for update`;
-      const amount = orders.reduce((sum, o) => sum + o.seller_payout_cents, 0);
+      // Oldest sales first, as far as the cleared balance goes.
+      const orders: (typeof settled)[number][] = [];
+      let amount = 0;
+      for (const o of settled) {
+        if (amount + o.seller_payout_cents > available) continue;
+        orders.push(o);
+        amount += o.seller_payout_cents;
+      }
       if (amount < minimumBalanceCents) return null;
       const [row] = await tx<{ id: string }[]>`
         insert into public.payouts (seller_id, amount_cents, created_at)

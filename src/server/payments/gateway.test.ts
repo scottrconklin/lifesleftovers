@@ -12,6 +12,7 @@ function mockStripe() {
     accountLinks: { create: vi.fn() },
     transfers: { create: vi.fn() },
     payouts: { create: vi.fn() },
+    balance: { retrieve: vi.fn() },
   };
   return { stripe, gateway: createStripeGateway(stripe as unknown as Stripe) };
 }
@@ -182,6 +183,19 @@ describe("Stripe gateway: refunds, sellers, transfers, payouts", () => {
     });
     await gateway.payout({ payoutId: "p1", accountId: "acct_1", amountCents: 1700 });
     expect(stripe.payouts.create.mock.calls[0]![1]).toMatchObject({ stripeAccount: "acct_1" });
+  });
+
+  it("counts only the seller's cleared dollars as available", async () => {
+    const { stripe, gateway } = mockStripe();
+    stripe.balance.retrieve.mockResolvedValue({
+      available: [
+        { currency: "usd", amount: 1200 },
+        { currency: "eur", amount: 500 },
+      ],
+      pending: [{ currency: "usd", amount: 9900 }],
+    });
+    expect(await gateway.availableCents("acct_1")).toBe(1200);
+    expect(stripe.balance.retrieve).toHaveBeenCalledWith({}, { stripeAccount: "acct_1" });
   });
 
   it("says payouts are ready only when Stripe has the details and allows payouts", async () => {

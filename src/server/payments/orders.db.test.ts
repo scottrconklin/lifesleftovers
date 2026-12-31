@@ -465,6 +465,48 @@ describe("payments (database)", () => {
     expect(calls.payout).toBe(2);
   });
 
+  it("pays only what Stripe has cleared, and leaves the rest for a later run", async () => {
+    const seller = await member();
+    const { gateway, calls } = countingGateway();
+    await enablePayouts(seller, gateway);
+    const sale = async (cents: number) => {
+      const buyer = await member({ card: "good" });
+      const { orderId } = await soldAuction(seller, [[buyer, cents]], { startCents: cents });
+      await chargeOrder(orderId, { gateway });
+      await confirmPickup(orderId, buyer, { gateway });
+      return orderId;
+    };
+    const older = await sale(2000);
+    const newer = await sale(800);
+    const now = new Date(Date.now() + 4 * DAY);
+    const cleared = (cents: number): PaymentGateway => ({
+      ...gateway,
+      availableCents: async () => cents,
+    });
+
+    // Nothing has cleared: no payout is tried, so nothing shows as failed.
+    await runPayouts({ gateway: cleared(0), now });
+    expect(calls.payout).toBe(0);
+    expect((await payoutSummary(seller)).payouts).toEqual([]);
+    // The balance can't be read: the same, and the run carries on.
+    const down: PaymentGateway = {
+      ...gateway,
+      availableCents: async () => {
+        throw new Error("Stripe is down");
+      },
+    };
+    expect((await runPayouts({ gateway: down, now })).failed).toBeGreaterThanOrEqual(1);
+    expect(calls.payout).toBe(0);
+
+    // The first sale has cleared and the second hasn't.
+    await runPayouts({ gateway: cleared(2000), now });
+    expect((await order(older)).payout_id).not.toBeNull();
+    expect((await order(newer)).payout_id).toBeNull();
+    expect((await payoutSummary(seller)).payouts).toEqual([
+      expect.objectContaining({ amountCents: 2000, status: "paid" }),
+    ]);
+  });
+
   it("a failed payout gives its sales back to the next run", async () => {
     const seller = await member();
     const { gateway } = countingGateway();

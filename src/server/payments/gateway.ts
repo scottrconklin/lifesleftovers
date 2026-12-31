@@ -51,6 +51,8 @@ export interface PaymentGateway {
     amountCents: number;
     chargeId: string | null;
   }): Promise<{ transferId: string }>;
+  /** How much of the seller's Stripe balance has cleared and can be paid out now. */
+  availableCents(accountId: string): Promise<number>;
   /** Pay the seller's Stripe balance out to their bank. */
   payout(req: {
     payoutId: string;
@@ -194,6 +196,13 @@ export function createStripeGateway(stripe: Stripe): PaymentGateway {
       return Boolean(account.payouts_enabled && account.details_submitted);
     },
 
+    async availableCents(accountId) {
+      const balance = await stripe.balance.retrieve({}, { stripeAccount: accountId });
+      return balance.available
+        .filter((b) => b.currency === "usd")
+        .reduce((sum, b) => sum + b.amount, 0);
+    },
+
     async transfer(req) {
       const transfer = await stripe.transfers.create(
         {
@@ -253,6 +262,10 @@ export function createFakeGateway(): PaymentGateway {
     async dashboardUrl() {
       // No Stripe locally: back to the payouts page, saying so.
       return "/account/payouts?dashboard=fake";
+    },
+    async availableCents() {
+      // Pretend money clears at once.
+      return Number.MAX_SAFE_INTEGER;
     },
     async transfer(req) {
       return { transferId: `fake_tr_${req.orderId}` };

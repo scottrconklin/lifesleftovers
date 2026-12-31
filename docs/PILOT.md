@@ -65,10 +65,10 @@ needs a new listing to bid on.
 
 - [ ] Leaving a new listing before "Post it" loses the typed address, price, "What's included" and
       size. Only the photos and the AI's fill are saved to the draft.
-- [ ] The payout run treats a sale as settled 3 days after the charge, but Stripe can take longer
+- [x] The payout run treats a sale as settled 3 days after the charge, but Stripe can take longer
       (test sales charged December 31 are available January 7). The payout then fails, shows the
-      seller a failed payout and waits for the next weekly run. Check the seller's available
-      balance on Stripe before paying.
+      seller a failed payout and waits for the next weekly run. (Fixed December 31: the run pays
+      only what Stripe says has cleared. Expect the test payout of $18 on Monday, January 11.)
 
 ## Ideas
 
