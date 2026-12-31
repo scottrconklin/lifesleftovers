@@ -19,7 +19,7 @@ Do these in order. Anything that needs a card, your identity or "I agree" has to
 - [ ] **Twilio:** create an account and add a small prepaid balance. A trial account can only text numbers you've verified yourself.
 - [ ] **Inngest:** create an account (free plan).
 - [ ] **Anthropic API:** create a key at https://platform.claude.com, add a small credit and set a monthly spend limit. This is separate from your Claude subscription.
-- [ ] **Stripe Radar:** choose **Radar Lite** (free) at https://dashboard.stripe.com/settings/plans-and-fees/plans/radar/choose **before January 22, 2027**. Doing nothing means being charged from that date.
+- [x] **Stripe Radar:** choose **Radar Lite** (free) at https://dashboard.stripe.com/settings/plans-and-fees/plans/radar/choose **before January 22, 2027**. Doing nothing means being charged from that date. (Chosen December 30, 2026.)
 - [ ] **Fill in `.env.golive`** (below).
 - [ ] **Decide on a lock for the test site.** Suggested: none. Keep the address unadvertised and hidden from search engines, so testers aren't asked for two sign-in codes. The alternative is Cloudflare Access (SPEC "Private beta on Vercel").
 

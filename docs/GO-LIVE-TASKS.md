@@ -186,7 +186,6 @@ the live site on my phone, one step at a time, and fix what breaks.
 
 ## Owner reminders
 
-- Stripe: choose **Radar Lite** before January 22, 2027, or be charged from that date.
 - Vercel: the token that deploys use expires December 29, 2027. Make a new one before then and
   update `VERCEL_TOKEN` in `.env.golive` and in the GitHub secrets.
 
