@@ -65,6 +65,8 @@ This finishes task 8 in [GO-LIVE-TASKS.md](GO-LIVE-TASKS.md).
 
 ## Ideas
 
+- A page for each seller's live auctions, with one link to post on Facebook, then "Follow" to hear
+  when a favorite seller lists more. Plan: [plans/seller-page.md](plans/seller-page.md).
 - Instagram and Facebook icons in the footer, once those accounts exist.
 - Address suggestions while typing, from a free service. Candidates: Geoapify and PlaceKit (check
   their terms and limits first, and call them from the server).
