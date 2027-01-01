@@ -70,7 +70,7 @@ Listing photos: the phone prepares them (`src/lib/client/prepare-photo.ts`), the
 
 **Bidding and closing**
 - Every bid runs in one database transaction that locks the auction row (`SELECT … FOR UPDATE`), then applies proxy (max-bid) logic. Two simultaneous bids can never both win.
-- Bid increments, the soft close (2 min), the buyer's premium (10%, min $1), the payout schedule and the radius defaults come from one config module (`src/config/marketplace.ts`). No magic numbers elsewhere.
+- Bid increments, the soft close (2 min), the buyer's premium (10%, min $2), the payout schedule and the radius defaults come from one config module (`src/config/marketplace.ts`). No magic numbers elsewhere.
 - No hidden reserve prices. The visible starting price is the minimum.
 - Sellers can't bid on their own items, including from accounts sharing a phone, card fingerprint or device.
 - The closing job is idempotent: a retry must never charge a winner twice or create a second order. Use idempotency keys on every Stripe call.

@@ -22,13 +22,14 @@ describe("bidIncrementCents", () => {
 
 describe("buyerPremiumCents", () => {
   it.each([
-    [100, 100], // $1 → 10¢, raised to the $1 minimum
-    [800, 100], // the spec's bid-sheet example: $8 + $1 = $9
-    [1000, 100],
-    [1400, 140], // $14 → $1.40 (nearest cent, not whole dollars)
+    [100, 200], // $1 → 10¢, raised to the $2 minimum
+    [800, 200], // the spec's bid-sheet example: $8 + $2 = $10
+    [1400, 200],
+    [2000, 200], // from $20 up, 10% is the minimum or more
+    [2140, 214], // nearest cent, not whole dollars
     [2500, 250], // the spec's $25 example: buyer pays $27.50
-    [1005, 101], // 100.5¢ rounds half up
-    [1004, 100],
+    [2005, 201], // 200.5¢ rounds half up
+    [2004, 200],
     [12345, 1235], // 1234.5¢ rounds half up
   ])("price %i¢ → premium %i¢", (price, premium) => {
     expect(buyerPremiumCents(price)).toBe(premium);

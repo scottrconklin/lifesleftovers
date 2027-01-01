@@ -81,15 +81,20 @@ test("first bid: save a card, see the full total, then lead", async ({ page }) =
   await expect(sheet.getByRole("button", { name: "$1", exact: true })).toBeVisible();
   await sheet.getByRole("button", { name: "$10", exact: true }).click();
   await expect(sheet.getByText("Total if you win")).toBeVisible();
-  // $10 + 10% premium, min $1 = $11; $15 + $1.50 = $16.50 (rounded to the cent).
+  // Under $20 the premium is the $2 minimum, and the sheet says why; from there it's 10%.
   await expect(sheet.locator("dl")).toHaveText(
-    /^Your bid\$10Buyer's premium.*\$1Total if you win\$11$/,
+    /^Your bid\$10Buyer's premium.*\$2Total if you win\$12$/,
   );
+  const why = sheet.getByTestId("premium-why");
+  await expect(why).toContainText("Why at least $2?");
+  await sheet.getByLabel("Your maximum bid").fill("25");
+  await expect(sheet.locator("dl")).toHaveText(
+    /\$25Buyer's premium.*\$2\.50Total if you win\$27\.50$/,
+  );
+  await expect(why).toHaveCount(0);
+  await sheet.getByLabel("Your maximum bid").fill("14");
   await sheet.getByRole("button", { name: "Raise bid by $1" }).click();
-  await sheet.getByLabel("Your maximum bid").fill("15");
-  await expect(sheet.locator("dl")).toHaveText(
-    /\$15Buyer's premium.*\$1\.50Total if you win\$16\.50$/,
-  );
+  await expect(sheet.locator("dl")).toHaveText(/\$15Buyer's premium.*\$2Total if you win\$17$/);
   await expect(sheet.getByText("Your card ending 4242 is charged only if you win")).toBeVisible();
 
   const place = sheet.getByRole("button", { name: "Place Bid · $15" });

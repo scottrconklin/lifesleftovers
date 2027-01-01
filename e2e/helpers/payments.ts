@@ -82,7 +82,7 @@ export async function orderInState(opts: {
         current_price_cents = ${opts.priceCents}
       where id = ${auction.auctionId}`;
     await sql`update public.listings set status = 'sold' where id = ${auction.listingId}`;
-    const premium = Math.max(100, Math.round(opts.priceCents / 10));
+    const premium = Math.max(200, Math.round(opts.priceCents / 10));
     const paid = opts.status === "paid";
     const [row] = await sql<{ id: string }[]>`
       insert into public.orders (auction_id, listing_id, buyer_id, seller_id, kind, status,

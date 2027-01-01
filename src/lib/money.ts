@@ -18,8 +18,8 @@ export function bidIncrementCents(currentPriceCents: number): number {
 }
 
 /**
- * Buyer's premium on a winning price: 10%, rounded to the nearest cent (half up), minimum $1.
- * Free items carry no premium. (Decisions log, Nov 15, 2026.)
+ * Buyer's premium on a winning price: 10%, rounded to the nearest cent (half up), minimum $2.
+ * Free items carry no premium. (Decisions log, Nov 15 and Dec 31, 2026.)
  */
 export function buyerPremiumCents(priceCents: number, opts: { isFreeItem?: boolean } = {}): number {
   assertCents(priceCents, "priceCents");

@@ -13,8 +13,8 @@ export const marketplaceConfig = {
   fees: {
     /** Buyer's premium: 10% of the winning price, rounded to the nearest cent (half up). */
     buyerPremiumBps: 1000,
-    /** …with a $1 minimum. */
-    buyerPremiumMinCents: 100,
+    /** …with a $2 minimum, so small sales cover card and payout fees. The bid sheet says why. */
+    buyerPremiumMinCents: 200,
     /** Free items ($0 start) carry no premium. */
     freeItemPremiumCents: 0,
     /** Sellers pay nothing to list or sell. */

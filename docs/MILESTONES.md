@@ -89,7 +89,7 @@ Spec: "The fun mechanics", "When nothing sells", "Design additions for V1" (Clos
 
 Spec: "Payments and monetization", "Keeping deals on the platform"
 
-- [x] Winner charged off-session at close (amount + 10% buyer's premium, min $1); idempotency keys on every Stripe call.
+- [x] Winner charged off-session at close (amount + 10% buyer's premium, min $1; $2 since December 31); idempotency keys on every Stripe call.
 - [x] Failed charge: winner gets 24 hours to fix it, then the item is offered to the second-highest bidder.
 - [x] Funds held in the platform balance; order status tracked from webhooks (signatures verified).
 - [x] Seller payout setup (Stripe Express onboarding) prompted after the first sale; money held until done.

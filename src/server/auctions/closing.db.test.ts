@@ -163,8 +163,8 @@ describe("closing auctions (database)", () => {
       kind: "sale",
       status: "awaiting_payment",
       price_cents: 1300,
-      premium_cents: 130,
-      total_cents: 1430,
+      premium_cents: 200,
+      total_cents: 1500,
       buyer_id: ana,
     });
     expect((await listingRow(listingId)).status).toBe("sold");

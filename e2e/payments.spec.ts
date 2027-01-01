@@ -28,8 +28,8 @@ test("the winner is charged at close and confirms pickup", async ({ page }) => {
   await page.getByRole("link", { name: "See your order" }).click();
 
   await expect(page.getByRole("heading", { name: "You won!" })).toBeVisible();
-  // $1 plus the $1 minimum premium.
-  await expect(page.getByTestId("order-detail")).toHaveText("Paid $2 · card ending 4242");
+  // $1 plus the $2 minimum premium.
+  await expect(page.getByTestId("order-detail")).toHaveText("Paid $3 · card ending 4242");
   await expect(page.getByText(/Payment protection: inspect it at pickup/)).toBeVisible();
   await page.getByRole("button", { name: "Picked up" }).click();
   await expect(page.getByText("Enjoy it! The seller gets paid now.")).toBeVisible();
@@ -37,7 +37,7 @@ test("the winner is charged at close and confirms pickup", async ({ page }) => {
 
   await page.goto("/account/orders");
   await expect(
-    page.getByRole("region", { name: "You won" }).getByText("$2 · Picked up"),
+    page.getByRole("region", { name: "You won" }).getByText("$3 · Picked up"),
   ).toBeVisible();
 });
 
@@ -65,7 +65,7 @@ test("a declined card: the winner saves another card and the charge goes through
   await page.getByRole("button", { name: "Use a different card" }).click();
   await page.getByRole("button", { name: "Save test card", exact: true }).click();
   await expect(page.getByRole("heading", { name: "You won!" })).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByTestId("order-detail")).toHaveText("Paid $2 · card ending 4242");
+  await expect(page.getByTestId("order-detail")).toHaveText("Paid $3 · card ending 4242");
 });
 
 test("a second-chance offer: the runner-up takes it", async ({ page }) => {
@@ -76,9 +76,9 @@ test("a second-chance offer: the runner-up takes it", async ({ page }) => {
 
   await page.goto(`/orders/${orderId}`);
   await expect(page.getByRole("heading", { name: "Second chance!" })).toBeVisible();
-  await page.getByRole("button", { name: "Yes, I'll take it · $10" }).click();
+  await page.getByRole("button", { name: "Yes, I'll take it · $11" }).click();
   await expect(page.getByRole("heading", { name: "You won!" })).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByTestId("order-detail")).toHaveText("Paid $10 · card ending 4242");
+  await expect(page.getByTestId("order-detail")).toHaveText("Paid $11 · card ending 4242");
 });
 
 test("'not as described': the buyer reports a problem and the money stays on hold", async ({

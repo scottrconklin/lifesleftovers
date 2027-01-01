@@ -87,7 +87,7 @@ describe("launch metrics", () => {
       sellers: 2,
       repeatSellers: 1,
     });
-    // $1 won, plus the $1 minimum buyer's premium.
-    expect(second!.paidCents).toBe(200);
+    // $1 won, plus the $2 minimum buyer's premium.
+    expect(second!.paidCents).toBe(300);
   });
 });

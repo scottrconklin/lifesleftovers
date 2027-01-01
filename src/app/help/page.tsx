@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   description: "Answers to common questions, and a way for members to write to us.",
 };
 
-const { payouts, softClose } = marketplaceConfig;
+const { fees, payouts, softClose } = marketplaceConfig;
 const SOFT_CLOSE_MIN = softClose.windowSeconds / 60;
 
 const HELP_FAQ = [
@@ -35,6 +35,10 @@ const HELP_FAQ = [
   [
     "When is my card charged?",
     "Only if you win, after the auction ends. You see the total, with the buyer's premium, before you bid.",
+  ],
+  [
+    `Why is the buyer's premium at least ${formatCents(fees.buyerPremiumMinCents)}?`,
+    `Listing and selling are free, so buyers cover the cost of running the site: ${fees.buyerPremiumBps / 100}% of the winning bid, at least ${formatCents(fees.buyerPremiumMinCents)}. A small sale costs us nearly as much to handle as a big one (the card fee and paying the seller), and the minimum lets us keep everyday leftovers on the site. Free items cost nothing.`,
   ],
   [
     "How do I pick up what I won?",

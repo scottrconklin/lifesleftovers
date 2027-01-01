@@ -24,13 +24,13 @@ test("closes on time: the winner sees 'You won!' and the total with the premium"
 
   await endAuctionIn(auction.auctionId, 5);
   // The close arrives over Realtime and the page reloads itself.
-  // One bidder: the price stays at the $1 start; the premium's $1 minimum makes it $2.
+  // One bidder: the price stays at the $1 start; the premium's $2 minimum makes it $3.
   await expect(page.getByTestId("closed-headline")).toHaveText("Sold for $1", {
     timeout: 60_000,
   });
   // The charge may already have gone through by the time the page reloads.
   await expect(
-    page.getByText(/You won! (Your total is|Paid) \$2 with the buyer's premium/),
+    page.getByText(/You won! (Your total is|Paid) \$3 with the buyer's premium/),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Place Bid" })).toHaveCount(0);
 });

@@ -6,9 +6,13 @@ import { placeBidAction, type BidActionResult } from "@/app/bid/actions";
 import { FormMessage } from "@/components/forms/FormMessage";
 import { Turnstile } from "@/components/Turnstile";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { marketplaceConfig } from "@/config/marketplace";
 import { minimumWholeDollars, quickPickDollars } from "@/lib/bidding";
 import { buyerPremiumCents, formatCents } from "@/lib/money";
 import { CardStep } from "./CardStep";
+
+const { buyerPremiumBps, buyerPremiumMinCents } = marketplaceConfig.fees;
+const PREMIUM_MIN = formatCents(buyerPremiumMinCents);
 
 export type BidSheetViewer =
   | { kind: "signed-out"; href: string }
@@ -18,7 +22,7 @@ export type BidSheetViewer =
 /**
  * Bid sheet (mockup BidSheet.dc.html): a confirm step so nobody bids by accident (SPEC: "Place
  * Bid" opens a confirm sheet). It always shows the full amount before confirming: "Your bid $8 +
- * $1 buyer's premium = $9 total". A native <dialog> for focus handling and Escape to close.
+ * $2 buyer's premium = $10 total", and says why there's a minimum. A native <dialog> for focus handling and Escape to close.
  */
 export function BidSheet({
   open,
@@ -203,7 +207,9 @@ export function BidSheet({
               <dt>Your bid</dt>
               <dd className="text-right">{formatCents(bidCents)}</dd>
               <dt>
-                {isFree ? "Buyer's premium (none on free items)" : "Buyer's premium (10%, min $1)"}
+                {isFree
+                  ? "Buyer's premium (none on free items)"
+                  : `Buyer's premium (${buyerPremiumBps / 100}%, min ${PREMIUM_MIN})`}
               </dt>
               <dd className="text-right">{formatCents(premium)}</dd>
               <dt className="border-t border-brand-line pt-1.5 font-bold">Total if you win</dt>
@@ -211,6 +217,14 @@ export function BidSheet({
                 {formatCents(bidCents + premium)}
               </dd>
             </dl>
+
+            {!isFree && premium === buyerPremiumMinCents ? (
+              <p className="text-[13px] text-brand-navy" data-testid="premium-why">
+                <strong>Why at least {PREMIUM_MIN}?</strong> Listing and selling are free here. Even
+                a small sale costs us card and payout fees, so this minimum is what keeps the site
+                running for everyday leftovers.
+              </p>
+            ) : null}
 
             <p className="text-[13px] text-brand-ink-muted">
               Your card ending {card.last4} is charged only if you win, when Closing Night ends. No

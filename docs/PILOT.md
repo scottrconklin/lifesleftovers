@@ -130,3 +130,5 @@ Newest last. One entry per session. Setup history is in
 - **Dec 31, 2026, weekly payouts:** sellers are now paid every Monday, a balance under $15 goes
   after 30 days, Payouts shows the expected date and Help explains each step. Left over: check
   that Payouts on the test site shows Monday, January 11, and that the $18 is sent that day.
+- **Dec 31, 2026, $2 minimum premium:** raised from $1, because sales of $10 or less lost money
+  for a typical seller at any volume. The bid sheet and Help say why. Still 10% from $20 up.

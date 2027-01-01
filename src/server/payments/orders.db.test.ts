@@ -189,8 +189,8 @@ describe("payments (database)", () => {
       status: "paid",
       buyer_id: ana,
       price_cents: 1300,
-      premium_cents: 130,
-      total_cents: 1430,
+      premium_cents: 200,
+      total_cents: 1500,
       seller_payout_cents: 1300,
       card_last4: "4242",
     });
@@ -288,8 +288,8 @@ describe("payments (database)", () => {
       status: "offered",
       buyer_id: bo,
       price_cents: 900,
-      premium_cents: 100,
-      total_cents: 1000,
+      premium_cents: 200,
+      total_cents: 1100,
       second_chance: true,
     });
     expect(offer.offer_expires_at!.getTime()).toBe(later.getTime() + 24 * HOUR);

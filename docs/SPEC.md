@@ -36,6 +36,7 @@ These are settled. Change them only on purpose, and add a new row when you do.
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 31, 2026 | The buyer's premium minimum goes from $1 to **$2** (still 10% above $20, sellers still pay nothing). The bid sheet explains it whenever the minimum applies, and Help answers why | The owner's call: with a $1 minimum, sales of $10 or less lost money at any volume for a typical seller, once card and payout fees were paid |
 | Dec 31, 2026 | Sellers are paid weekly instead of every two weeks, and a balance under $15 is paid anyway once a sale has waited 30 days since release. Payouts shows the expected date and amount, worked out from Stripe's clearing dates with the same rule the run uses, and Help explains each step (“How sellers get paid”) | The owner's call: get sellers their money soon after pickup and say plainly how it works. At most about 50¢ more in Stripe fees per active seller a month |
 | Dec 31, 2026 | The payout run asks Stripe how much of a seller's balance has cleared and pays only the oldest settled sales that fit (still $15 or more); the rest wait for the next weekly run. The 3-day wait stays as a floor | The pilot: charges made December 31 clear January 7, so the January 4 run would have asked Stripe for money it refuses to send, and shown the seller a failed payout |
 | Dec 31, 2026 | A chat message emails (and pushes to) the other person, at most once an hour per chat and person, counted from the last notice. It names the sender and the item and links to the chat; the message's words stay in the app. Members can turn it off like other non-receipt notices. There are no read receipts, so someone who has read one and gets another within the hour isn't told again | The owner's pilot run: a buyer's message reached the seller only if they happened to open the chat. The hourly limit keeps a back-and-forth from flooding inboxes and Resend's 100 emails a day |
@@ -362,7 +363,7 @@ These fill gaps the board doesn't cover, so Claude Code isn't left guessing.
 | Extended by a late bid | "Extended +2:00" | Tomato, briefly highlighted |
 | Ended | "Sold $14" or "Second Chance Sunday" | Gray |
 
-**Price transparency.** Cards show "$7 · 5 bids." The bid sheet always shows the full amount before confirming: "Your bid $8 + $1 buyer's premium = $9 total."
+**Price transparency.** Cards show "$7 · 5 bids." The bid sheet always shows the full amount before confirming: "Your bid $8 + $2 buyer's premium = $10 total." When the minimum applies, the sheet says why it exists.
 
 **Badges (one small set, square corners, horizontal):** Closing tonight (mustard fill, navy text) · LOT · 12 items (navy outline) · FREE (avocado fill) · Nice Find (navy fill) · Second Chance (navy outline on cream). No more than two badges per card.
 
@@ -697,8 +698,8 @@ Card processing is 2.9% + 30¢. Stripe Connect adds $2 for each seller in any mo
 
 | Phase | Sellers pay | Buyers pay |
 | --- | --- | --- |
-| Launch (about 3 months) | Nothing | 10% buyer's premium, minimum $1; free items $0 |
-| After traction | Still nothing to list and sell | 10% buyer's premium, minimum $1 |
+| Launch (about 3 months) | Nothing | 10% buyer's premium, minimum $2; free items $0 |
+| After traction | Still nothing to list and sell | 10% buyer's premium, minimum $2 |
 | Optional extras | "Garage Pass" \~$4.99/mo: featured slots, bulk listing tools, faster payouts; $1 to feature one listing | — |
 
 **On a $25 sale:** the buyer pays $27.50 and the seller keeps the full $25. Processing is about $1.10, and the payout fees plus a share of the $2 monthly charge add roughly $0.50–$0.80 for a seller with several sales a month. That leaves roughly $0.60–$0.90 per sale. A seller with a single $25 sale in a month loses money for you, which is why the payout minimum matters. For comparison, eBay takes about $3.53 from the seller on the same sale.
@@ -900,7 +901,7 @@ Set Nov 15, 2026 so implementation can start. Each is easy to change later; ever
 | ORM and migrations | Drizzle | Typed SQL, plain migration files |
 | Sign-in | Supabase Auth: email link, Google; phone check through Twilio Verify | Phone check at first bid or listing, not at sign-up |
 | Scheduled jobs | Inngest | Closing jobs, payouts, reminders |
-| Fee model | 10% buyer's premium, minimum $1; free items $0; sellers pay nothing | Stored as config |
+| Fee model | 10% buyer's premium, minimum $2; free items $0; sellers pay nothing | Stored as config |
 | Payouts | Weekly (Mondays), $15 minimum balance that rolls over for at most 30 days | Stored as config |
 | Closing Night | Sunday, 7–9 PM Central, one item a minute, 2-minute soft close | Stored per metro |
 | Default browse radius | 15 miles, slider 5–50 | Auto-widen when fewer than 12 results |

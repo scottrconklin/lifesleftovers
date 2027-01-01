@@ -85,7 +85,7 @@ test("How it works explains the whole thing and is linked from the footer and he
   await page.locator("footer").getByRole("link", { name: "How it works" }).click();
   await expect(page.getByRole("heading", { name: "How it works", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Payment protection" })).toBeVisible();
-  await expect(page.getByText("buyer's premium on the winning bid (at least $1)")).toBeVisible();
+  await expect(page.getByText("buyer's premium on the winning bid (at least $2)")).toBeVisible();
   if (testInfo.project.name === "desktop") {
     await page.goto("/browse");
     await page.getByRole("banner").getByRole("link", { name: "How it works" }).click();

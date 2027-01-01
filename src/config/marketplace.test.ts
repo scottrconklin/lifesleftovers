@@ -23,7 +23,7 @@ describe("marketplaceConfig", () => {
   it("matches the spec's Build defaults", () => {
     const c = marketplaceConfig;
     expect(c.fees.buyerPremiumBps).toBe(1000);
-    expect(c.fees.buyerPremiumMinCents).toBe(100);
+    expect(c.fees.buyerPremiumMinCents).toBe(200);
     expect(c.fees.sellerFeeBps).toBe(0);
     expect(c.payouts).toMatchObject({
       intervalDays: 7,
